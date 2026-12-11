@@ -538,3 +538,11 @@ button.knopf:active{transform:scale(.97)}
 @media(max-height:560px) and (orientation:landscape){.herz{height:84px;margin:0 0 20px}.herz svg{width:62px}.herz i{width:58px;height:58px}.hammer{height:104px}.glas{height:88px}}
 .kara .knopf.hell{color:#1d2b53}.pult .ueber,.platte small{color:#fff}
 @media(max-height:560px) and (orientation:landscape){.phase.seitlich{left:max(12px,env(safe-area-inset-left,0px));transform:none;top:78px;flex-direction:column}.g-innen #gtipp{left:12px;transform:none;max-width:25%;text-align:left}}
+
+.meine h3{margin:8px 0 2px;font:400 19px/1.1 var(--titel);color:#54397c}
+.song{display:flex;align-items:center;gap:10px;padding:7px;border-radius:18px;background:#f3eefa;margin-top:7px}
+.song .rund{width:46px;height:46px;background:#54397c;color:#fff}.song.an .rund{background:#c2447c}
+.song span{flex:1;min-width:0;text-align:left}.song b{display:block;font:800 16px/1.15 Nunito,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.song small{font:700 13px/1.2 Nunito,sans-serif;color:#56638a}
+.song .knopf{flex:none;width:auto;min-height:44px;padding:0 14px;font-size:16px}
+.hinweis{font:700 14px/1.35 Nunito,sans-serif;color:#3d4766;background:#fff6d6;border-radius:16px;padding:10px 12px;text-align:left}.hinweis b{display:block;font-weight:900}
+.hinweis a{display:block;margin-top:6px;font-weight:900;color:#54397c;word-break:break-all}

@@ -56,5 +56,13 @@ const Studio = (() => {
     const fertig = await render(oc); weiter(1); return { puffer: fertig, stimme: fein, q: da / ges * .6 + gut / ges * .4, da: da / ges, gut: gut / ges, verzug: vz / sr };
   }
   function wav(b) { const n = b.length, c = Math.min(2, b.numberOfChannels), a = new ArrayBuffer(44 + n * c * 2), d = new DataView(a), w = (o, s) => [...s].forEach((x, i) => d.setUint8(o + i, x.charCodeAt(0))); w(0, 'RIFF'); d.setUint32(4, 36 + n * c * 2, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, c, true); d.setUint32(24, b.sampleRate, true); d.setUint32(28, b.sampleRate * c * 2, true); d.setUint16(32, c * 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * c * 2, true); const X = [...Array(c)].map((_, i) => b.getChannelData(i)); let o = 44, mx = .01; for (const x of X) for (const v of x) mx = Math.max(mx, Math.abs(v)); const g = .95 / mx; for (let i = 0; i < n; i++) for (const x of X) { d.setInt16(o, x[i] * g * 32767, true); o += 2; } return new Blob([a], { type: 'audio/wav' }); }
-  return { gesperrt, band, fanny, spiel, mikro, mische, wav };
+  // ---------- Meine Songs: bleiben auf dem Gerät, auch nach dem Schließen ----------
+  const ablage = (() => { let db; const auf = () => db ||= new Promise((ok, nein) => { const r = indexedDB.open('fanny-songs', 1); r.onupgradeneeded = () => r.result.createObjectStore('songs', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => nein(r.error); });
+    const tx = async (art, f) => { const d = await auf(); return new Promise((ok, nein) => { const t = d.transaction('songs', art), q = f(t.objectStore('songs')); t.oncomplete = () => ok(q?.result); t.onerror = () => nein(t.error); }); };
+    const alle = async wer => ((await tx('readonly', s => s.getAll())) || []).filter(x => x.wer === wer).sort((a, b) => b.t - a.t);
+    // Als reine Daten ablegen: Safari kann Dateien hier nicht überall speichern
+    async function leg(x) { x = { ...x, blob: undefined, daten: await x.blob.arrayBuffer(), typ: x.blob.type }; await tx('readwrite', s => s.put(x)); const l = await alle(x.wer); for (const y of l.slice(8)) await tx('readwrite', s => s.delete(y.id)); }
+    const blob = x => x && (x.blob = x.daten ? new Blob([x.daten], { type: x.typ || 'audio/wav' }) : x.blob, x);
+    return { alle, leg, hol: async id => blob(await tx('readonly', s => s.get(id))) }; })();
+  return { gesperrt, band, fanny, spiel, mikro, mische, wav, ablage, ADRESSE: 'https://lnikolay-dev.github.io/flucht-aus-hannover/' };
 })();
