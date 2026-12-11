@@ -1,0 +1,256 @@
+// Onkel Lars anrufen: plaudern und Witze erzählen lassen. Neue Witze einfach unten dazuschreiben: Frage|Antwort
+// Ein * am Anfang heißt: nur für die Großen (ab Klasse 7)
+const WITZE = `
+Was ist orange und wandert über die Berge?|Eine Wanderine!
+Was ist grün und klopft an die Tür?|Ein Klopfsalat!
+Was ist braun und taucht durchs Meer?|Ein U-Brot!
+Was macht eine Wolke, wenn es sie juckt?|Sie fliegt zum nächsten Wolkenkratzer!
+Was liegt am Strand und redet undeutlich?|Eine Nuschel!
+Wie nennt man einen Keks, der unter einem Baum liegt?|Ein schattiges Plätzchen!
+Wie nennt man einen Bumerang, der nicht zurückkommt?|Stock!
+Was sitzt auf dem Baum und ruft „Aha"?|Ein Uhu mit Sprachfehler!
+Was sagt die Schnecke, die auf einer Schildkröte reitet?|Huiiii, nicht so schnell!
+Warum können Geister so schlecht lügen?|Weil man sie sofort durchschaut!
+Was macht ein Clown im Büro?|Nur Faxen!
+Was drückt ein Pirat am Computer am liebsten?|Die Enter-Taste!
+Wie nennt man einen Hund, der zaubern kann?|Labrakadabrador!
+Was ist gelb, krumm und kann schießen?|Eine Banone!
+Was ist rot und riecht nach blauer Farbe?|Rote Farbe!
+Was ist schwarz-weiß und hüpft von Eisscholle zu Eisscholle?|Ein Springuin!
+Was ist schwarz-weiß gestreift und kommt nicht vom Fleck?|Ein Klebra!
+Was ist grün, glücklich und hüpft durchs Gras?|Eine Freuschrecke!
+Was ist groß, grau und hat immer ein Handy am Ohr?|Ein Telefant!
+Was ist bunt und rennt vom Tisch davon?|Ein Fluchtsalat!
+Was ist rosa, grunzt und schwimmt im Meer?|Eine Meerjungsau!
+Was ist unsichtbar und riecht nach Möhren?|Ein Kaninchenpups!
+Was ist süß und schwingt sich von Torte zu Torte?|Tarzipan!
+Was ist weiß und rollt den Berg hinauf?|Eine Lawine mit Heimweh!
+Was ist flüssiger als Wasser?|Hausaufgaben. Die sind überflüssig!
+Was essen Autos am liebsten?|Parkplätzchen!
+Wie nennt man ein helles Mammut?|Hellmut!
+*Wie heißt ein Spanier, der kein Auto hat?|Carlos!
+Welches Obst essen Vampire am liebsten?|Blutorangen!
+Wo wohnen Katzen am liebsten?|Im Miezhaus!
+Was macht eine Biene im Fitnessstudio?|Summba!
+Was ist ein Cowboy ohne Pferd?|Ein Sattelschlepper!
+Wie nennt man einen Wolf, der mit anderen Wölfen spazieren geht?|Wolfgang!
+Wie nennt man einen Elch, der nicht mehr arbeiten muss?|Rentier!
+Warum summen Bienen?|Weil sie den Text vergessen haben!
+Warum haben Fische Schuppen?|Damit sie ihre Fahrräder unterstellen können!
+Was sagt der Hammer zum Daumen?|Schön, dich mal wieder zu treffen!
+Was sagt die Null zur Acht?|Schicker Gürtel!
+Was sagt eine Wand zur anderen Wand?|Wir treffen uns in der Ecke!
+Was sagt der große Stift zum kleinen Stift?|Wachs mal, Stift!
+Treffen sich zwei Kerzen. Fragt die eine: „Was machst du heute Abend?"|Sagt die andere: „Ich gehe aus!"
+Treffen sich zwei Magnete. Was fragt der eine?|„Was soll ich heute bloß anziehen?"
+Zwei Zahnstocher laufen durch den Wald. Da kommt ein Igel vorbei.|Sagt der eine: „Ich wusste gar nicht, dass hier ein Bus fährt!"
+Zwei Schafe stehen auf der Wiese. Sagt das eine: „Mäh!"|Sagt das andere: „Mäh doch selber!"
+Kommt ein Pferd ins Café. Was fragt der Kellner?|„Warum denn so ein langes Gesicht?"
+„Herr Doktor, Herr Doktor, keiner beachtet mich!"|„Der Nächste, bitte!"
+„Herr Doktor, ich fühle mich wie ein Vorhang!"|„Dann reißen Sie sich mal zusammen!"
+„Herr Ober, was macht die Fliege in meiner Suppe?"|„Das sieht nach Rückenschwimmen aus!"
+Die Lehrerin sagt: „Nenne mir fünf Tiere aus Afrika!"|„Vier Löwen und ein Elefant!"
+Fragt der Lehrer: „Wo sind die Alpen?"|„Fragen Sie meine Mama. Die räumt immer alles weg!"
+Fragt Fritzchen: „Kann man bestraft werden, wenn man nichts gemacht hat?" „Natürlich nicht", sagt der Lehrer.|„Gut! Ich habe nämlich keine Hausaufgaben gemacht!"
+Welches Tier kann höher springen als ein Haus?|Jedes! Häuser können nicht springen.
+Was wird beim Abtrocknen immer nasser?|Das Handtuch!
+Was hat viele Zähne und kann trotzdem nicht beißen?|Ein Kamm!
+Was macht ein Glaser, wenn er kein Glas hat?|Er trinkt aus der Flasche!
+Was kommt nach dem Elch?|Der Zwölch!
+Was kommt heraus, wenn eine Kuh Trampolin springt?|Ein Milchshake!
+Was bekommt man, wenn man ein Schaf mit einem Känguru kreuzt?|Einen Wollpulli mit großer Tasche!
+Wie spät ist es, wenn sich ein Elefant auf die Uhr setzt?|Zeit für eine neue Uhr!
+Woran merkt man, dass ein Elefant im Kühlschrank war?|An den Fußspuren in der Butter!
+Warum malen sich Elefanten die Zehen rot an?|Damit man sie im Kirschbaum nicht sieht. Hast du schon mal einen gesehen? Siehste, klappt!
+Wie kommt ein Elefant vom Baum herunter?|Er setzt sich auf ein Blatt und wartet auf den Herbst!
+Wie nennt man einen Schneemann im Sommer?|Pfütze!
+Was frühstückt ein Schneemann?|Schneeflocken mit Milch!
+Treffen sich zwei Schneemänner. Sagt der eine:|„Komisch, hier riecht es nach Möhre!"
+*Was ist das Gegenteil von Reformhaus?|Reh hinterm Haus!
+*Was ist das Gegenteil von Frühlingserwachen?|Spätrechtseinschlafen!
+*Wie heißt die Frau von Herkules?|Frau Kules!
+*Wie heißt der große Bruder von Elvis?|Zwölfvis!
+Welcher Peter macht den meisten Krach?|Der Trom-Peter!
+Welcher Hahn kräht nie?|Der Wasserhahn!
+Welche Mutter hat keine Kinder?|Die Schraubenmutter!
+Welcher Bus ist über das Meer gefahren?|Der Kolum-Bus!
+Welcher Abend fängt schon morgens an?|Der Sonnabend!
+Welcher Ring ist nicht rund?|Der He-Ring!
+Auf welcher Straße ist noch nie ein Auto gefahren?|Auf der Milchstraße!
+Welche Vögel legen keine Eier?|Spaßvögel!
+Welcher Baum hat keine Blätter?|Der Purzelbaum!
+Welches Tier ist das stärkste der Welt?|Die Schnecke. Sie trägt ihr ganzes Haus!
+In welchen Apfel sollte man auf keinen Fall beißen?|In den Pferdeapfel!
+Was trinken Chefs am liebsten?|Leitungswasser!
+Was bestellt ein Maulwurf im Restaurant?|Ein Drei-Gänge-Menü!
+Wie heißt ein Ritter ohne Helm?|Wilhelm. Er WILL nämlich einen HELM!
+Wie nennt man einen Dino, der immer schläft?|Schnarchosaurus!
+Was ist ein Alligator, der immer den Weg kennt?|Ein Navi-Gator!
+Wie nennt man einen Bauern, der studiert hat?|Ackerdemiker!
+Wohin geht ein Reh, dem die Haare ausfallen?|In die Reh-a-Klinik!
+Warum steht der Pilz so fröhlich im Wald?|Weil die Tannen zapfen!
+Welches Gemüse kann nie ernst bleiben?|Die Kicher-Erbse!
+*Was sagt ein Gen, wenn es ein anderes Gen trifft?|Halogen!
+Was macht ein Mathelehrer im Garten?|Wurzeln ziehen!
+Warum ist das Mathebuch so traurig?|Es hat einfach zu viele Probleme!
+Was ist ein Bär, der ganz laut „Kugel!" ruft?|Ein Kugel-schrei-Bär!
+Was ist ein Bär, der fliegen kann?|Ein Hubschrau-Bär!
+Welche Beeren findet man am Nordpol?|Eisbären!
+Warum haben Giraffen so einen langen Hals?|Weil der Kopf so weit oben ist!
+Warum fliegen Vögel im Winter in den Süden?|Weil es zu Fuß viel zu weit wäre!
+Warum stehen Flamingos auf einem Bein?|Wenn sie das andere auch noch hochheben, fallen sie um!
+Warum legen Hühner Eier?|Wenn sie die Eier werfen würden, gingen sie ja kaputt!
+Warum ist die Banane krumm?|Weil keiner in den Urwald zog und die Banane gerade bog!
+Warum nimmt der Mann eine Leiter mit in den Supermarkt?|Weil die Preise dort so hoch sind!
+Warum darf man im Kornfeld keine Geheimnisse erzählen?|Weil da so viele Ähren sind. Und die hören alles!
+Warum war Aschenputtel so schlecht im Hockey?|Weil sie immer vom Ball weggelaufen ist!
+Warum kommen Musiker in jedes Haus?|Sie haben immer einen Notenschlüssel dabei!
+Warum ist die Sonne so gut in der Schule?|Weil sie so helle ist!
+Was sagt die Solarzelle zur Sonne?|Du bringst mich zum Strahlen!
+Warum kam der Strom zu spät zur Arbeit?|Er stand ewig auf der Leitung!
+Was macht eine Breze im Yogakurs?|Gar nichts. Die ist schon verknotet!
+Was sagt ein Berg zum anderen Berg?|Na, heute wieder spitze drauf?
+Wo schlafen Fische?|Im Flussbett!
+Was sagt ein Fisch, der gegen eine Mauer schwimmt?|Damm!
+Was sagen zwei Haie, wenn sie sich treffen?|Hai!
+Womit schreiben sich Frösche Nachrichten?|Mit Quaksapp!
+Was macht ein Ei auf dem Skateboard?|Rumeiern!
+Zwei Eier liegen im Kochtopf. Sagt das eine: „Puh, ist das heiß hier!"|Sagt das andere: „Warte, bis du rauskommst. Dann hauen sie dir auf den Kopf!"
+Zwei Luftballons fliegen durch die Wüste. Ruft der eine: „Achtung, ein Kaktus!"|„Wo denn? Pffffffffff!"
+Zwei Kühe stehen auf der Weide. Sagt die eine: „Muh!"|Sagt die andere: „Das wollte ich auch gerade sagen!"
+Ein Mann will beim Bäcker 99 Brötchen. „Nehmen Sie doch gleich 100!"|„Nein danke. Wer soll die denn alle essen?"
+Sagt die Lehrerin: „Dein Aufsatz über euren Hund ist genau wie der von deiner Schwester!"|„Klar! Es ist ja auch derselbe Hund!"
+Fragt die Mama: „Hast du dem Goldfisch frisches Wasser gegeben?"|„Nein. Er hat das alte noch nicht ausgetrunken!"
+„Mama, wir haben heute in der Schule etwas gemacht, das laut knallt!" „Und was macht ihr morgen in der Schule?"|„Welche Schule?"
+Fragt der Lehrer: „Ich schlafe. Wie heißt das in der Zukunft?"|„Ich wache auf!"
+Fragt die Lehrerin: „Wie heißt die Mehrzahl von Kind?"|„Zwillinge!"
+Sagt der Polizist: „Ihr Hund hat einen Mann auf dem Fahrrad verfolgt!"|„Unmöglich. Mein Hund kann gar nicht Fahrrad fahren!"
+Wie nennt man einen Hund, dem sehr warm ist?|Hotdog!
+Was hat vier Beine und kann trotzdem nicht laufen?|Ein Tisch!
+Wie heißt das Reh mit Vornamen?|Kartoffelpü! Kartoffelpü-Reh!
+Was ist schlimmer als ein Wurm im Apfel?|Ein halber Wurm im Apfel!
+Welcher Zahn wächst auf der Wiese?|Der Löwenzahn!
+Welcher Löwe kann richtig gut schwimmen?|Der Seelöwe!
+Welcher Schuh passt an keinen Fuß?|Der Handschuh!
+Welcher Mann hat Angst vor der Sonne?|Der Schneemann!
+Welcher Kater fängt keine einzige Maus?|Der Muskelkater!
+Warum trage ich immer eine Kappe?|Damit die Flugzeuge nicht auf meinem Kopf landen!
+Warum habe ich immer eine Sonnenbrille auf?|Weil ihr so strahlt, wenn ihr anruft!
+Wie lange braucht Onkel Lars zum Haarekämmen?|Nullkommanichts. Im wahrsten Sinne!
+Warum ist es in Hannover so flach?|Damit man schon morgens sieht, wer nachmittags zu Besuch kommt!
+Was ist der höchste Berg von Hannover?|Der Bordstein!
+Was geht hoch, wenn der Regen runterkommt?|Der Regenschirm!
+Was läuft den ganzen Tag und hat keine Beine?|Deine Nase, wenn du Schnupfen hast!
+Was wird immer größer, je mehr man wegnimmt?|Ein Loch!
+Was kann man mit Worten nicht ausdrücken?|Einen nassen Schwamm!
+Was hat zwei Höcker und steht am Nordpol?|Ein Kamel, das sich verlaufen hat!
+Warum ist das Skelett immer so ruhig?|Dem geht nichts unter die Haut!
+Was essen Gespenster am liebsten?|Spuk-ghetti!
+Wo machen Gespenster Urlaub?|Am Buh-densee!
+In welche Stadt wollen alle Hunde ziehen?|Nach Wuff-pertal!
+*Wie nennt man eine Zauberin in der Wüste?|Sand-Witch!
+Was macht Milch, wenn man sie ärgert?|Sie wird sauer!
+Was will ein Tausendfüßler auf keinen Fall zum Geburtstag?|Schuhe zum Zubinden!
+Warum dürfen Kühe nicht Auto fahren?|Sie haben keinen Kuhrerschein!
+Warum muss der Keks zum Arzt?|Er fühlt sich so krümelig!
+In welchem Monat essen Kinder am wenigsten?|Im Februar. Der hat die wenigsten Tage!
+Wie viele Monate haben 28 Tage?|Alle!
+Welcher Wal kommt nur einmal im Jahr?|Der Karne-Wal!
+Was ist rot und gar nicht gut für die Zähne?|Ein Ziegelstein!
+Was machen Spinnen am Computer?|Sie surfen im Netz!
+Wie nennt man eine Kartoffel, die abhaut?|Pommes fort!
+Was ist weiß und läuft die Straße entlang?|Ein Zebrastreifen, der seine schwarzen Streifen sucht!
+Was sagt eine Socke zur anderen?|Wir sehen uns im Trockner. Oder nie wieder!
+Warum geht der Besen nie ans Telefon?|Er ist gerade weggefegt!
+Was sagt Tyson, wenn er eine Wurst sieht?|Nichts. Mit vollem Mund spricht man nicht!
+Wie nennt man Tyson auf dem Sofa?|Ein Schlaf-Sack. Nein, ein Schnarch-Sack!
+Was ist der Unterschied zwischen Tyson und einer Motorsäge?|Die Motorsäge kann man ausschalten, wenn sie schnarcht!
+Was macht ein Fußball, wenn er müde ist?|Er legt sich ins Netz!
+Was sagt der Schwimmring zum Wasser?|Ohne dich sitze ich auf dem Trockenen!
+Warum gehen Schwimmer nie verloren?|Sie bleiben immer in ihrer Bahn!
+`.trim().split('\n').map(z => { const g = z[0] === '*', [f, a] = (g ? z.slice(1) : z).split('|'); return [f, a, g]; });
+
+// Worüber man sonst noch reden kann: Frage des Kindes, Antworten von Lars, seine Rückfrage mit [Antwort, Reaktion]
+const PLAUDER = [
+  ['Hey, wie geht es dir?', ['Super! Ich war heute auf dem Berg. Meine Beine sind jetzt Wackelpudding.', 'Bestens! Die Sonne scheint, die Solaranlagen laufen. Und jetzt rufst auch noch du an!', 'Gut! Ich habe nur Muskelkater. Sogar meine Ohren haben Muskelkater.'], 'Und wie geht es dir?', [['Mir geht es super!', 'Das hört man! Dann lass uns Quatsch machen.'], ['Geht so.', 'Oje. Dann brauchst du jetzt sofort einen Witz von mir!'], ['Ich bin müde.', 'Dann mach es wie Tyson: hinlegen, schnarchen, fertig.']]],
+  ['Was machst du gerade?', ['Ich stehe im Garten und rede mit einer Kuh. Sie hört besser zu als die meisten Leute.', 'Ich suche meine Sonnenbrille. Moment mal. Die habe ich ja auf!', 'Ich wollte gerade eine Breze essen. Jetzt guckt sie mich an. Wir warten beide.'], 'Und was machst du so?', [['Ich spiele!', 'Sehr gut! Gewinnst du wenigstens?'], ['Hausaufgaben.', 'Oh! Dann rufst du mich also an, um dich zu drücken. Schlau!'], ['Nichts.', 'Nichts ist schwer! Man weiß nie, wann man fertig ist.']]],
+  ['Vermisst du Tyson?', ['Und wie! Hier schnarcht niemand so schön laut wie er.', 'Jeden Tag! Gib ihm einen dicken Kuss von mir. Aber auf die Stirn, die Schnauze ist nass.', 'Total! Sag ihm, in Bayern wartet ein ganzer Garten zum Buddeln.'], 'Was macht der Dicke gerade?', [['Er schläft.', 'Natürlich. Das ist sein Beruf.'], ['Er pupst!', 'Puh! Fenster auf! Das rieche ich ja bis Bayern!'], ['Er will fressen.', 'Glaub ihm nichts. Er hat bestimmt gerade gefressen.']]],
+  ['Wann dürfen wir zu dir?', ['Sobald daheim alles läuft! Eure Zimmer sind fast fertig.', 'Von mir aus sofort! Aber erst müssen Mama und das Baby alles haben, was sie brauchen.', 'Bald! Ich übe schon, Frühstück für alle zu machen. Die Feuerwehr war nur einmal da.'], 'Worauf freust du dich am meisten?', [['Auf die Berge!', 'Die freuen sich auch auf dich. Sie warten schon ein paar Millionen Jahre.'], ['Auf dich!', 'Jetzt muss ich mir kurz die Brille putzen. Da ist was drin.'], ['Auf Kaiserschmarrn!', 'Gibt es! Für Paulina natürlich glutenfrei.']]],
+  ['Ich habe Streit mit meiner Schwester.', ['Oh je. Deine Mama und ich haben uns früher auch gezankt. Und heute ist sie meine beste Freundin.', 'Das kenne ich. Atme dreimal tief durch. Dann sag ihr, was dich geärgert hat.'], 'Was machst du jetzt?', [['Ich rede mit ihr.', 'Stark! Das trauen sich viele Erwachsene nicht.'], ['Ich sage Entschuldigung.', 'Richtig groß von dir. Ich bin stolz auf dich!'], ['Ich bin noch sauer.', 'Darfst du auch sein. Geh erst mal raus mit Tyson. Danach sieht es anders aus.']]],
+  ['Freust du dich auf das Baby?', ['Und wie! Ich übe schon, ein Baby zu halten. Mit einer Melone. Die hat noch nie geweint.', 'Total! Dann bin ich Onkel mal drei. Ich brauche größere Hosentaschen für die Süßigkeiten.'], 'Was wirst du dem Baby als Erstes beibringen?', [['Lachen!', 'Perfekt. Den ersten Witz erzähle aber ich!'], ['Hockey!', 'Dann braucht es einen sehr, sehr kleinen Schläger.'], ['Tyson streicheln!', 'Ganz vorsichtig, ja? Dann werden die zwei dicke Freunde.']]],
+  ['Wie ist das Wetter in Bayern?', ['Herrlich! Der Himmel ist so blau wie Tante Fannys Auto. Wenn es geputzt ist.', 'Es hat kurz geregnet. Jetzt duftet alles nach Wiese. Und ein bisschen nach Kuh.', 'Sonne satt! Meine Solaranlagen singen vor Freude.'], 'Und in Hannover?', [['Es regnet.', 'Dann zieh Gummistiefel an und spring in jede Pfütze!'], ['Die Sonne scheint.', 'Die habe ich euch geschickt. Gern geschehen!'], ['Es ist grau.', 'Dann musst du eben strahlen. Das kannst du doch!']]],
+  ['Kannst du mir etwas beibringen?', ['Klar! Auf Bayerisch heißt ein Brötchen „Semmel". Und viel heißt „a Haufa".', 'Klar! Wenn jemand „Pfiat di" sagt, heißt das Tschüss. Nicht Pferd!', 'Klar! Wenn du beim Wandern nicht mehr kannst, sag einfach: „Schaut mal, was für eine Aussicht!" Dann bleiben alle stehen.'], 'Willst du das gleich mal ausprobieren?', [['A Haufa Semmeln, bitte!', 'Perfekt! Du bist ja schon eine halbe Bayerin.'], ['Pfiat di!', 'Halt, noch nicht auflegen! Aber die Aussprache war spitze.'], ['Das ist schwer!', 'Macht nichts. Ich übe seit Jahren und die Kuh lacht immer noch.']]],
+];
+const HALLO = ['Servus, {n}! Schön, dass du anrufst!', 'Hallo, hier ist der beste Onkel der Welt! Ach, {n}, du bist es!', 'Ja, wen haben wir denn da? Die {n}! Servus!', 'Griaß di, {n}! Ich habe gerade an dich gedacht!', 'Onkel Lars, Abteilung Quatsch und Witze. Wie kann ich helfen, {n}?'];
+const VORWITZ = ['Pass auf, der ist gut!', 'Okay, festhalten!', 'Den habe ich extra für dich aufgehoben.', 'Achtung, jetzt kommt ein ganz flacher!', 'Der ist so schlecht, der ist schon wieder gut.', 'Den hat mir die Kuh erzählt.', 'Bist du bereit? Sicher?', 'Den darfst du morgen in der Schule erzählen.'];
+const GUTW = ['Hahaha! Ich lache selbst jedes Mal!', 'Siehst du? Ich sollte ins Fernsehen!', 'Den schreibe ich mir auf die Kappe!', 'Ich habe noch ganz viele davon. Soll ich?', 'Haha! Mir tut schon der Bauch weh!'];
+const SCHLECHTW = ['Was? Der war doch Weltklasse!', 'Na warte, der nächste ist noch schlechter!', 'Die Kuh hat auch so geguckt wie du gerade.', 'Je flacher der Witz, desto weiter der Blick. Wie in Hannover!', 'Okay, okay. Ich gebe mir mehr Mühe. Vielleicht.'];
+const KINDW = ['Hahaha! Der ist ja super! Den klaue ich dir!', 'Haha! Oh nein, ich habe Kakao in der Nase!', 'Hahaha! Du bist ja witziger als ich! Das geht aber nicht!', 'Hihihi! Den erzähle ich morgen auf der Baustelle!'];
+const TSCHUESS = ['Pfiat di, {n}! Drück Mama und Tyson von mir!', 'Mach es gut, {n}! Und immer schön Quatsch machen!', 'Tschüss, {n}! Ruf bald wieder an. Ich lerne schon neue Witze!'];
+
+// Stimmen zum Vorlesen, wenn das Gerät eine deutsche Stimme hat
+const Stimme = (() => {
+  const s = window.speechSynthesis, MA = /markus|martin|viktor|yannick|stefan|conrad|florian|killian/i, FR = /anna|petra|helena|katja|vicki|hedda|amala|marlene/i, da = () => { try { return s.getVoices().filter(v => /^de/i.test(v.lang)); } catch { return []; } }; try { da(); s?.addEventListener?.('voiceschanged', da); } catch {}
+  const wahl = frau => { const l = da(); return l.find(v => (frau ? FR : MA).test(v.name)) || l.find(v => v.lang === 'de-DE') || l[0]; };
+  const frei = () => { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; s.speak(u); } catch {} removeEventListener('click', frei, true); }; if (s) addEventListener('click', frei, true); // Das iPhone erlaubt Vorlesen erst nach einem Antippen
+  return { geht: () => !!s && da().length > 0, still() { try { s?.cancel(); } catch {} }, sag(t, ende, frau) { try { const v = wahl(frau); if (!s || !v) return false; s.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[„“"]/g, '')); u.voice = v; u.lang = v.lang; u.rate = 1.02; u.pitch = frau ? .9 : MA.test(v.name) ? 1 : .6; u.onend = u.onerror = ende; s.speak(u); Stimme.letzte = u; return true; } catch { return false; } } };
+})();
+
+// ---------- Anrufe: oben das Videobild, darunter der Chat mit Sprechblasen ----------
+const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
+{
+  const T = THREE, { bake } = K, setz = t => t.replace('{n}', S.name), neu = (l, n = 1) => Merk.frisch(l, n), eines = l => { const x = neu(l)[0]; Merk.merke(x); return x; };
+  const IV = a => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/>${a ? '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
+  const pool = () => WITZE.filter(w => S.klasse === 'gross' || !w[2]), frau = g => g.wer !== 'lars' && g.wer !== 'ulrich';
+  // Lange Texte werden zu mehreren kurzen Blasen
+  const stuecke = t => { const r = []; for (const s of t.replace(/([.!?…])\s+(?=[A-ZÄÖÜ„])/g, '$1\n').split('\n')) if (r.length && (r[r.length - 1].length < 14 || r[r.length - 1].length + s.length < 130)) r[r.length - 1] += ' ' + s; else r.push(s); return r; };
+  // ---------- Chat ----------
+  const unten = g => { g.ch.scrollTo({ top: 1e6, behavior: 'smooth' }); };
+  function zeile(g, er, innen, kl = '') { const d = document.createElement('div'); d.className = `bz ${er ? 'er' : 'ich'} ${kl}`; d.innerHTML = Fig.bild(er ? g.wer : S.wer) + innen; g.ch.append(d); const n = d.previousElementSibling; if (n?.classList.contains(er ? 'er' : 'ich')) d.classList.add('folgt'); while (g.ch.children.length > 4) g.ch.firstChild.remove(); unten(g); return d; } // Nur die letzten Blasen, sonst wird es unübersichtlich
+  function knoepfe(g, l) { g.kn = l; g.kb.innerHTML = l.map((k, i) => `<button class="knopf ${k.kl || 'hell'}" data-g="${i}">${k.t}</button>`).join(''); unten(g); }
+  const ton = g => { const b = g.vb; b.innerHTML = IV(S.vor); b.setAttribute('aria-pressed', !!S.vor); b.setAttribute('aria-label', `Vorlesen ${S.vor ? 'ausschalten' : 'einschalten'}`); };
+  // Reiht Blasen auf. Eine Blase ist Text oder { t, kl, f: passiert beim Erscheinen }. Danach kommen die Knöpfe.
+  function sag(g, l, kn, laune) { for (const x of [].concat(l)) if (typeof x === 'string') for (const t of stuecke(x)) g.q.push({ t }); else g.q.push(x); g.nach = kn; g.kn = []; g.kb.innerHTML = ''; if (laune) { g.laune = laune; g.lt = g.t; } }
+  const ich = (g, t) => { zeile(g, 0, `<p>${t}</p>`); };
+  function takt(g) {
+    if (g.ph === 'tippt' && g.t > g.bis) { const b = g.q.shift(); g.tp.remove(); zeile(g, 1, `<p>${b.h || b.t}</p>`, b.kl); b.f?.(g); Snd.blub(); g.redet = g.t + .5 + b.t.length * .05; g.ph = 'liest'; g.bis = g.t + .3 + Math.min(2, b.t.length * .028); g.sp = 0; const nr = g.nr = (g.nr || 0) + 1; if (S.vor && S.ton && Stimme.sag(b.t, () => { if (g.nr === nr) { g.sp = 0; g.redet = Math.min(g.redet, g.t); } }, frau(g))) { g.sp = g.t + 3 + b.t.length * .12; g.redet = g.sp; } }
+    else if (g.ph === 'liest' && g.t > g.bis && !(g.sp > g.t)) g.ph = '';
+    if (!g.ph) { if (g.q.length) { g.ph = 'tippt'; g.bis = g.t + .45 + Math.min(.5, g.q[0].t.length * .008); g.tp = zeile(g, 1, '<p><i></i><i></i><i></i></p>', 'tippt'); } else if (g.nach) { const k = g.nach; g.nach = null; typeof k === 'function' ? k(g) : knoepfe(g, k); } }
+  }
+  // ---------- Plaudern und Witze ----------
+  const W = { t: 'Erzähl mir einen Witz!', kl: 'gelb gross', f: witz }, E = { t: 'Etwas anderes', kl: 'hell halb', f: g => sag(g, 'Na klar! Worüber reden wir?', menue) }, X = { t: 'Tschüss!', kl: 'hell halb', f: tschuess };
+  function menue(g) { knoepfe(g, [W, ...neu(PLAUDER, 2).map(x => ({ t: x[0], kl: 'hell halb', f: g => plausch(g, x) })), { t: 'Ich erzähle dir einen!', kl: 'hell halb', f: kindwitz }, X]); }
+  function plausch(g, x) { Merk.merke(x); sag(g, [eines(x[1]), x[2]], misch(x[3]).map(([k, r]) => ({ t: k, f: g => sag(g, r, menue, 'lach') }))); }
+  function witz(g) { const w = g.w = eines(pool()); S.witze = (S.witze || 0) + 1; speichern(); const z = { t: 'Hm, ich überlege …', kl: 'hell halb', f: g => sag(g, eins(['Lass dir Zeit. Ich kraule so lange die Kuh.', 'Kleiner Tipp: Es ist lustig.', 'Na? Na? Na?']), [{ t: 'Jetzt sag es!', kl: 'gelb gross', f: pointe }]) }; sag(g, [eins(VORWITZ), { t: w[0], kl: 'witz' }], [{ t: 'Keine Ahnung! Sag schon!', kl: 'gelb gross', f: pointe }, z]); }
+  const mehr = [{ t: 'Noch einen!', kl: 'gelb gross', f: witz }, E, X];
+  function knall(g) { Snd.tusch(); Snd.buzz([30, 60, 30, 60, 90]); g.laune = 'witz'; g.lt = g.t; const k = Spiel.v3(0, 2.75, .2); for (const x of [-.45, .45]) Spiel.fx.funken(k.clone().setX(x), 16, ['#ffd84a', '#ef5d60', '#22a39f', '#ffffff'], .5); }
+  function pointe(g) { sag(g, { t: g.w[1], kl: 'pointe', f: knall }, [{ t: 'Noch einen!', kl: 'gelb gross', f: witz }, { t: 'Haha, der war gut!', kl: 'hell halb', f: g => sag(g, eins(GUTW), mehr, 'lach') }, { t: 'Oh nein, so schlecht!', kl: 'hell halb', f: g => sag(g, eins(SCHLECHTW), mehr, 'lach') }, E, X]); }
+  function kindwitz(g) { sag(g, eins(['Au ja! Schieß los, ich höre zu!', 'Oh, jetzt bin ich gespannt! Erzähl!', 'Moment, ich setze mich lieber hin. So, los!']), [{ t: 'Fertig erzählt!', kl: 'gelb gross', f: g => sag(g, { t: eins(KINDW), f: knall }, [{ t: 'Jetzt du wieder!', kl: 'gelb gross', f: witz }, E, X]) }]); }
+  function tschuess(g) { sag(g, setz(eines(TSCHUESS)), g => { g.weg = g.t + 1.6; }, 'wink'); }
+  // ---------- Gespräch mit festen Fragen (Auftrag von Lars, Oma und Opa überzeugen) ----------
+  function frage(g, vor = []) { const o = g.o, z = o.z[g.z]; if (!z) { const e = o.schluss(g.pk); return sag(g, [...vor, ...[].concat(e.l)], [{ t: e.k, kl: 'gruen gross', f: () => { const p = g.pk; Spiel.aus(); e.tu(p); } }], e.froh ? 'lach' : ''); } sag(g, [...vor, z[0]], misch(z[1]).map(a => ({ t: a[0], f: g => { g.pk += a[2]; g.z++; a[2] ? Snd.gut(a[2] * 2) : Snd.schlecht?.(); if (o.ziel) Spiel.stand(Math.min(1, g.pk / o.ziel), g.pk >= o.ziel ? 'Überzeugt!' : `Überzeugt: ${g.pk} von ${o.ziel}`); if (a[2] > 1) { g.laune = 'lach'; g.lt = g.t; } frage(g, [a[1]]); } }))); }
+  // ---------- Kulissen ----------
+  function berge(g) { const L = K.look(0); K.himmel(L); Spiel.sc.fog.near = 60; g.root.add(K.land(L, 0, 120, -110, 16)); const q = new T.Group(); for (const [x, z, s] of [[-5.5, -9, 1.7], [6, -10, 1.9], [-8.5, -13, 2.1], [3.4, -14, 1.8]]) K.fir(q, x, z, s); for (const [x, z, s, c] of [[-2.4, -3, .8, '#ef5d60'], [2.7, -3.4, .8, '#ffd84a']]) K.busch(q, x, z, s, c); const ho = K.M('#8e5c31', { roughness: .85, art: 'holz' }); for (const y of [1.0, 1.45]) K.bx(q, ho, [9, .14, .07], [0, y, -1.9], undefined, .02); for (let x = -4; x < 5; x += 1.6) K.bx(q, ho, [.14, 1.75, .14], [x, .87, -1.98], undefined, .03); g.root.add(bake(q)); const c = bake(K.cow()); c.position.set(1.05, .22, -3.6); c.rotation.y = -1.25; c.scale.setScalar(1.2); g.root.add(c); g.kuh = c; }
+  function stube(g, opa) { Spiel.zimmer(g.root, { wand: opa ? '#a9c4a0' : '#e9b9a6', boden: '#a8743f', w: 9, d: 5, h: 4 }); const q = new T.Group(); Haus.deko.fenster(q, [-1.55, 2.25, -2.36], 1.25, opa ? '#8e5c31' : '#f7f2e8'); Haus.deko.bild(q, [1.2, 2.35, -2.36], 1.5, (a, w, h) => { a.fillStyle = '#bfe2f7'; a.fillRect(0, 0, w, h); a.fillStyle = '#5d9a48'; a.fillRect(0, h * .7, w, h * .3); a.fillStyle = '#8a9cc0'; a.beginPath(); a.moveTo(w * .12, h * .72); a.lineTo(w * .45, h * .2); a.lineTo(w * .85, h * .72); a.fill(); }); Haus.deko.topf(q, [2.3, 0, -1.7], 3, '#f5f0e4'); Haus.deko.lampe(q, [-.1, 3.5, -1.5], 1.3, '#fff3d6'); g.root.add(q); }
+  function ab(g) { g.ab = 1; g.fig.position.y = 0; $('gzahl').textContent = ''; Snd.gut(4); if (g.o) { if (g.o.ziel) Spiel.stand(0, `Überzeugt: 0 von ${g.o.ziel}`); g.laune = 'wink'; g.lt = g.t; return frage(g); } sag(g, setz(eines(HALLO)), menue, 'wink'); }
+  Spiel.neu('lars', {
+    tipp: () => '', schatten: 3.6, blick: g => { const b = Spiel.host.clientWidth, h = Spiel.host.clientHeight, y = g.fig.userData.hoehe; return h < 560 && b > h ? { von: [0, .02, 1], auf: [.82, y - .56, 0], w: 1, h: 1.25, oben: .17, unten: .02 } : { von: [0, .02, 1], auf: [0, y - (g.wer === 'lars' ? .44 : .5), 0], w: 1.2, h: g.wer === 'lars' ? .96 : 1.12, oben: .1, unten: .645 }; },
+    start(g) {
+      const o = g.o = Anruf.o; Anruf.o = null; g.wer = o ? o.w : 'lars'; $('gname').textContent = FAMILIE[g.wer].name; $('game').classList.toggle('ziel', !!o?.ziel); g.q = []; g.ph = ''; g.pk = g.z = 0; if (S.vor === undefined) S.vor = 1;
+      g.wer === 'lars' ? berge(g) : stube(g, g.wer === 'ulrich'); g.fig = Fig.mensch(g.wer, { fein: 1, rucksack: 0, tasche: 0 }); for (const a of [2, 3, 0]) g.fig.userData.mimik(a); g.root.add(g.fig); g.hoch = g.fig.userData.hoehe;
+      Spiel.gui.innerHTML = '<div class="tel"><button class="vorl" data-g="ton"></button><div class="tchat" data-g="weiter" role="log" aria-live="polite"></div><div class="tknopf"></div></div>'; const G = Spiel.gui; g.vb = G.querySelector('.vorl'); g.ch = G.querySelector('.tchat'); g.kb = G.querySelector('.tknopf'); ton(g);
+      if (o?.an) return ab(g); g.fig.position.y = -9; const d = document.createElement('p'); d.className = 'system'; d.textContent = 'Es klingelt …'; g.ch.append(d); Snd.ring(); Snd.buzz([120, 80, 120]);
+    },
+    step(g) {
+      const u = g.fig.userData, t = g.t; if (!g.ab) { if (t < 2) return; g.ch.innerHTML = ''; ab(g); } if (g.weg && t > g.weg) { Spiel.aus(); return zurueck(); } takt(g);
+      const la = g.laune, s = t - (g.lt || 0), lacht = la === 'witz' && s < 4.2 || la === 'lach' && s < 2.2, redet = g.ph === 'liest' && t < g.redet;
+      u.mund = lacht ? 2 : redet ? (Math.sin(t * 19) + Math.sin(t * 11.3) * .8 > .1 ? 3 : 0) : null; u.pose(la === 'wink' && s < 2.6 ? 'winken' : 'plaudern', t * 1.6); const k = u.kopf.rotation;
+      if (lacht) { const w = Math.abs(Math.sin(t * 15)); u.inn.position.y = w * .022; k.x = -.16 + w * .05; k.z = Math.sin(t * 3) * .07; } else { u.inn.position.y = 0; k.x = redet ? Math.sin(t * 5.2) * .035 : .02; k.y = Math.sin(t * .8) * .09; k.z = Math.sin(t * 1.3) * .035; } if (g.kuh) g.kuh.rotation.x = Math.sin(t * .9) * .015;
+    },
+    knopf(g, x) {
+      if (x === 'ton') { S.vor = S.vor ? 0 : 1; speichern(); if (!S.vor) { Stimme.still(); g.sp = 0; } return ton(g); }
+      if (x === 'weiter') { if (g.ph) { g.bis = 0; if (g.ph === 'liest') { g.sp = 0; g.nr++; Stimme.still(); } } return; } // Antippen: schneller weiter
+      const k = g.kn?.[+x]; if (!k) return; Snd.klack(); ich(g, k.t); k.f(g);
+    }, ende() { Stimme.still(); },
+  });
+}
