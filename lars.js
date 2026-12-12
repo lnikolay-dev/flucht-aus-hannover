@@ -194,7 +194,10 @@ const Stimme = (() => {
   const wahl = frau => { const l = da(); return l.find(v => (frau ? FR : MA).test(v.name)) || l.find(v => v.lang === 'de-DE') || l[0]; };
   const frei = () => { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; s.speak(u); } catch {} removeEventListener('click', frei, true); }; if (s) addEventListener('click', frei, true); // Das iPhone erlaubt Vorlesen erst nach einem Antippen
   // Echte Aufnahmen (Onkel Lars) laufen über den Tonmotor des Spiels. Der ist nach dem ersten Antippen frei, auch auf dem iPhone.
-  const puffer = {}, lade = u => { const ac = Snd.ac(); if (!u || !ac) return null; return puffer[u] ||= fetch(u).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => new Promise((ok, nein) => { const p = ac.decodeAudioData(b, ok, nein); p?.then?.(ok, nein); })).catch(e => { delete puffer[u]; throw e; }); };
+  // Die Sätze liegen gebündelt in wenigen Paketen (stimme-pack/), sonst einzeln in stimme-lars/
+  const pakete = {}, holPaket = h => pakete[h] ||= fetch(`stimme-pack/${h}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(e => { delete pakete[h]; throw e; });
+  const bytes = id => { const p = typeof LARS_PACK !== 'undefined' && LARS_PACK[id]; return p ? holPaket(p[0]).then(b => b.slice(p[1], p[1] + p[2])) : fetch(`stimme-lars/${id}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }); };
+  const puffer = {}, lade = u => { const ac = Snd.ac(); if (!u || !ac) return null; return puffer[u] ||= bytes(u).then(b => new Promise((ok, nein) => { const p = ac.decodeAudioData(b, ok, nein); p?.then?.(ok, nein); })).catch(e => { delete puffer[u]; throw e; }); };
   let quelle = null, nr = 0; const halt = () => { nr++; if (quelle) { quelle.onended = null; try { quelle.stop(); } catch {} quelle = null; } };
   const weck = () => { const ac = Snd.ac(); if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }; addEventListener('pointerdown', weck, true); addEventListener('touchend', weck, true);
   const sprich = (t, ende, frau) => { try { const v = wahl(frau); if (!s || !v) return false; s.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[„“"]/g, '')); u.voice = v; u.lang = v.lang; u.rate = 1.02; u.pitch = frau ? .9 : MA.test(v.name) ? 1 : .85; u.onend = u.onerror = ende; s.speak(u); Stimme.letzte = u; return true; } catch { return false; } };
@@ -211,7 +214,7 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
   const T = THREE, { bake } = K, setz = t => t.replace('{n}', S.name), neu = (l, n = 1) => Merk.frisch(l, n), eines = l => { const x = neu(l)[0]; Merk.merke(x); return x; };
   const IV = a => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/>${a ? '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
   // Onkel Lars spricht mit seiner echten Stimme, wo es eine Aufnahme gibt. Sonst die Gerätestimme.
-  const echt = (g, t) => g.wer === 'lars' && typeof LARS_TON !== 'undefined' && LARS_TON[t] ? `stimme-lars/${LARS_TON[t]}.mp3` : null;
+  const echt = (g, t) => g.wer === 'lars' && typeof LARS_TON !== 'undefined' && LARS_TON[t] || null;
   const pool = () => WITZE.filter(w => S.klasse === 'gross' || !w[2]), frau = g => g.wer !== 'lars' && g.wer !== 'ulrich';
   // Lange Texte werden zu mehreren kurzen Blasen
   const stuecke = t => { const r = []; for (const s of t.replace(/([.!?…])\s+(?=[A-ZÄÖÜ„])/g, '$1\n').split('\n')) if (r.length && (r[r.length - 1].length < 14 || r[r.length - 1].length + s.length < 130)) r[r.length - 1] += ' ' + s; else r.push(s); return r; };
