@@ -30,7 +30,7 @@ const Spiel = (() => {
     g.t += dt; if (!g.aus) { if (g.dauer) { const r = Math.max(0, g.dauer - g.t); $('guhr').textContent = Math.ceil(r); $('guhr').classList.toggle('knapp', r < 10); if (r <= 0) ende(g.d.zeit ? g.d.zeit(g) : g.q || 0); } } else if ((g.warte -= dt) < 0) { const q = g.q, id = g.id; const f = g.fakt; aus(); fertig(id, q, f); return; }
     g.d.step(g, dt); fx.step(dt, World.r.domElement.height); World.draw(sc, cam, dt);
   }
-  function ende(q, t) { if (!g || g.aus) return; g.aus = true; g.q = klemm(q, 0, 1); g.warte = 1.7; gui.innerHTML = ''; tipp(t || (q > .85 ? 'Wahnsinn!' : q > .6 ? 'Stark gemacht!' : q > .3 ? 'Gut gemacht!' : 'Das wird beim nächsten Mal besser.'), 0); if (q > .3) Snd.fanfare(); Snd.buzz(40); g.d.jubel?.(g); }
+  function ende(q, t) { if (!g || g.aus) return; g.aus = true; g.q = klemm(q, 0, 1); g.warte = 1.7; gui.innerHTML = ''; tipp(t || (q > .85 ? 'Wahnsinn!' : q > .6 ? 'Stark gemacht!' : q > .3 ? 'Gut gemacht!' : 'Schön, dass du es probiert hast!'), 0); if (q > .3) Snd.fanfare(); Snd.buzz(40); g.d.jubel?.(g); }
   function aus() { cancelAnimationFrame(raf); clearTimeout(tz); $('gneu')?.remove(); if (!g) return; g.d.ende?.(g); sc.remove(g.root); K.trash(g.root); g = null; box.hidden = true; gui.innerHTML = ''; }
   const pkt = e => { const r = host.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }; let an = null;
   host.addEventListener('pointerdown', e => { if (!g || g.aus) return; if (an !== null) { if (g.d.multi) g.d.down(g, pkt(e)); return; } an = e.pointerId; try { host.setPointerCapture(an); } catch {} const p = pkt(e); g.zuletzt = p; g.d.down?.(g, p); e.preventDefault(); });

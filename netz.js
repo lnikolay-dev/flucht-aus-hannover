@@ -33,3 +33,46 @@ const Netz = (() => {
   }
   return N;
 })();
+// ==== Schatztruhe und gemeinsame Missionen (Herz-Ecke 05.2 und 05.3): nur ergänzt, gleiches Muster wie der Kanal post ====
+// Eigene Kanäle im privaten Speicher des Kontos, eine Nachricht je Dokument. Hier wird nie etwas gelöscht oder gekürzt.
+(() => {
+  const N = Netz, WER = ['johanna', 'paulina', 'mareike', 'papa', 'dagmar', 'ulrich', 'lars', 'fanny'], ALIAS = { mama: 'mareike', oma: 'dagmar', opa: 'ulrich', onkel: 'lars', 'onkel lars': 'lars', tante: 'fanny', 'tante fanny': 'fanny' };
+  const wer = w => { w = String(w || '').toLowerCase().trim(); w = ALIAS[w] || w; return WER.includes(w) ? w : ''; };
+  const TP = () => `data/users/${uid}/lists/truhe`, MP = () => `data/users/${uid}/lists/mission`;
+  let db = null, uid = null, lauf = null;
+  N.truhe = []; N.mission = [];
+  async function start() {
+    if (!N.an || !window.claude || !claude.use) return false;
+    try { const [d, u] = await Promise.all([claude.use('db'), claude.use('user')]); db = d; uid = await u?.id(); } catch {}
+    if (!db || !uid) { db = null; return false; }
+    db.collection(TP()).onSnapshot(q => {
+      if (q.metadata?.fromCache && !q.docs.length) return; const l = [];
+      for (const d of q.docs) { const x = d.data() || {}, von = wer(x.von), an = x.an === 'beide' ? 'beide' : wer(x.an); if (!von || !an || !x.txt) continue; l.push({ id: d.id, von, an, txt: String(x.txt).slice(0, 200), t: Number(x.t) || 0, unterwegs: !!d.metadata?.hasPendingWrites }); }
+      N.truhe = l.sort((a, b) => a.t - b.t); window.truheNeu?.();
+    }, () => {});
+    db.collection(MP()).onSnapshot(q => {
+      if (q.metadata?.fromCache && !q.docs.length) return; const l = [];
+      for (const d of q.docs) { const x = d.data() || {}; if (x.von !== 'johanna' && x.von !== 'paulina') continue; if (!/^[a-z]\d{1,2}$/.test(String(x.mid))) continue; l.push({ id: d.id, von: x.von, mid: String(x.mid), txt: String(x.txt || '').slice(0, 160), art: x.art === 'fertig' ? 'fertig' : 'an', tag: Number(x.tag) || 0, t: Number(x.t) || 0 }); }
+      N.mission = l.sort((a, b) => a.t - b.t); window.missionNeu?.();
+    }, () => {});
+    return true;
+  }
+  const an = () => lauf ||= start().then(ok => { if (!ok) lauf = null; return ok; });
+  // Nach dem normalen Anmelden die beiden Kanäle mit abonnieren. Zur Sicherheit auch später noch einmal nachsehen.
+  const alt = N.los; N.los = async (...a) => { const r = await alt(...a); an(); return r; };
+  setInterval(() => { if (N.an && !db) an(); }, 5000);
+  N.truheAn = an;
+  // Liebe Nachricht in die Truhe legen. an: 'johanna' | 'paulina' | 'beide'. von: auch 'lars', 'mama', 'papa', 'oma', 'opa', 'fanny'.
+  N.truheSende = async (txt, an_, von = window.S?.wer, id) => {
+    if (!N.an) return false; if (!db) await an(); if (!db) return false;
+    von = wer(von); an_ = an_ === 'beide' ? 'beide' : wer(an_); txt = String(txt || '').trim().slice(0, 200); if (!von || !an_ || !txt) return false;
+    const t = Date.now(); id = String(id || t + '-' + Math.random().toString(36).slice(2, 7)).replace(/[^0-9a-zA-Z_-]/g, '').slice(0, 40);
+    try { await db.doc(TP() + '/' + id).set({ von, an: an_, txt, t }); return id; } catch { return false; }
+  };
+  // Gemeinsame Mission: der Schwester zeigen, dass man mitmacht oder dass sie geschafft ist
+  N.missionSende = async (mid, txt, art, tag) => {
+    if (!N.an) return false; if (!db) await an(); if (!db) return false; const t = Date.now(), von = window.S?.wer;
+    if (von !== 'johanna' && von !== 'paulina') return false;
+    try { await db.doc(MP() + '/' + t + '-' + von).set({ von, mid: String(mid), txt: String(txt || '').slice(0, 160), art: art === 'fertig' ? 'fertig' : 'an', tag: Number(tag) || 0, t }); return true; } catch { return false; }
+  };
+})();

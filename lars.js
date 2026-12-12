@@ -272,13 +272,15 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
   function knall(g) { Snd.tusch(); Snd.buzz([30, 60, 30, 60, 90]); g.laune = 'witz'; g.lt = g.t; const k = Spiel.v3(0, 2.75, .2); for (const x of [-.45, .45]) Spiel.fx.funken(k.clone().setX(x), 16, ['#ffd84a', '#ef5d60', '#22a39f', '#ffffff'], .5); }
   function pointe(g) { sag(g, { t: g.w[1], kl: 'pointe', f: knall }, [{ t: 'Noch einen!', kl: 'gelb gross', f: witz }, { t: 'Haha, der war gut!', kl: 'hell halb', f: g => sag(g, eins(GUTW), mehr, 'lach') }, { t: 'Oh nein, so schlecht!', kl: 'hell halb', f: g => sag(g, eins(SCHLECHTW), mehr, 'lach') }, E, X]); }
   function kindwitz(g) { sag(g, eins(['Au ja! Schieß los, ich höre zu!', 'Oh, jetzt bin ich gespannt! Erzähl!', 'Moment, ich setze mich lieber hin. So, los!']), [{ t: 'Fertig erzählt!', kl: 'gelb gross', f: g => sag(g, { t: eins(KINDW), f: knall }, [{ t: 'Jetzt du wieder!', kl: 'gelb gross', f: witz }, E, X]) }]); }
+  // Kompliment-Anruf: Onkel Lars ruft an, nur um etwas Liebes zu sagen. Danach kann man normal weiterplaudern.
+  function lobt(g) { const L = g.o.lob; sag(g, L.l, [...misch(LOB_ANTWORT).slice(0, 3).map(([t, r]) => ({ t, f: g => sag(g, setz(eins(r)), menue, 'lach') })), ...(KI.ok ? [FREI] : [])]); }
   function tschuess(g) { sag(g, setz(eines(TSCHUESS)), g => { g.weg = g.t + 1.6; }, 'wink'); }
   // ---------- Gespräch mit festen Fragen (Auftrag von Lars, Oma und Opa überzeugen) ----------
   function frage(g, vor = []) { const o = g.o, z = o.z[g.z]; if (!z) { const e = o.schluss(g.pk); return sag(g, [...vor, ...[].concat(e.l)], [{ t: e.k, kl: 'gruen gross', f: () => { const p = g.pk; Spiel.aus(); e.tu(p); } }], e.froh ? 'lach' : ''); } sag(g, [...vor, z[0]], misch(z[1]).map(a => ({ t: a[0], f: g => { g.pk += a[2]; g.z++; a[2] ? Snd.gut(a[2] * 2) : Snd.schlecht?.(); if (o.ziel) Spiel.stand(Math.min(1, g.pk / o.ziel), g.pk >= o.ziel ? 'Überzeugt!' : `Überzeugt: ${g.pk} von ${o.ziel}`); if (a[2] > 1) { g.laune = 'lach'; g.lt = g.t; } frage(g, [a[1]]); } }))); }
   // ---------- Kulissen ----------
   function berge(g) { const L = K.look(0); K.himmel(L); Spiel.sc.fog.near = 60; g.root.add(K.land(L, 0, 120, -110, 16)); const q = new T.Group(); for (const [x, z, s] of [[-5.5, -9, 1.7], [6, -10, 1.9], [-8.5, -13, 2.1], [3.4, -14, 1.8]]) K.fir(q, x, z, s); for (const [x, z, s, c] of [[-2.4, -3, .8, '#ef5d60'], [2.7, -3.4, .8, '#ffd84a']]) K.busch(q, x, z, s, c); const ho = K.M('#8e5c31', { roughness: .85, art: 'holz' }); for (const y of [1.0, 1.45]) K.bx(q, ho, [9, .14, .07], [0, y, -1.9], undefined, .02); for (let x = -4; x < 5; x += 1.6) K.bx(q, ho, [.14, 1.75, .14], [x, .87, -1.98], undefined, .03); g.root.add(bake(q)); const c = bake(K.cow()); c.position.set(1.05, .22, -3.6); c.rotation.y = -1.25; c.scale.setScalar(1.2); g.root.add(c); g.kuh = c; }
   function stube(g, opa) { Spiel.zimmer(g.root, { wand: opa ? '#a9c4a0' : '#e9b9a6', boden: '#a8743f', w: 9, d: 5, h: 4 }); const q = new T.Group(); Haus.deko.fenster(q, [-1.55, 2.25, -2.36], 1.25, opa ? '#8e5c31' : '#f7f2e8'); Haus.deko.bild(q, [1.2, 2.35, -2.36], 1.5, (a, w, h) => { a.fillStyle = '#bfe2f7'; a.fillRect(0, 0, w, h); a.fillStyle = '#5d9a48'; a.fillRect(0, h * .7, w, h * .3); a.fillStyle = '#8a9cc0'; a.beginPath(); a.moveTo(w * .12, h * .72); a.lineTo(w * .45, h * .2); a.lineTo(w * .85, h * .72); a.fill(); }); Haus.deko.topf(q, [2.3, 0, -1.7], 3, '#f5f0e4'); Haus.deko.lampe(q, [-.1, 3.5, -1.5], 1.3, '#fff3d6'); g.root.add(q); }
-  function ab(g) { g.ab = 1; g.fig.position.y = 0; $('gzahl').textContent = ''; Snd.gut(4); if (g.o) { if (g.o.ziel) Spiel.stand(0, `Überzeugt: 0 von ${g.o.ziel}`); g.laune = 'wink'; g.lt = g.t; return frage(g); } sag(g, setz(eines(HALLO)), menue, 'wink'); }
+  function ab(g) { g.ab = 1; g.fig.position.y = 0; $('gzahl').textContent = ''; Snd.gut(4); if (g.o?.lob) { g.laune = 'wink'; g.lt = g.t; return lobt(g); } if (g.o) { if (g.o.ziel) Spiel.stand(0, `Überzeugt: 0 von ${g.o.ziel}`); g.laune = 'wink'; g.lt = g.t; return frage(g); } sag(g, setz(eines(HALLO)), menue, 'wink'); }
   Spiel.neu('lars', {
     tipp: () => '', schatten: 3.6, blick: g => { const b = Spiel.host.clientWidth, h = Spiel.host.clientHeight, y = g.fig.userData.hoehe; return h < 560 && b > h ? { von: [0, .02, 1], auf: [.82, y - .56, 0], w: 1, h: 1.25, oben: .17, unten: .02 } : { von: [0, .02, 1], auf: [0, y - (g.wer === 'lars' ? .44 : .5), 0], w: 1.2, h: g.wer === 'lars' ? .96 : 1.12, oben: .1, unten: .645 }; },
     start(g) {
@@ -300,3 +302,74 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
     }, ende(g) { g.aus = 1; Stimme.still(); },
   });
 }
+
+// ---------- Onkel Lars ruft ab und zu an, nur um ein Kompliment zu machen ----------
+// Johanna: sich wichtig nehmen, Meinung sagen, stolz sein. Paulina: Gefühle sind erlaubt, geliebt auch mit Wut. Nie an Leistung geknüpft.
+const LOB = {
+  johanna: [
+    ['Ich wollte dir nur schnell etwas sagen, {n}.', 'Du hast so ein großes Herz. Und weißt du was? Dein eigenes Herz ist genauso wichtig wie das der anderen.'],
+    ['Weißt du, was ich an dir mag, {n}?', 'Wenn du etwas erzählst, höre ich immer gern zu. Deine Meinung ist mir wichtig.'],
+    ['Ich musste heute an dich denken.', 'Du bist so eine tolle große Schwester. Aber du musst nicht immer auf alle aufpassen. Du darfst auch einfach mal Kind sein.'],
+    ['Hallo {n}! Nur ganz kurz:', 'Du darfst stolz auf dich sein. Richtig stolz. Ich bin es jedenfalls.'],
+    ['Kleine Botschaft aus Bayern:', 'Du musst nicht perfekt sein. Du bist genau richtig, so wie du bist.'],
+    ['Weißt du was, {n}?', 'Wenn du mal Nein sagst, hab ich dich trotzdem genauso lieb. Nein sagen ist erlaubt.'],
+    ['Ich hab da was gemerkt, {n}.', 'Weißt du was? Du musst dich nicht für alles entschuldigen. Du bist kein Problem. Du bist ein Geschenk.'],
+    ['Hey {n}, ich ruf nur an, um dir was zu sagen.', 'Du bist klug, lustig und mutig. Auch an Tagen, an denen du dich nicht so fühlst.'],
+    ['Weißt du, was Tante Fanny gestern gesagt hat?', 'Sie hat gesagt: {n} ist wirklich etwas ganz Besonderes. Und ich habe gesagt: Ich weiß!'],
+    ['Nur damit du es weißt, {n}:', 'Deine Wünsche sind wichtig. Sag ruhig, was du gern möchtest. Das ist nicht frech, das ist mutig.'],
+    ['Ich hab an dich gedacht, {n}.', 'Fehler machen ist völlig okay. Ich mache jeden Tag welche. Gestern habe ich Zucker statt Salz in die Suppe getan!'],
+    ['Hallo, du Sonnenschein!', 'Du machst die Welt ein bisschen heller. Einfach, weil es dich gibt.'],
+    ['Kurz und knapp, {n}:', 'Du bist wertvoll. Nicht wegen Noten oder Punkten. Einfach so.'],
+    ['Weißt du was, {n}?', 'Wenn dich etwas stört, darfst du das sagen. Freundlich, aber deutlich. Das finde ich richtig stark.'],
+    ['Ich wollte dir was Schönes sagen.', 'Du kannst so viele Sachen richtig gut. Weißt du selbst, welche? Ich zähl sie gern mal mit dir auf!'],
+    ['Hallo {n}, hast du kurz Zeit?', 'Wenn du Hilfe brauchst, frag einfach. Das ist keine Last. Ich helfe dir immer gern.'],
+    ['Onkel Lars hier, mit einer wichtigen Nachricht:', 'Du bist einer der tollsten Menschen, die ich kenne. Ehrlich!'],
+    ['Weißt du, {n}?', 'Du musst nicht dafür sorgen, dass alle gute Laune haben. Du darfst auch auf dich selbst achten.'],
+  ],
+  paulina: [
+    ['Ich wollte dir nur schnell etwas sagen, {n}.', 'Du bist so voller Energie. Das ist wie ein kleines Feuerwerk. Ich mag das sehr!'],
+    ['Weißt du, was ich an dir mag, {n}?', 'Du hast so große Gefühle. Freude, Wut, alles. Und alle davon sind erlaubt.'],
+    ['Hallo {n}! Nur ganz kurz:', 'Auch wenn du mal wütend bist, hab ich dich ganz genauso lieb. Immer.'],
+    ['Kleine Botschaft aus Bayern:', 'Du weißt so viel über glutenfreies Essen. Du bist ja eine richtige Expertin! Davon kann ich noch was lernen.'],
+    ['Ich musste heute an dich denken.', 'Du bringst mich immer zum Lachen. Das ist eine echte Superkraft.'],
+    ['Weißt du was, {n}?', 'Wenn mal was schiefgeht, bist du trotzdem großartig. Ein Fehler ändert gar nichts daran.'],
+    ['Hey {n}, ich ruf nur an, um dir was zu sagen.', 'Du bist mutig, lustig und hast ein riesiges Herz.'],
+    ['Nur damit du es weißt, {n}:', 'Wenn dir alles zu viel wird, darfst du eine Pause machen. Das ist schlau, nicht schwach.'],
+    ['Weißt du, was Tante Fanny gestern gesagt hat?', 'Sie hat gesagt: {n} hat so ein wunderbares Lachen. Und ich habe gesagt: Stimmt genau!'],
+    ['Hallo, du Wirbelwind!', 'Du bist genau richtig, so wie du bist. Mit allem, was dazugehört.'],
+    ['Kurz und knapp, {n}:', 'Ich bin stolz auf dich. Nicht für etwas Bestimmtes. Einfach, weil du du bist.'],
+    ['Ich hab an dich gedacht, {n}.', 'Weißt du, wenn ich wütend bin, atme ich ganz langsam. Manchmal klappt es, manchmal nicht. Das ist okay.'],
+    ['Ich wollte dir was Schönes sagen.', 'Du gibst nie auf, auch wenn etwas schwer ist. Das finde ich richtig stark.'],
+    ['Onkel Lars hier, mit einer wichtigen Nachricht:', 'Du bist eine der tollsten Köchinnen, die ich kenne. Wann kochst du mal für mich?'],
+    ['Weißt du, {n}?', 'Wenn du sagst, was du brauchst, dann können wir dir helfen. Das machst du schon richtig gut.'],
+    ['Hallo {n}, hast du kurz Zeit?', 'Du bist eine tolle Schwester. Johanna hat echt Glück mit dir.'],
+    ['Nur ganz kurz, {n}:', 'Gefühle sind wie Wetter. Mal Sonne, mal Gewitter. Und du bist immer liebenswert, egal bei welchem Wetter.'],
+    ['Kleine Botschaft aus Bayern:', 'Wenn du dich mal über dich ärgerst: Sei freundlich zu dir. So freundlich, wie du zu Tyson bist.'],
+  ],
+};
+const LOB_ANTWORT = [
+  ['Danke, Onkel Lars!', ['Sehr gern! Das musste einfach mal gesagt werden.', 'Immer gern, {n}. Du hast es verdient. Einfach so.']],
+  ['Echt?', ['Echt. Hundert Prozent. Großes Onkel-Ehrenwort!', 'Ja, echt! Ich sage so was nur, wenn es stimmt.']],
+  ['Hab dich lieb!', ['Ich dich auch, {n}! Bis zum Mond und zurück.', 'Und ich dich erst! Ganz doll.']],
+  ['Das ist lieb von dir.', ['Du bist lieb. Ich sag nur, wie es ist!', 'Gern geschehen. Das kommt von Herzen.']],
+  ['Ich finde dich auch toll!', ['Oh, jetzt werde ich ganz rot. Danke, {n}!', 'Haha, dann sind wir ja schon zwei tolle Leute!']],
+];
+const Lob = {
+  t: 0,
+  // Frühestens 3 Minuten nach dem Start, höchstens zweimal am Tag und mit 4 Stunden Abstand
+  plane() { clearTimeout(Lob.t); Lob.t = setTimeout(Lob.versuch, (180 + Math.random() * 300) * 1000); },
+  darf() { const l = S.lob ||= {}, h = Tag.heute(); if (l.d !== h) { l.d = h; l.n = 0; } return l.n < 2 && Date.now() - (l.t || 0) > 4 * 36e5 && (S.wer === 'johanna' || S.wer === 'paulina'); },
+  versuch() { if (!Lob.darf()) return; if (Spiel.g || !$('modal').hidden || document.body.classList.contains('titel')) return void (Lob.t = setTimeout(Lob.versuch, 15000)); Lob.klingel(); },
+  klingel() {
+    const l = S.lob ||= {}; l.t = Date.now(); l.n = (l.n || 0) + 1; speichern(); Snd.ring(); Snd.buzz([200, 100, 200]);
+    blatt(`<div class="klingelt"><p>Videoanruf aus Bayern</p><h2>Onkel Lars</h2>${Fig.bild('lars')}</div><div class="annehm"><button class="nein" data-a="zu1"><i>${IHOERER}</i>Später</button><button class="ja" id="lobja"><i>${IHOERER}</i>Annehmen</button></div>`, 'handy');
+    $('lobja').addEventListener('click', Lob.los);
+  },
+  // Komplimente nicht wiederholen, bis alle dran waren. Ab und zu eine kleine freiwillige Mutprobe dazu.
+  los() {
+    const L = LOB[S.wer] || LOB.johanna, l = S.lob ||= {}; let frei = L.map((_, i) => i).filter(i => !(l.i ||= []).includes(i)); if (!frei.length) { l.i = []; frei = L.map((_, i) => i); }
+    const i = eins(frei); l.i.push(i); speichern(); const n = t => t.replace(/\{n\}/g, S.name), z = L[i].map(n);
+    const m = Math.random() < .3 && (S.wer === 'johanna' ? (typeof HerzJohanna !== 'undefined' && HerzJohanna.mission?.()) : (typeof HerzPaulina !== 'undefined' && HerzPaulina.mission?.())); if (m) z.push(`Und wenn du magst, eine kleine Idee: ${m} Nur, wenn du Lust hast!`);
+    Anruf.los({ w: 'lars', an: 1, lob: { l: z } });
+  },
+};
