@@ -73,7 +73,7 @@ const Optik = (() => {
     if (!tier || !r.capabilities.isWebGL2) { r.shadowMap.autoUpdate = true; r.setRenderTarget(null); r.render(scene, cam); return; }
     groesse(r, w, h); zt += dt * .004; const U = scene.userData, sky = U.sky ? 1 : 0; r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = true; r.setRenderTarget(rt); r.render(scene, cam);
     const fein2 = tier > 1; if (fein2) {
-      weg.length = gel.length = 0; scene.traverseVisible(o => { if (o.isSkinnedMesh) gel.push(o); else if ((o.isMesh && (o.material.transparent || o.material.isMeshBasicMaterial || o.userData.keinAO)) || o.isPoints || o.isSprite) weg.push(o); }); for (const o of weg) o.layers.disable(0); for (const o of gel) o.layers.set(1);
+      weg.length = gel.length = 0; scene.traverseVisible(o => { if (o.isSkinnedMesh && !o.userData.keinAO) gel.push(o); else if ((o.isMesh && (o.material.transparent || o.material.isMeshBasicMaterial || o.userData.keinAO)) || o.isPoints || o.isSprite) weg.push(o); }); for (const o of weg) o.layers.disable(0); for (const o of gel) o.layers.set(1);
       scene.overrideMaterial = tief; r.setRenderTarget(rd); r.render(scene, cam);
       if (gel.length) { const ac = r.autoClear; r.autoClear = false; scene.overrideMaterial = tiefG; cam.layers.set(1); r.render(scene, cam); cam.layers.set(0); r.autoClear = ac; } // Figuren mit Gelenken: Tiefe in ihrer echten Haltung
       scene.overrideMaterial = null; for (const o of weg) o.layers.enable(0); for (const o of gel) o.layers.set(0);
