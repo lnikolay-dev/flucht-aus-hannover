@@ -69,5 +69,7 @@ const Studio = (() => {
     async function leg(x) { x = { ...x, blob: undefined, daten: await x.blob.arrayBuffer(), typ: x.blob.type }; await tx('readwrite', s => s.put(x)); const l = await alle(x.wer); for (const y of l.slice(8)) await tx('readwrite', s => s.delete(y.id)); }
     const blob = x => x && (x.blob = x.daten ? new Blob([x.daten], { type: x.typ || 'audio/wav' }) : x.blob, x);
     return { alle, leg, hol: async id => blob(await tx('readonly', s => s.get(id))) }; })();
-  return { gesperrt, band, fanny, spiel, mikro, mische, wav, ablage, ADRESSE: 'https://lnikolay-dev.github.io/flucht-aus-hannover/' };
+  // Warum gesperrt: 'claude' (eingebettet, Mikrofon verboten) oder 'browser' (z. B. Browser in WhatsApp oder einer App)
+  const warum = () => !navigator.mediaDevices?.getUserMedia || !window.isSecureContext ? 'browser' : 'claude';
+  return { gesperrt, warum, band, fanny, spiel, mikro, mische, wav, ablage, ADRESSE: 'https://lnikolay-dev.github.io/flucht-aus-hannover/' };
 })();
