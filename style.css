@@ -546,3 +546,5 @@ button.knopf:active{transform:scale(.97)}
 .song .knopf{flex:none;width:auto;min-height:44px;padding:0 14px;font-size:16px}
 .hinweis{font:700 14px/1.35 Nunito,sans-serif;color:#3d4766;background:#fff6d6;border-radius:16px;padding:10px 12px;text-align:left}.hinweis b{display:block;font-weight:900}
 .hinweis a{display:block;margin-top:6px;font-weight:900;color:#54397c;word-break:break-all}
+
+.putzwahl{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}.putzwahl[hidden]{display:none}.putzwahl .knopf{white-space:nowrap;padding-inline:16px}
