@@ -591,3 +591,21 @@ button.knopf:active{transform:scale(.97)}
 .zwei-k{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
 .drei-k button{border-radius:18px;padding:14px 6px;font-weight:800}
 .drei-k{display:grid;gap:8px}.drei-k .knopf{padding-left:6px;padding-right:6px;font-size:15px}
+#raeume .blase{position:absolute;left:50%;bottom:calc(100% + 9px);transform:translateX(-50%);width:max-content;max-width:190px;padding:7px 11px;border-radius:14px;background:#fff;color:#14224b;font-style:normal;font-weight:700;font-size:13px;line-height:1.25;text-align:center;box-shadow:0 6px 16px #14224b33;white-space:normal}
+#raeume .blase:after{content:"";position:absolute;left:50%;top:100%;margin-left:-7px;border:7px solid transparent;border-top-color:#fff}
+#raeume .blase.neu{background:#ffde59;animation:blaseneu 1.6s var(--aus) infinite alternate}#raeume .blase.neu:after{border-top-color:#ffde59}#raeume .blase.leer{opacity:.85;font-weight:600;color:#56638a}
+#raeume .blase i{position:absolute;right:-8px;top:-8px;min-width:20px;height:20px;border-radius:10px;background:#f0524f;color:#fff;font-style:normal;font-size:12px;line-height:20px}
+@keyframes blaseneu{to{transform:translateX(-50%) translateY(-3px) scale(1.04)}}
+@media (prefers-reduced-motion:reduce){#raeume .blase.neu{animation:none}}
+#zimmer .zk .zahl img{width:34px;height:34px;border-radius:50%;background:#ffe3a3;display:block}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:min(34vh,300px);min-height:110px;overflow-y:auto;padding:4px 2px;overscroll-behavior:contain}
+.chat .leer{margin:auto;color:#56638a;font-size:14px;text-align:center}
+.msg{display:flex;align-items:flex-end;gap:6px;max-width:85%}.msg img{width:30px;height:30px;border-radius:50%;background:#ffe3a3;flex:none}
+.msg p{margin:0;padding:8px 12px;border-radius:16px 16px 16px 4px;background:#eef2fb;color:#14224b;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
+.msg.ich{align-self:flex-end}.msg.ich p{background:#2f6bff;color:#fff;border-radius:16px 16px 4px 16px}
+.msg small{display:block;font-size:10px;opacity:.6;margin-top:2px}
+.sti{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}.sti::-webkit-scrollbar{display:none}
+.sti button{flex:none;font:inherit;font-weight:700;font-size:14px;padding:7px 11px;border-radius:999px;border:2px solid #dfe6f5;background:#fff;color:#14224b;transition:transform .16s var(--aus)}.sti button:active{transform:scale(.95)}
+.postform{display:grid;grid-template-columns:1fr auto;gap:8px}.postform input{font:inherit;font-size:16px;padding:11px 14px;border-radius:14px;border:2px solid #dfe6f5;min-width:0;color:#14224b}.postform input:focus{outline:none;border-color:#2f6bff}
+.postform .knopf{padding:0 16px;display:grid;place-items:center}
+.chat{max-height:min(24vh,220px);min-height:90px}#zimmer:has(#chat){max-height:58%}

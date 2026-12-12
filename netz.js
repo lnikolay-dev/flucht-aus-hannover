@@ -2,7 +2,9 @@
 // Ohne Verbindung läuft alles auf dem Gerät weiter.
 const Netz = (() => {
   let db = null, uid = null, rangDoc = {}, gelesen = false, uhr = 0, laeuft = false, offen = false, zuletzt = '';
-  const N = { an: false, darf: true, chef: false, konto: {}, rang: {}, los, merk, frisch, schluss };
+  const N = { an: false, darf: true, chef: false, konto: {}, rang: {}, post: [], los, merk, frisch, schluss, sende };
+  // Nachrichten der Schwestern: im privaten Speicher des Kontos, eine Nachricht je Dokument
+  const PP = () => `data/users/${uid}/lists/post`;
   const zahl = (x, a, b) => klemm(Number(x) || 0, a, b), sauber = e => ({ p: zahl(e.p, 0, 100), teile: zahl(e.teile, 0, TEILE.length), km: zahl(e.km, 0, 100), st: Math.floor(zahl(e.st, 0, 1e6)), ty: zahl(e.ty, 0, 100), t: zahl(e.t, 0, 9e15), pro: !!e.pro });
   const pfad = w => `data/users/${uid}/${w}`;
   const lies = async w => { const s = await db.doc(pfad(w)).get(); if (!s.exists) { if (s.metadata.fromCache) throw { code: 'unavailable' }; return null; } try { return JSON.parse(s.data().s); } catch { return null; } };
@@ -10,6 +12,7 @@ const Netz = (() => {
     if (!window.claude || !claude.use) return; let user; try { [db, user] = await Promise.all([claude.use('db'), claude.use('user')]); N.chef = (await user?.isOwner()) ?? false; uid = await user?.id(); } catch {} if (!db || !uid) { db = null; return vomNetz(); }
     for (let i = 0; i < 4 && !gelesen; i++) try { for (const w of ['johanna', 'paulina']) { const s = await lies(w); if (s) N.konto[w] = s; } gelesen = true; } catch (e) { if (e?.code === 'invalid_argument') break; await new Promise(r => setTimeout(r, 1500 + Math.random() * 1500 * (i + 1))); }
     if (!gelesen) return vomNetz(); N.an = true; vomNetz();
+    db.collection(PP()).onSnapshot(q => { if (q.metadata?.fromCache && !q.docs.length) return; N.post = q.docs.map(d => { const x = d.data() || {}; return { id: d.id, von: x.von, txt: String(x.txt || '').slice(0, 200), t: Number(x.t) || 0 }; }).filter(x => (x.von === 'johanna' || x.von === 'paulina') && x.txt).sort((a, b) => a.t - b.t); window.postNeu?.(); }, () => {});
     db.collection('rang').onSnapshot(q => { const neu = {}; for (const d of q.docs) { const x = d.data() || {}; if (d.id === uid) rangDoc = { ...x }; for (const w of ['johanna', 'paulina']) if (x[w] && typeof x[w] === 'object') { const e = sauber(x[w]), a = neu[w]; if (!a || a.pro && !e.pro || a.pro === e.pro && e.t > a.t) neu[w] = e; } } N.rang = neu; rangNeu(); }, () => {});
   }
   // Höchstens alle paar Sekunden schreiben, nie zwei Mal gleichzeitig
@@ -22,5 +25,9 @@ const Netz = (() => {
   }
   // Nach einer Pause nachsehen, ob auf einem anderen Gerät weitergespielt wurde
   async function frisch() { if (!N.an || laeuft) return; try { const s = await lies(S.wer); if (s) { N.konto[S.wer] = s; vomNetz(); } } catch {} }
+  async function sende(txt) {
+    if (!N.an) return false; const t = Date.now(), id = t + '-' + Math.random().toString(36).slice(2, 7);
+    try { await db.doc(PP() + '/' + id).set({ von: S.wer, txt: String(txt).slice(0, 200), t }); for (const a of N.post.slice(0, Math.max(0, N.post.length - 80))) db.doc(PP() + '/' + a.id).delete().catch(() => {}); return true; } catch { return false; }
+  }
   return N;
 })();
