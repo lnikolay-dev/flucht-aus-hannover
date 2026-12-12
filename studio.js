@@ -27,10 +27,15 @@ const Studio = (() => {
   // ---------- Mikrofon ----------
   const MERK = 'class A extends AudioWorkletProcessor{process(e){const x=e[0][0];if(x)this.port.postMessage([currentTime,x.slice(0)]);return true}}registerProcessor("merk",A)';
   async function mikro(ac) {
-    const st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true, channelCount: 1 } }); ac.mikro = 1; if (ac.state !== 'running') await ac.resume();
+    // Erst mit Wunsch-Einstellungen fragen, sonst ganz einfach. Manche Geräte kennen die Einstellungen nicht.
+    // iPhone: Steht die Tonart auf „nur abspielen“ (beim Vorsingen gesetzt), gibt Safari das Mikrofon nicht her
+    try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
+    let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true } }); } catch (e) { if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') throw e; st = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+    ac.mikro = 1; if (ac.state !== 'running') await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 1500))]);
     const q = ac.createMediaStreamSource(st), M = { l: [], pegel: 0, t0: 0, sr: ac.sampleRate, an: false }, still = ac.createGain(); still.gain.value = 0; let k; const nimm = (t, x) => { let s = 0; for (let i = 0; i < x.length; i += 4) s += x[i] * x[i]; s = Math.sqrt(s / x.length * 4); M.pegel = Math.max(s, M.pegel * .96); if (!M.an) return; if (!M.l.length) M.t0 = t; M.l.push(x); };
-    if (ac.audioWorklet) { const u = URL.createObjectURL(new Blob([MERK], { type: 'text/javascript' })); await ac.audioWorklet.addModule(u); URL.revokeObjectURL(u); k = new AudioWorkletNode(ac, 'merk'); k.port.onmessage = e => nimm(...e.data); } else { k = ac.createScriptProcessor(4096, 1, 1); k.onaudioprocess = e => nimm(e.playbackTime - 4096 / ac.sampleRate, e.inputBuffer.getChannelData(0).slice(0)); }
-    q.connect(k).connect(still).connect(ac.destination); M.zu = () => { M.an = false; for (const t of st.getTracks()) t.stop(); try { q.disconnect(); k.disconnect(); still.disconnect(); } catch {} ac.mikro = 0; };
+    // Der moderne Weg zuerst. Klappt er nicht (manche Safaris), der alte.
+    try { if (!ac.audioWorklet) throw 0; if (!ac.merkDa) { const u = URL.createObjectURL(new Blob([MERK], { type: 'text/javascript' })); try { await ac.audioWorklet.addModule(u); } catch { await ac.audioWorklet.addModule('data:text/javascript,' + encodeURIComponent(MERK)); } URL.revokeObjectURL(u); ac.merkDa = 1; } k = new AudioWorkletNode(ac, 'merk'); k.port.onmessage = e => nimm(...e.data); } catch { k = ac.createScriptProcessor(4096, 1, 1); k.onaudioprocess = e => nimm(e.playbackTime - 4096 / ac.sampleRate, e.inputBuffer.getChannelData(0).slice(0)); }
+    q.connect(k).connect(still).connect(ac.destination); M.zu = () => { M.an = false; for (const t of st.getTracks()) t.stop(); try { q.disconnect(); k.disconnect(); still.disconnect(); } catch {} ac.mikro = 0; try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {} };
     M.band = () => { const n = M.l.reduce((a, x) => a + x.length, 0), y = new Float32Array(n); let o = 0; for (const x of M.l) { y.set(x, o); o += x.length; } return y; }; return M;
   }
   // ---------- Aus der Aufnahme wird ein Song ----------
