@@ -548,3 +548,33 @@ button.knopf:active{transform:scale(.97)}
 .hinweis a{display:block;margin-top:6px;font-weight:900;color:#54397c;word-break:break-all}
 
 .putzwahl{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto}.putzwahl[hidden]{display:none}.putzwahl .knopf{white-space:nowrap;padding-inline:16px}
+
+/* Begehbare Zimmer */
+#raeume button{position:absolute;left:0;top:0;z-index:1;display:grid;grid-template-columns:auto auto;align-items:center;gap:2px 7px;padding:5px 10px 6px;border-radius:14px;background:#14224bd9;color:#fff;box-shadow:0 4px 12px #0c2a5a40;will-change:transform;transition:opacity .2s}
+#raeume b{grid-column:1/3;font:400 14px/1.05 var(--titel);white-space:nowrap}
+#raeume span{display:block;width:54px;height:6px;border-radius:3px;background:#ffffff38;overflow:hidden}#raeume span i{display:block;height:100%;background:var(--gelb);border-radius:3px}
+#raeume small{font:800 11px/1 Nunito,sans-serif;opacity:.9}
+.titel #raeume,.imzimmer #raeume,.imzimmer #pins,.imzimmer #dock{opacity:0;visibility:hidden;pointer-events:none}
+#zimmer{position:fixed;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:auto;max-height:46%;overflow:auto;display:grid;gap:10px;padding:14px 14px 16px;border-radius:26px;background:#fffffff7;box-shadow:0 12px 30px #1a0d3a55;z-index:5;animation:zkrein .32s var(--aus)}
+#zimmer[hidden]{display:none}
+@keyframes zkrein{from{transform:translateY(24px);opacity:0}}
+.zk{display:flex;align-items:center;gap:10px}.zk h2{flex:1;font-size:22px;margin:0}
+.zurueck{display:flex;align-items:center;gap:2px;height:40px;padding:0 12px 0 6px;border-radius:20px;background:#eaf0fa;color:var(--tinte);font:400 16px/1 var(--titel)}.zurueck:active{transform:scale(.97)}
+.zk .zahl{font:400 17px/1 var(--titel);padding:7px 11px;border-radius:14px;background:#eaf0fa}.zk .zahl.voll{background:#dff5e6;color:#0f6a3f}
+.fort{height:10px;border-radius:5px;background:#e6ecf6;overflow:hidden}.fort i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--gelb),#35c97f);transition:width .6s var(--aus)}
+.sachen{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.sachen figure{margin:0;display:grid;gap:3px;text-align:center}
+.sachen span{position:relative;display:grid;place-items:center;aspect-ratio:1;border-radius:14px;background:#eaf0fa}
+.sachen .da span{background:#dff5e6}
+.sachen img{width:86%;aspect-ratio:1;object-fit:contain}
+.sachen figure:not(.da) img{filter:brightness(0);opacity:.13}
+.sachen span b{position:absolute;font:400 24px/1 var(--titel);color:#8794b4}
+.sachen .naechst span{box-shadow:0 0 0 3px var(--gelb);animation:puls 1.6s ease-in-out infinite}
+@keyframes puls{50%{box-shadow:0 0 0 6px #ffc92855}}
+.sachen figcaption{font:800 10.5px/1.15 Nunito,sans-serif;overflow-wrap:anywhere;hyphens:auto;color:var(--leise)}.sachen .da figcaption{color:var(--tinte)}
+#zimmer .tip{margin:0;font-weight:700;font-size:14px;line-height:1.35;color:var(--leise)}#zimmer .tip.voll{color:#0f6a3f}
+#zimmer .kacheln{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}#zimmer .kachel{grid-template-columns:52px 1fr;justify-items:start;align-items:center;text-align:left;gap:4px 10px;padding:8px 12px;border-radius:18px}#zimmer .kachel img{grid-row:1/3;width:52px;height:52px;object-fit:contain}#zimmer .kachel b{font-size:16px}#zimmer .kachel .balken{width:100%}#zimmer .knopf.breit{min-height:46px}
+@media (prefers-reduced-motion:reduce){#zimmer,.sachen .naechst span{animation:none}}
+#raeume .ruft{background:var(--gelb);color:var(--tinte);animation:rbpuls 1.4s ease-in-out infinite}#raeume .ruft span{background:#1d2b5330}#raeume .ruft span i{background:var(--tinte)}#raeume .voll span i{background:#35c97f}
+@keyframes rbpuls{50%{box-shadow:0 0 0 6px #ffc92866}}
+@media (orientation:landscape){#zimmer{left:auto;right:max(12px,env(safe-area-inset-right));top:calc(74px + env(safe-area-inset-top));bottom:12px;width:min(44%,440px);max-height:none;align-content:start}}
