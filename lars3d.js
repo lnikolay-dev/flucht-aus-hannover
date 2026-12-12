@@ -49,8 +49,11 @@ const Lars3D = (() => {
   }
   function holen() {
     status = 'laedt';
-    new T.GLTFLoader().load('lars.glb', g => { vorbereiten(g.scene); vorlage = g.scene; clips = g.animations; status = 'fertig'; },
-      undefined, () => { status = 'fehler'; });
+    // lars.glb liegt neben dem Spiel (GitHub Pages); auf der Claude-Seite als Anhang unter /_blob/
+    const quellen = ['lars.glb', '/_blob/52290cc17dac71a18e6c6440dc417706'];
+    const versuch = i => new T.GLTFLoader().load(quellen[i], g => { vorbereiten(g.scene); vorlage = g.scene; clips = g.animations; status = 'fertig'; },
+      undefined, () => { if (i + 1 < quellen.length) versuch(i + 1); else status = 'fehler'; });
+    versuch(0);
   }
 
   const q1 = new T.Quaternion(), q2 = new T.Quaternion(), q3 = new T.Quaternion(), eul = new T.Euler();
