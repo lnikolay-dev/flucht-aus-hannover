@@ -611,3 +611,8 @@ button.knopf:active{transform:scale(.97)}
 .chat{max-height:min(24vh,220px);min-height:90px}#zimmer:has(#chat){max-height:58%}
 .tfrei{display:grid;grid-template-columns:1fr auto;gap:8px;grid-column:1/-1}.tfrei input{font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid #dfe6f5;min-width:0;color:#14224b;background:#fff}.tfrei input:focus{outline:none;border-color:#2f6bff}.tfrei .knopf{padding:0 16px;display:grid;place-items:center}
 .tknopf .knopf.blau{background:#2f6bff;color:#fff}
+#blende{position:fixed;inset:0;z-index:3;pointer-events:none;background:#fff8ea;opacity:0;transition:opacity .2s var(--aus)}#blende.an{opacity:1}
+.imzimmer #szene{background:linear-gradient(#fff3dd,#f3dcc0)}
+#raeume button.schwester{grid-template-columns:auto}#raeume button.schwester small{opacity:.75}
+.live{margin:0;font-size:12px;color:#2f7d4f;display:flex;align-items:center;gap:6px}.live i{width:8px;height:8px;border-radius:50%;background:#2bb673;box-shadow:0 0 0 3px #2bb67333;flex:none}
+.msg.ich small{color:#fff;opacity:.9}
