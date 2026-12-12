@@ -14,6 +14,7 @@ const HerzJohanna = (() => {
   const schwester = () => S.wer === 'paulina' ? 'Johanna' : 'Paulina';
   const sanft = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
   const federn = x => { x = klemm(x, 0, 1); return 1 + 2.70158 * Math.pow(x - 1, 3) + 1.70158 * Math.pow(x - 1, 2); };
+  // Der Begleiter ist bei beiden Mädchen Tyson (begleiter.js). Variablenname g.loewe stammt noch aus der Zeit mit dem Löwen.
   const begleiter = () => { try { return typeof Begleiter !== 'undefined' && Begleiter.figur ? Begleiter.figur(S.wer) : null; } catch { return null; } };
   const posiere = (f, art, t) => { try { f?.userData?.pose?.(art, t); } catch {} };
 
@@ -85,7 +86,7 @@ Was magst du an deinem Lachen?|Dass es ansteckt|Dass es laut ist|Dass es zu mir 
 Was wünschst du dir von anderen?|Dass sie zuhören|Mehr Zeit mit mir|Dass sie ehrlich sind
 Wann hast du zuletzt Nein gesagt, obwohl es schwer war?|Heute|Vor ein paar Tagen|Noch nie, aber bald
 Was brauchst du gerade?|Eine Umarmung|Ruhe|Bewegung
-Was würdest du einem kleinen Löwen sagen, der sich nichts zutraut?|Du schaffst das|Probier es einfach|Ich glaube an dich
+Was würdest du einem kleinen Hund sagen, der sich nichts zutraut?|Du schaffst das|Probier es einfach|Ich glaube an dich
 Welche Idee von dir war richtig gut?|Ein Spiel|Ein Geschenk|Eine Lösung
 Was macht dir Mut?|Meine Familie|Ein Lieblingslied|Tief durchatmen
 Was kann dein Körper Tolles?|Schnell schwimmen|Weit springen|Fest umarmen
@@ -493,7 +494,7 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
         // Rucksack wird sichtbar schwer und quetscht sich beim Landen
         g.quetsch = Math.max(0, g.quetsch - dt); const q = Math.sin(g.quetsch * 25) * g.quetsch * .4; g.ruck.scale.set(1 + w * .05 + q, 1 + w * .04 - q, 1 + w * .05 + q); g.ruck.position.y = -Math.min(.08, w * .012);
         posiere(g.du, w >= 5 ? 'schwindel' : g.gehoert > 0 ? 'plaudern' : '', t); g.du.rotation.z = w >= 5 ? Math.sin(t * 2.4) * .05 : 0;
-        posiere(g.oma, g.steine.some(s => s.art === 'oma') ? 'winken' : '', t + 2); posiere(g.loewe, '', t);
+        posiere(g.oma, g.steine.some(s => s.art === 'oma') ? 'winken' : '', t + 2); posiere(g.loewe, '', t); if (g.loewe) g.loewe.visible = g.gast?.k !== 'tyson'; // Tyson kommt selbst zu Besuch: dann kein zweiter Tyson
         if (g.fig) { const f = g.fig; if (g.phase === 'kommt') { g.ankunft += dt / 1.6; const k = sanft(Math.min(1, g.ankunft)); f.position.x = 3.2 - 2.05 * k; f.rotation.y = -1.2 + .7 * k; posiere(f, g.ankunft < 1 ? 'gehen' : '', t); if (g.ankunft >= 1.15) steineAus(g); } else posiere(f, g.gehoert > 0 ? 'jubel' : 'plaudern', t); }
         if (g.herz) { g.herz.t += dt; const h = g.herz; h.m.position.y += dt * .5; h.m.rotation.y += dt * 2; h.m.material.opacity = Math.max(0, 1 - h.t / 1.8); if (h.t > 1.8) { g.root.remove(h.m); g.herz = null; } }
         g.gehoert = Math.max(0, g.gehoert - dt * .25);

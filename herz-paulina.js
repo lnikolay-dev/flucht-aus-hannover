@@ -24,7 +24,7 @@ const HerzPaulina = (() => {
   function naechstes(p, liste, pos = o => o.getWorldPosition(v3(0, 0, 0)), max = 1e9) { let best = null, bd = max; for (const o of liste) { const [x, y] = Spiel.ort(pos(o)), d = Math.hypot(x - p.x, y - p.y); if (d < bd) { bd = d; best = o; } } return best; }
   function bodenNormal(f, hoehe) { const b = new T.Box3().setFromObject(f), h = b.max.y - b.min.y; if (h > .05) f.scale.multiplyScalar(hoehe / h); return f; }
 
-  // ================= Der kleine Feuerdrache (Ersatz, falls begleiter.js noch keinen liefert) =================
+  // ================= Der kleine Feuerdrache: eigene Spielfigur für „Der kleine Wutdrache“ (der Begleiter ist Tyson, der gehört nicht in dieses Spiel) =================
   function ersatzDrache() {
     const f = new T.Group(), inn = new T.Group(), RUHIG = K.col('#ff9450'), WUT = K.col('#d8312b'); f.add(inn);
     const haut = eigenM('#ff9450', { roughness: .45 }), fl = eigenM('#ffc25c', { roughness: .6, side: T.DoubleSide }), bauch = M('#ffe4b0', { roughness: .65 }), hell = M('#fff3d8', { roughness: .35 }), sta = M('#ffcf6e', { roughness: .4 }), dk = M('#2a1712', { roughness: .12 }), rosa = M('#ff8fa8', { roughness: .85 }), weiss = M('#ffffff', { roughness: .18 }), glanz = M('#ffffff', { e: '#ffffff' });
@@ -73,13 +73,12 @@ const HerzPaulina = (() => {
     };
     f.userData.wut(0); f.userData.pose('', 0); return f;
   }
-  // Paulinas Begleiter, wenn es ihn schon gibt. Sonst der eigene. Immer gleiche Größe und gleiche Schnittstelle.
+  // Immer der eigene Drache dieses Spiels (nicht der Begleiter Tyson). Gleiche Größe und gleiche Schnittstelle wie bisher.
   function drache() {
-    let d = null; try { d = typeof Begleiter !== 'undefined' && Begleiter.figur ? Begleiter.figur('paulina') : null; } catch (e) { d = null; }
-    if (!d || !d.userData || !d.userData.pose) d = ersatzDrache(); const u = d.userData, h = new T.Group(); h.add(bodenNormal(d, 1.45));
+    const d = ersatzDrache(), u = d.userData, h = new T.Group(); h.add(bodenNormal(d, 1.45));
     h.userData = { pose: (a, t) => u.pose(a, t), wut: k => u.wut ? u.wut(k) : 0 }; return h;
   }
-  const drachenBild = () => World.foto('hp-drache-kopf', () => { const d = drache(); d.rotation.y = -.35; d.userData.pose('', 1); return d; }, { px: 220 });
+  const drachenBild = () => World.foto('hp-drache-kopf2', () => { const d = drache(); d.rotation.y = -.35; d.userData.pose('', 1); return d; }, { px: 220 });
 
   // ================= 04.1 Der kleine Wutdrache =================
   const ANLASS = [

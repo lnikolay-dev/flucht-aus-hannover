@@ -915,13 +915,13 @@ button.knopf:active{transform:scale(.97)}
 @media(orientation:landscape) and (max-height:560px){.hp-pult,.hp-pult.hp-hoch,.hp-pult.hp-ganz{left:auto;right:max(10px,env(safe-area-inset-right,0px));top:62px;bottom:10px;width:min(50%,470px);max-height:none;align-content:start}.hp-atem{width:min(150px,34vh)}.hp-wetter svg{width:32px;height:32px}}
 /* ==== Begleiter (begleiter.js) ==== */
 .bg-port{background:radial-gradient(circle at 50% 38%,#fff7d6,#ffd88a 70%,#f5b64f)}
-.bg-port.bg-drache{background:radial-gradient(circle at 50% 38%,#ffe9d6,#ffb08a 70%,#f07a4f)}
+.bg-port.bg-wut{background:radial-gradient(circle at 50% 38%,#ffe9d6,#ffb08a 70%,#f07a4f)}
 .bg-pult{text-align:left;gap:10px;pointer-events:auto;max-height:54%;padding:14px 14px 14px;background:linear-gradient(#fffdf6f7,#fff6e4f7)}
-.bg-pult.bg-drache{background:linear-gradient(#fffaf6f7,#ffeee4f7)}
+.bg-pult.bg-wut{background:linear-gradient(#fffaf6f7,#ffeee4f7)}
 .bg-pult h3,.bg-pult h4{margin:0}
 .bg-sagt{display:grid;gap:3px}
 .bg-sagt b{font:400 15px/1 var(--titel);color:var(--gelb2);letter-spacing:.02em}
-.bg-drache .bg-sagt b{color:#e0552e}
+.bg-wut .bg-sagt b{color:#e0552e}
 .bg-sagt p{margin:0;background:#fff;border-radius:6px 20px 20px 20px;padding:11px 14px 12px;font-weight:800;font-size:17px;line-height:1.32;box-shadow:0 2px 0 #00000010,0 0 0 1.5px #f1e3c4 inset;text-wrap:pretty}
 .bg-sagt p small{display:block;margin-top:6px;font-size:14px;color:var(--leise);font-weight:700}
 .bg-du{justify-self:end;max-width:86%;background:var(--blau);color:#fff;border-radius:20px 6px 20px 20px;padding:9px 14px 10px;font-weight:800;font-size:15px;line-height:1.3}
@@ -933,7 +933,7 @@ button.knopf:active{transform:scale(.97)}
 .bg-tschuess{min-height:48px}
 .bg-wahl{display:grid;gap:8px}
 .bg-ant{min-height:50px;padding:10px 14px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 2px #ffd46b,0 3px 0 #e9b43a;text-align:left;font-weight:800;font-size:16px;line-height:1.25;color:var(--tinte);transition:transform .16s var(--aus)}
-.bg-drache .bg-ant{box-shadow:inset 0 0 0 2px #ffb08a,0 3px 0 #ef7a4f}
+.bg-wut .bg-ant{box-shadow:inset 0 0 0 2px #ffb08a,0 3px 0 #ef7a4f}
 .bg-reihe{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .bg-reihe .knopf{padding-inline:8px;min-height:50px;font-size:17px}
 .bg-leise{margin:0;font-size:13px!important;line-height:1.35!important;color:var(--leise);font-weight:700!important}
@@ -980,7 +980,7 @@ button.knopf:active{transform:scale(.97)}
 .bg-karte small{font-size:11px;font-weight:800;color:var(--leise)}.bg-karte p{margin:0;font-size:14px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}.bg-karte em{font:400 12px/1 var(--titel);font-style:normal;color:var(--gelb2)}
 .bg-karte .bg-priv{display:block;margin:0;padding:5px 7px;border-radius:5px;background:#ffffff8c;font-size:13px;font-weight:700;font-style:italic;line-height:1.3;color:var(--tinte);overflow-wrap:anywhere;quotes:'„' '“'}
 .bg-brief{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center;padding:8px;border-radius:20px;background:linear-gradient(135deg,#fff5d6,#ffe2b8)}
-.bg-drache .bg-brief{background:linear-gradient(135deg,#ffeadf,#ffd0b8)}
+.bg-wut .bg-brief{background:linear-gradient(135deg,#ffeadf,#ffd0b8)}
 .bg-brief img{width:96px;height:96px;object-fit:contain}
 .bg-brief small{font:400 13px/1 var(--titel);color:var(--gelb2)}.bg-brief h3{font-size:26px;overflow-wrap:anywhere}.bg-brief p{margin:0;font-size:14px}
 .bg-dl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;margin:0;font-size:14px;line-height:1.3}
@@ -989,7 +989,7 @@ button.knopf:active{transform:scale(.97)}
 .bg-stufen span{flex:1;display:grid;justify-items:center;gap:4px;text-align:center;font-size:10px;font-weight:800;line-height:1.1;color:#a39b8b}
 .bg-stufen i{width:100%;height:9px;border-radius:5px;background:#ece4d2}
 .bg-stufen .an i{background:linear-gradient(90deg,#ffd46b,var(--gelb2))}.bg-stufen .an{color:var(--tinte)}.bg-stufen .bg-jetzt{font-size:11px}
-.bg-drache .bg-stufen .an i{background:linear-gradient(90deg,#ffb08a,#ef6a3c)}
+.bg-wut .bg-stufen .an i{background:linear-gradient(90deg,#ffb08a,#ef6a3c)}
 #blatt.bg-blatt{background:linear-gradient(#fffaf0,#fff)}
 .bg-mom{display:grid;gap:12px}
 .bg-mom-kopf{display:flex;align-items:center;gap:12px}

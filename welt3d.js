@@ -26,15 +26,25 @@ const World = (() => {
     K.sky(scene, r); scene.add(new T.HemisphereLight(K.col('#dcecff'), K.col('#a89a7c'), .5)); const ri = new T.DirectionalLight(K.col('#9fc8ff'), .45); ri.position.set(14, 12, -18); scene.add(ri);
     const d = new T.DirectionalLight(K.col('#ffe9c6'), o.i || 1.5); d.position.set(...(o.pos || [-9, 20, 16])); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); const s = o.s || 10, c = d.shadow.camera; c.left = c.bottom = -s; c.right = c.top = s; c.far = 90; d.shadow.bias = -.0005; d.shadow.normalBias = .03; scene.add(d, d.target); return d;
   }
-  // Kleine Bilder für Karten und Sprechblasen: Modell einmal fotografieren
-  const bilderC = {}; let fs, fc;
+  // Kleine Bilder für Karten und Sprechblasen: Modell einmal fotografieren.
+  // Fertige Bilder merkt sich das Gerät (IndexedDB), damit es beim nächsten Öffnen nicht jede Figur neu bauen muss.
+  // BILD_V hochzählen, sobald sich Aussehen von Figuren, Tieren oder Sachen ändert – dann werden alle Bilder neu gemalt.
+  const BILD_V = '2026-12-12c', bilderC = {}; let fs, fc, db = null;
+  const fluechtig = k => /lars/.test(k) && typeof Lars3D !== 'undefined' && Lars3D.status !== 'fertig' && Lars3D.status !== 'fehler';   // 3D-Lars lädt noch: Bild nur vorläufig
+  const lager = () => db ||= new Promise(ok => { try { const q = indexedDB.open('flucht-bilder', 1); q.onupgradeneeded = () => q.result.createObjectStore('b'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch { ok(null); } });
+  async function bilderLaden() {
+    const d = await lager(); if (!d) return;
+    await new Promise(ok => { try { const tx = d.transaction('b', 'readwrite'), s = tx.objectStore('b'), c = s.openCursor(); let n = 0; c.onsuccess = () => { const z = c.result; if (!z) return; const v = z.value; if (v && v.v === BILD_V && typeof v.u === 'string' && ++n <= 400) { if (!bilderC[z.key]) bilderC[z.key] = v.u; } else z.delete(); z.continue(); }; tx.oncomplete = tx.onerror = tx.onabort = () => ok(); } catch { ok(); } });
+  }
+  const merken = (key, u) => setTimeout(async () => { try { const d = await lager(); if (d) d.transaction('b', 'readwrite').objectStore('b').put({ v: BILD_V, u }, key); } catch {} }, 400);
   function foto(key, bau, o = {}) {
     if (bilderC[key]) return bilderC[key]; if (!fs) { fs = new T.Scene(); light(fs, { s: 5 }); fc = new T.PerspectiveCamera(26, 1, .1, 60); }
     const m = bau(); m.userData.auf?.(); fs.add(m); m.updateMatrixWorld(true); const b = new T.Box3().setFromObject(m), c = b.getCenter(new T.Vector3()), s = b.getSize(new T.Vector3()); let R = Math.max(s.x, s.y, s.z * .7) * .5;
     if (o.kopf) { c.set(0, o.kopf, 0); R = o.r || .72; } const d = R / Math.tan(13 * Math.PI / 180) * 1.12; fc.position.set(c.x + d * (o.dx ?? .22), c.y + d * (o.dy ?? .16), c.z + d * .97); fc.lookAt(c);
-    const alt = r.getPixelRatio(); r.setPixelRatio(1); const px = o.px || 300; r.setSize(px, px, false); r.setRenderTarget(null); r.shadowMap.autoUpdate = true; r.shadowMap.needsUpdate = true; r.clear(); const ex = r.toneMappingExposure; r.toneMappingExposure = /^(p|ganz)-(?!tyson)/.test(key) ? .93 : 1.16; r.render(fs, fc); r.toneMappingExposure = ex; const u = r.domElement.toDataURL('image/png'); r.setPixelRatio(alt); W = 0; fs.remove(m); return bilderC[key] = u;
+    const alt = r.getPixelRatio(); r.setPixelRatio(1); const px = o.px || 300; r.setSize(px, px, false); r.setRenderTarget(null); r.shadowMap.autoUpdate = true; r.shadowMap.needsUpdate = true; r.clear(); const ex = r.toneMappingExposure; r.toneMappingExposure = /^(p|ganz)-(?!tyson)/.test(key) ? .93 : 1.16; r.render(fs, fc); r.toneMappingExposure = ex; const u = r.domElement.toDataURL('image/png'); r.setPixelRatio(alt); W = 0; fs.remove(m);
+    if (fluechtig(key)) return u; merken(key, u); return bilderC[key] = u;
   }
-  return { r, mount, draw, light, foto };
+  return { r, mount, draw, light, foto, bilderLaden };
 })();
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const Snd = (() => {
