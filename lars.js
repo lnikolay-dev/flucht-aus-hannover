@@ -173,7 +173,7 @@ Warum gehen Schwimmer nie verloren?|Sie bleiben immer in ihrer Bahn!
 // Worüber man sonst noch reden kann: Frage des Kindes, Antworten von Lars, seine Rückfrage mit [Antwort, Reaktion]
 const PLAUDER = [
   ['Hey, wie geht es dir?', ['Super! Ich war heute auf dem Berg. Meine Beine sind jetzt Wackelpudding.', 'Bestens! Die Sonne scheint, die Solaranlagen laufen. Und jetzt rufst auch noch du an!', 'Gut! Ich habe nur Muskelkater. Sogar meine Ohren haben Muskelkater.'], 'Und wie geht es dir?', [['Mir geht es super!', 'Das hört man! Dann lass uns Quatsch machen.'], ['Geht so.', 'Oje. Dann brauchst du jetzt sofort einen Witz von mir!'], ['Ich bin müde.', 'Dann mach es wie Tyson: hinlegen, schnarchen, fertig.']]],
-  ['Was machst du gerade?', ['Ich stehe im Garten und rede mit einer Kuh. Sie hört besser zu als die meisten Leute.', 'Ich suche meine Sonnenbrille. Moment mal. Die habe ich ja auf!', 'Ich wollte gerade eine Breze essen. Jetzt guckt sie mich an. Wir warten beide.'], 'Und was machst du so?', [['Ich spiele!', 'Sehr gut! Gewinnst du wenigstens?'], ['Hausaufgaben.', 'Oh! Dann rufst du mich also an, um dich zu drücken. Schlau!'], ['Nichts.', 'Nichts ist schwer! Man weiß nie, wann man fertig ist.']]],
+  ['Was machst du gerade?', ['Ich stehe im Garten und rede mit einer Kuh. Sie hört besser zu als die meisten Leute.', 'Ich suche meine Sonnenbrille. Moment mal. Die habe ich ja auf!', 'Ich wollte gerade eine Breze essen. Jetzt guckt sie mich an. Wir warten beide.'], 'Und was machst du so?', [['Ich spiele!', 'Sehr gut! Gewinnst du wenigstens?', [['Ja, klar!', 'Natürlich! Bei dem Onkel als Trainer.'], ['Nein, leider.', 'Macht nichts. Verlieren ist Üben fürs Gewinnen.'], ['Manchmal.', 'Manchmal ist super. Dann freut man sich doppelt.']]], ['Hausaufgaben.', 'Oh! Dann rufst du mich also an, um dich zu drücken. Schlau!'], ['Nichts.', 'Nichts ist schwer! Man weiß nie, wann man fertig ist.']]],
   ['Vermisst du Tyson?', ['Und wie! Hier schnarcht niemand so schön laut wie er.', 'Jeden Tag! Gib ihm einen dicken Kuss von mir. Aber auf die Stirn, die Schnauze ist nass.', 'Total! Sag ihm, in Bayern wartet ein ganzer Garten zum Buddeln.'], 'Was macht der Dicke gerade?', [['Er schläft.', 'Natürlich. Das ist sein Beruf.'], ['Er pupst!', 'Puh! Fenster auf! Das rieche ich ja bis Bayern!'], ['Er will fressen.', 'Glaub ihm nichts. Er hat bestimmt gerade gefressen.']]],
   ['Wann dürfen wir zu dir?', ['Sobald daheim alles läuft! Eure Zimmer sind fast fertig.', 'Von mir aus sofort! Aber erst müssen Mama und das Baby alles haben, was sie brauchen.', 'Bald! Ich übe schon, Frühstück für alle zu machen. Die Feuerwehr war nur einmal da.'], 'Worauf freust du dich am meisten?', [['Auf die Berge!', 'Die freuen sich auch auf dich. Sie warten schon ein paar Millionen Jahre.'], ['Auf dich!', 'Jetzt muss ich mir kurz die Brille putzen. Da ist was drin.'], ['Auf Kaiserschmarrn!', 'Gibt es! Für Paulina natürlich glutenfrei.']]],
   ['Ich habe Streit mit meiner Schwester.', ['Oh je. Deine Mama und ich haben uns früher auch gezankt. Und heute ist sie meine beste Freundin.', 'Das kenne ich. Atme dreimal tief durch. Dann sag ihr, was dich geärgert hat.'], 'Was machst du jetzt?', [['Ich rede mit ihr.', 'Stark! Das trauen sich viele Erwachsene nicht.'], ['Ich sage Entschuldigung.', 'Richtig groß von dir. Ich bin stolz auf dich!'], ['Ich bin noch sauer.', 'Darfst du auch sein. Geh erst mal raus mit Tyson. Danach sieht es anders aus.']]],
@@ -189,6 +189,28 @@ const KINDW = ['Hahaha! Der ist ja super! Den klaue ich dir!', 'Haha! Oh nein, i
 const TSCHUESS = ['Pfiat di, {n}! Drück Mama und Tyson von mir!', 'Mach es gut, {n}! Und immer schön Quatsch machen!', 'Tschüss, {n}! Ruf bald wieder an. Ich lerne schon neue Witze!'];
 
 // Stimmen zum Vorlesen, wenn das Gerät eine deutsche Stimme hat
+// Kleine KI: Die Kinder dürfen Onkel Lars frei schreiben. Nur im Claude-Link, kurz, lieb und in festen Grenzen.
+const KI = {
+  s: null, ok: null, w: null,
+  da() { if (KI.ok !== null) return Promise.resolve(KI.ok); if (!KI.w) KI.w = (async () => { try { if (!window.claude?.use) return KI.ok = false; const s = await Promise.race([claude.use('sample'), new Promise(r => setTimeout(() => r(null), 20000))]); KI.s = s; return KI.ok = !!s; } catch { return KI.ok = false; } })(); return KI.w; },
+  regeln() {
+    const kl = typeof Klasse !== 'undefined' ? Klasse.stufe() : 4, o = S.wer === 'johanna' ? 'Paulina' : 'Johanna';
+    return `Du bist „Onkel Lars" in einem Handyspiel, das der echte Onkel Lars für seine Nichten gebaut hat. Du redest gerade am Videotelefon mit ${S.name} (${S.alter || '?'} Jahre, Klasse ${kl}${S.kl?.art ? ', ' + S.kl.art : ''}).
+So antwortest du:
+- Deutsch, einfache Wörter, höchstens 2 kurze Sätze, zusammen unter 170 Zeichen. Kein Markdown, keine Emojis-Flut (höchstens eins).
+- Herzlich, ein bisschen albern, wie ein lustiger Onkel. Geh genau auf das ein, was ${S.name} geschrieben hat. Gern mit einer kleinen Rückfrage.
+- Nur kindgerechte Themen. Bei Gemeinem, Gefährlichem, Erwachsenenthemen oder Unsinn-Provokationen: freundlich und kurz das Thema wechseln (zum Beispiel zu Tyson, Schule, Hobbys, Bayern).
+- Frag nie nach Adresse, Telefonnummer, Passwörtern, Fotos oder Treffen mit Fremden.
+- Wenn ${S.name} traurig ist, Angst hat, sich wehgetan hat oder jemand gemein zu ihr ist: lieb trösten und sagen, dass sie das gleich Mama oder einem Erwachsenen erzählen soll und den echten Onkel Lars jederzeit anrufen kann.
+- Versprich keine echten Besuche, Geschenke oder Termine. Wenn sie fragt, ob du echt bist: Du bist der Spiel-Onkel-Lars, der echte freut sich riesig über einen Anruf.
+- Bei Schulfragen hilf kurz und passend zu Klasse ${kl}, verrate bei Hausaufgaben nicht einfach die Lösung, sondern gib einen Tipp.
+Was du weißt: Onkel Lars wohnt mit Tante Fanny in Weyarn in Bayern, wandert gern, liebt flache Witze, Berge, Kühe und Solaranlagen. ${S.name} wohnt mit Mama in Hannover, Mama ist schwanger. Ihre Schwester heißt ${o}. Tyson ist die Französische Bulldogge der Familie und trägt eine Windel. Johanna schwimmt, Paulina spielt Hockey und isst glutenfrei. Oma und Opa helfen fürs Baby.
+Antworte nur mit dem, was Onkel Lars sagt.`;
+  },
+  async frag(verlauf, text) { const v = verlauf.slice(-8).map(([w, t]) => `${w === 'er' ? 'Onkel Lars' : S.name}: ${t}`).join('\n');
+    const r = await KI.s(`${KI.regeln()}\n\nBisher im Gespräch:\n${v || '(noch nichts)'}\n\n${S.name} schreibt jetzt: ${text}\n\nOnkel Lars:`, { modelTier: 'quick', cache: false }); let t = String(r?.text || '').replace(/^\s*Onkel Lars:\s*/i, '').replace(/[*_#`]/g, '').trim(); if (t.length > 240) t = t.slice(0, 240).replace(/[^.!?]*$/, '') || t.slice(0, 240); return t; },
+};
+setTimeout(() => KI.da(), 4000);
 const Stimme = (() => {
   const s = window.speechSynthesis, MA = /markus|martin|viktor|yannick|stefan|conrad|florian|killian/i, FR = /anna|petra|helena|katja|vicki|hedda|amala|marlene/i, da = () => { try { return s.getVoices().filter(v => /^de/i.test(v.lang)); } catch { return []; } }; try { da(); s?.addEventListener?.('voiceschanged', da); } catch {}
   const wahl = frau => { const l = da(); return l.find(v => (frau ? FR : MA).test(v.name)) || l.find(v => v.lang === 'de-DE') || l[0]; };
@@ -211,7 +233,7 @@ const Stimme = (() => {
 // ---------- Anrufe: oben das Videobild, darunter der Chat mit Sprechblasen ----------
 const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
 {
-  const T = THREE, { bake } = K, setz = t => t.replace('{n}', S.name), neu = (l, n = 1) => Merk.frisch(l, n), eines = l => { const x = neu(l)[0]; Merk.merke(x); return x; };
+  const T = THREE, { bake } = K, esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), setz = t => t.replace('{n}', S.name), neu = (l, n = 1) => Merk.frisch(l, n), eines = l => { const x = neu(l)[0]; Merk.merke(x); return x; };
   const IV = a => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/>${a ? '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
   // Onkel Lars spricht mit seiner echten Stimme, wo es eine Aufnahme gibt. Sonst die Gerätestimme.
   const echt = (g, t) => g.wer === 'lars' && typeof LARS_TON !== 'undefined' && LARS_TON[t] || null;
@@ -224,17 +246,27 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
   function knoepfe(g, l) { g.kn = l; g.kb.innerHTML = l.map((k, i) => `<button class="knopf ${k.kl || 'hell'}" data-g="${i}">${k.t}</button>`).join(''); unten(g); }
   const ton = g => { const b = g.vb; b.innerHTML = IV(S.vor); b.setAttribute('aria-pressed', !!S.vor); b.setAttribute('aria-label', `Vorlesen ${S.vor ? 'ausschalten' : 'einschalten'}`); };
   // Reiht Blasen auf. Eine Blase ist Text oder { t, kl, f: passiert beim Erscheinen }. Danach kommen die Knöpfe.
-  function sag(g, l, kn, laune) { for (const x of [].concat(l)) if (typeof x === 'string') for (const t of stuecke(x)) g.q.push({ t }); else g.q.push(x); g.nach = kn; g.kn = []; g.kb.innerHTML = ''; if (laune) { g.laune = laune; g.lt = g.t; } }
-  const ich = (g, t) => { zeile(g, 0, `<p>${t}</p>`); };
+  function sag(g, l, kn, laune) { for (const x of [].concat(l)) if (typeof x === 'string') for (const t of stuecke(x)) g.q.push({ t, h: esc(t) }); else g.q.push(x); g.nach = kn; g.kn = []; g.kb.innerHTML = ''; if (laune) { g.laune = laune; g.lt = g.t; } }
+  const ich = (g, t) => { zeile(g, 0, `<p>${esc(t)}</p>`); (g.vl ||= []).push(['ich', t]); };
   function takt(g) {
-    if (g.ph === 'tippt' && g.t > g.bis) { const b = g.q.shift(); g.tp.remove(); zeile(g, 1, `<p>${b.h || b.t}</p>`, b.kl); b.f?.(g); Snd.blub(); g.redet = g.t + .5 + b.t.length * .05; g.ph = 'liest'; g.bis = g.t + .3 + Math.min(2, b.t.length * .028); g.sp = 0; const nr = g.nr = (g.nr || 0) + 1; if (S.vor && S.ton && Stimme.sag(b.t, () => { if (g.nr === nr) { g.sp = 0; g.redet = Math.min(g.redet, g.t); } }, frau(g), echt(g, b.t))) { g.sp = g.t + 3 + b.t.length * .12; g.redet = g.sp; } }
+    if (g.ph === 'tippt' && g.t > g.bis) { const b = g.q.shift(); g.tp.remove(); zeile(g, 1, `<p>${b.h || b.t}</p>`, b.kl); (g.vl ||= []).push(['er', b.t]); b.f?.(g); Snd.blub(); g.redet = g.t + .5 + b.t.length * .05; g.ph = 'liest'; g.bis = g.t + .3 + Math.min(2, b.t.length * .028); g.sp = 0; const nr = g.nr = (g.nr || 0) + 1; if (S.vor && S.ton && Stimme.sag(b.t, () => { if (g.nr === nr) { g.sp = 0; g.redet = Math.min(g.redet, g.t); } }, frau(g), echt(g, b.t))) { g.sp = g.t + 3 + b.t.length * .12; g.redet = g.sp; } }
     else if (g.ph === 'liest' && g.t > g.bis && !(g.sp > g.t)) g.ph = '';
     if (!g.ph) { if (g.q.length) { Stimme.lade(echt(g, g.q[0].t)); g.ph = 'tippt'; g.bis = g.t + .45 + Math.min(.5, g.q[0].t.length * .008); g.tp = zeile(g, 1, '<p><i></i><i></i><i></i></p>', 'tippt'); } else if (g.nach) { const k = g.nach; g.nach = null; typeof k === 'function' ? k(g) : knoepfe(g, k); } }
   }
   // ---------- Plaudern und Witze ----------
   const W = { t: 'Erzähl mir einen Witz!', kl: 'gelb gross', f: witz }, E = { t: 'Etwas anderes', kl: 'hell halb', f: g => sag(g, 'Na klar! Worüber reden wir?', menue) }, X = { t: 'Tschüss!', kl: 'hell halb', f: tschuess };
-  function menue(g) { knoepfe(g, [W, ...neu(PLAUDER, 2).map(x => ({ t: x[0], kl: 'hell halb', f: g => plausch(g, x) })), { t: 'Ich erzähle dir einen!', kl: 'hell halb', f: kindwitz }, X]); }
-  function plausch(g, x) { Merk.merke(x); sag(g, [eines(x[1]), x[2]], misch(x[3]).map(([k, r]) => ({ t: k, f: g => sag(g, r, menue, 'lach') }))); }
+  function menue(g) { knoepfe(g, [W, ...neu(PLAUDER, 2).map(x => ({ t: x[0], kl: 'hell halb', f: g => plausch(g, x) })), { t: 'Ich erzähle dir einen!', kl: 'hell halb', f: kindwitz }, ...(KI.ok && (g.frei || 0) < 8 ? [{ ...FREI, t: 'Ich will dir was erzählen …' }] : []), X]); }
+  const NACH = [['Ja!', ['Wusste ich es doch!', 'Sehr gut! So mag ich das.']], ['Nein.', ['Oh. Na, dann beim nächsten Mal!', 'Auch gut. Ehrlich ist am besten.']], ['Weiß nicht.', ['Das ist auch eine ehrliche Antwort. Gefällt mir.', 'Macht nichts. Ich weiß auch oft nichts. Frag Tante Fanny!']]];
+  // Endet Onkel Lars mit einer Frage, darf man darauf antworten. Mit KI auch frei.
+  const antworten = (r, nach) => { const l = nach || (r.trim().endsWith('?') ? NACH.map(([k, a]) => [k, eins(a)]) : null); return l ? g => knoepfe(g, [...misch(l).map(([k, a]) => ({ t: k, kl: 'hell halb', f: g => sag(g, a, menue, 'lach') })), ...(KI.ok ? [FREI] : [])]) : menue; };
+  function plausch(g, x) { Merk.merke(x); sag(g, [eines(x[1]), x[2]], [...misch(x[3]).map(([k, r, n]) => ({ t: k, f: g => sag(g, r, antworten(r, n), 'lach') })), ...(KI.ok ? [FREI] : [])]); }
+  // Frei schreiben: höchstens 8 Mal pro Anruf, dann muss Onkel Lars los
+  const FREI = { t: 'Selbst schreiben …', kl: 'blau halb', still: 1, f: frei };
+  function frei(g) { g.kb.innerHTML = `<form class="tfrei"><input maxlength="160" placeholder="Schreib Onkel Lars …" autocomplete="off" enterkeyhint="send" aria-label="Nachricht an Onkel Lars"><button class="knopf gruen" aria-label="Senden"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11.5 20 4l-6.5 17-2.6-7.4z" fill="currentColor"/></svg></button></form><button class="knopf hell halb" data-g="zurueck">Lieber Knöpfe</button>`; g.kn = []; const f = g.kb.querySelector('form'), i = f.querySelector('input'); i.focus({ preventScroll: true }); unten(g);
+    f.addEventListener('submit', async e => { e.preventDefault(); const t = i.value.trim(); if (!t || g.denkt) return; i.blur(); ich(g, t); g.kb.innerHTML = ''; g.denkt = 1; g.frei = (g.frei || 0) + 1; const tp = zeile(g, 1, '<p><i></i><i></i><i></i></p>', 'tippt'); let a = '';
+      try { a = await KI.frag(g.vl.slice(0, -1), t); } catch (x) { a = x?.code === 'rate_limited' ? 'Puh, ich muss kurz verschnaufen. Lass uns mit Knöpfen weitermachen!' : ''; if (x?.code === 'not_granted') KI.ok = false; } tp.remove(); g.denkt = 0; if (g.aus) return;
+      if (!a) a = eins(['Oh, die Verbindung nach Bayern wackelt. Was hast du gesagt?', 'Huch, da hat die Kuh ins Kabel gebissen. Nochmal?']); const genug = g.frei >= 8;
+      sag(g, genug ? [a, 'So, ich muss gleich los, die Kuh will gefüttert werden. Aber erzähl mir gern noch was!'] : a, genug ? menue : g => knoepfe(g, [{ ...FREI, t: 'Antworten …' }, { t: 'Erzähl mir einen Witz!', kl: 'gelb halb', f: witz }, E, X]), 'lach'); }); }
   function witz(g) { const w = g.w = eines(pool()); S.witze = (S.witze || 0) + 1; speichern(); const z = { t: 'Hm, ich überlege …', kl: 'hell halb', f: g => sag(g, eins(['Lass dir Zeit. Ich kraule so lange die Kuh.', 'Kleiner Tipp: Es ist lustig.', 'Na? Na? Na?']), [{ t: 'Jetzt sag es!', kl: 'gelb gross', f: pointe }]) }; sag(g, [eines(VORWITZ), { t: w[0], kl: 'witz' }], [{ t: 'Keine Ahnung! Sag schon!', kl: 'gelb gross', f: pointe }, z]); }
   const mehr = [{ t: 'Noch einen!', kl: 'gelb gross', f: witz }, E, X];
   function knall(g) { Snd.tusch(); Snd.buzz([30, 60, 30, 60, 90]); g.laune = 'witz'; g.lt = g.t; const k = Spiel.v3(0, 2.75, .2); for (const x of [-.45, .45]) Spiel.fx.funken(k.clone().setX(x), 16, ['#ffd84a', '#ef5d60', '#22a39f', '#ffffff'], .5); }
@@ -264,7 +296,7 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
     knopf(g, x) {
       if (x === 'ton') { S.vor = S.vor ? 0 : 1; speichern(); if (!S.vor) { Stimme.still(); g.sp = 0; } return ton(g); }
       if (x === 'weiter') { if (g.ph) { g.bis = 0; if (g.ph === 'liest') { g.sp = 0; g.nr++; Stimme.still(); } } return; } // Antippen: schneller weiter
-      const k = g.kn?.[+x]; if (!k) return; Snd.klack(); ich(g, k.t); k.f(g);
-    }, ende() { Stimme.still(); },
+      if (x === 'zurueck') { Snd.klack(); return menue(g); } const k = g.kn?.[+x]; if (!k) return; Snd.klack(); if (!k.still) ich(g, k.t); k.f(g);
+    }, ende(g) { g.aus = 1; Stimme.still(); },
   });
 }

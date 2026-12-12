@@ -609,3 +609,5 @@ button.knopf:active{transform:scale(.97)}
 .postform{display:grid;grid-template-columns:1fr auto;gap:8px}.postform input{font:inherit;font-size:16px;padding:11px 14px;border-radius:14px;border:2px solid #dfe6f5;min-width:0;color:#14224b}.postform input:focus{outline:none;border-color:#2f6bff}
 .postform .knopf{padding:0 16px;display:grid;place-items:center}
 .chat{max-height:min(24vh,220px);min-height:90px}#zimmer:has(#chat){max-height:58%}
+.tfrei{display:grid;grid-template-columns:1fr auto;gap:8px;grid-column:1/-1}.tfrei input{font:inherit;font-size:16px;padding:12px 14px;border-radius:14px;border:2px solid #dfe6f5;min-width:0;color:#14224b;background:#fff}.tfrei input:focus{outline:none;border-color:#2f6bff}.tfrei .knopf{padding:0 16px;display:grid;place-items:center}
+.tknopf .knopf.blau{background:#2f6bff;color:#fff}
