@@ -19,23 +19,59 @@ const Lars3D = (() => {
       if (/body/i.test(o.name)) { o.geometry.computeBoundingBox(); hoehe3d = o.geometry.boundingBox.max.y - .01; }
       // Haarkarten, Zähne, Zunge nicht in die Schatten-Ecken-Berechnung (sonst dunkle Rechtecke um den Bart)
       if (/bart|eyebrow|eyelash|teeth|tongue|glas/i.test(o.name)) o.userData.keinAO = true;
-      const m = o.material, n = (m.name || '').toLowerCase();
+      const m = o.material;
       if (/body/i.test(o.name)) { m.vertexColors = false; m.needsUpdate = true; }
-      if (/barthaar|eyebrow|eyelash|bartschale/.test(n)) {
-        // Haarbilder: harte Kante statt Halbtransparenz, Tiefe schreiben, kein Verwischen beim Verkleinern
-        m.alphaTest = .3; m.transparent = false; m.depthWrite = true; m.side = T.DoubleSide;
-        if (m.map) { m.map.generateMipmaps = false; m.map.minFilter = T.LinearFilter; m.map.needsUpdate = true; }
-      }
-      if (/bart/i.test(o.name)) {
-        // Barthaare wie Haut schattieren: Normalen vom Kopfinneren nach außen
-        const ge = o.geometry, p = ge.attributes.position, nr = ge.attributes.normal; ge.computeBoundingBox();
-        const bb = ge.boundingBox, c = bb.getCenter(new T.Vector3()), v = new T.Vector3();
-        c.z -= (bb.max.z - bb.min.z) * .6; c.y += (bb.max.y - bb.min.y) * .25;
-        for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).sub(c).normalize(); nr.setXYZ(i, v.x, v.y, v.z); }
-        nr.needsUpdate = true; m.roughness = 1; m.envMapIntensity = .3; m.needsUpdate = true;
-      }
+      if (/^LarsBart$/.test(o.name)) o.visible = false;   // alte Einzelbüschel (falls noch in der Datei): wirken wie Krümel
+      if (/bartschale/i.test(o.name)) { weicherRand(o.geometry); o.material = haar(m, { mip: true }); }
+      if (/eyebrow/i.test(o.name)) o.material = haar(m, { nurAlpha: true, farbe: new T.Color(.16, .12, .085) });
+      if (/eyelash/i.test(o.name)) o.material = haar(m, { nurAlpha: true, farbe: new T.Color(.05, .04, .03) });
       if (/kappe/i.test(o.name)) o.visible = false;   // Standard: Glatze
     });
+  }
+
+  // Haar-Material: wie die Haut beleuchtet (auch vom Umgebungslicht), aber ohne Glanz – die Spiegelung des Himmels
+  // machte den Bart silbrig. Vorder- und Rückseite der Haarflächen gleich hell (sonst Salz-und-Pfeffer-Muster),
+  // harte Kante statt Halbtransparenz und immer voll deckend ins Bild schreiben – sonst scheint durch das
+  // durchsichtige Spielbild der Seitenhintergrund durch (das machte den Bart grau und weiß gesäumt).
+  function haar(alt, o = {}) {
+    const m = new T.MeshStandardMaterial({ map: alt.map, color: o.farbe || 0xffffff, vertexColors: alt.vertexColors, skinning: true,
+      morphTargets: alt.morphTargets, alphaTest: .3, side: T.DoubleSide, roughness: 1, metalness: 0 });
+    if (m.map) { m.map.generateMipmaps = !!o.mip; m.map.minFilter = o.mip ? T.LinearMipmapLinearFilter : T.LinearFilter; m.map.anisotropy = 4; m.map.needsUpdate = true; }
+    m.onBeforeCompile = s => {
+      let f = s.fragmentShader
+        .replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace('float faceDirection = gl_FrontFacing ? 1.0 : - 1.0;', 'float faceDirection = 1.0;'))
+        .replace('+ reflectedLight.directSpecular + reflectedLight.indirectSpecular', '')
+        .replace('#include <dithering_fragment>', '#include <dithering_fragment>\n\tgl_FragColor.a = 1.0;');
+      // Bartstriche etwas schärfer abtasten (Struktur bleibt auch etwas weiter weg sichtbar)
+      f = f.replace('#include <map_fragment>', o.nurAlpha ? 'diffuseColor.a *= texture2D( map, vUv ).a;'
+        : 'vec4 texelColor = texture2D( map, vUv, -0.5 ); texelColor = mapTexelToLinear( texelColor ); diffuseColor *= texelColor;');
+      s.fragmentShader = f;
+    };
+    m.customProgramCacheKey = () => 'haar' + (o.nurAlpha ? 1 : 0);
+    return m;
+  }
+  // Weicher Bartrand: bringt die Datei keine Durchsichtigkeit je Punkt mit, wird sie zum Außenrand der Bartfläche hin
+  // ausgeblendet (Mundöffnung und kleine Löcher ausgenommen, sonst verschwände der Schnurrbart).
+  function weicherRand(ge, breite = .02) {
+    const C = ge.attributes.color; if (!C || C.itemSize === 4) return;
+    const P = ge.attributes.position, I = ge.index.array, n = P.count, id = new Int32Array(n), lage = new Map(), erster = [];
+    for (let i = 0; i < n; i++) { const k = Math.round(P.getX(i) * 1e5) + ',' + Math.round(P.getY(i) * 1e5) + ',' + Math.round(P.getZ(i) * 1e5); if (!lage.has(k)) { lage.set(k, lage.size); erster.push(i); } id[i] = lage.get(k); }
+    const kant = new Map();
+    for (let f = 0; f < I.length; f += 3) for (let e = 0; e < 3; e++) { let a = id[I[f + e]], b = id[I[f + (e + 1) % 3]]; if (a > b) [a, b] = [b, a]; const k = a * 1e7 + b; kant.set(k, (kant.get(k) || 0) + 1); }
+    const nb = new Map(), add = (a, b) => (nb.get(a) || nb.set(a, []).get(a)).push(b);
+    for (const [k, c] of kant) if (c === 1) { const a = Math.floor(k / 1e7), b = k % 1e7; add(a, b); add(b, a); }
+    const teil = new Map(), groesse = [];
+    for (const v of nb.keys()) { if (teil.has(v)) continue; const st = [v]; teil.set(v, groesse.length); let z = 0; while (st.length) { const x = st.pop(); z++; for (const y of nb.get(x)) if (!teil.has(y)) { teil.set(y, groesse.length); st.push(y); } } groesse.push(z); }
+    const aussen = groesse.indexOf(Math.max(...groesse)), rp = [];
+    for (const [v, t] of teil) if (t === aussen) { const i = erster[v]; rp.push(P.getX(i), P.getY(i), P.getZ(i)); }
+    const neu = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) {
+      const x = P.getX(i), y = P.getY(i), z = P.getZ(i); let d = 1e9;
+      for (let j = 0; j < rp.length; j += 3) { const q = (rp[j] - x) ** 2 + (rp[j + 1] - y) ** 2 + (rp[j + 2] - z) ** 2; if (q < d) d = q; }
+      const a = Math.min(1, Math.sqrt(d) / breite);
+      neu[i * 4] = C.getX(i); neu[i * 4 + 1] = C.getY(i); neu[i * 4 + 2] = C.getZ(i); neu[i * 4 + 3] = a * a * (3 - 2 * a);
+    }
+    ge.setAttribute('color', new T.BufferAttribute(neu, 4));
   }
 
   function laden() {
@@ -50,7 +86,7 @@ const Lars3D = (() => {
   function holen() {
     status = 'laedt';
     // lars.glb liegt neben dem Spiel (GitHub Pages); auf der Claude-Seite als Anhang unter /_blob/
-    const quellen = ['lars.glb', '/_blob/52290cc17dac71a18e6c6440dc417706'];
+    const quellen = ['lars.glb?v=2', '/_blob/6ed4e7e915db1e65a9436ef397a0645e'];
     const versuch = i => new T.GLTFLoader().load(quellen[i], g => { vorbereiten(g.scene); vorlage = g.scene; clips = g.animations; status = 'fertig'; },
       undefined, () => { if (i + 1 < quellen.length) versuch(i + 1); else status = 'fehler'; });
     versuch(0);
