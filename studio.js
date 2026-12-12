@@ -36,6 +36,9 @@ const Studio = (() => {
     // Der moderne Weg zuerst. Klappt er nicht (manche Safaris), der alte.
     try { if (!ac.audioWorklet) throw 0; if (!ac.merkDa) { const u = URL.createObjectURL(new Blob([MERK], { type: 'text/javascript' })); try { await ac.audioWorklet.addModule(u); } catch { await ac.audioWorklet.addModule('data:text/javascript,' + encodeURIComponent(MERK)); } URL.revokeObjectURL(u); ac.merkDa = 1; } k = new AudioWorkletNode(ac, 'merk'); k.port.onmessage = e => nimm(...e.data); } catch { k = ac.createScriptProcessor(4096, 1, 1); k.onaudioprocess = e => nimm(e.playbackTime - 4096 / ac.sampleRate, e.inputBuffer.getChannelData(0).slice(0)); }
     q.connect(k).connect(still).connect(ac.destination); M.zu = () => { M.an = false; for (const t of st.getTracks()) t.stop(); try { q.disconnect(); k.disconnect(); still.disconnect(); } catch {} ac.mikro = 0; try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {} };
+    // Zweiter Weg: der eingebaute Rekorder des Browsers. Hilft, wenn das iPhone dem Tonmotor nur Stille liefert.
+    try { if (window.MediaRecorder) { const ch = [], r = new MediaRecorder(st); r.ondataavailable = e => e.data?.size && ch.push(e.data); r.onstart = () => { M.rt0 = ac.currentTime - .05; }; M.rt0 = ac.currentTime; r.start(500); M.rec = r;
+        M.stopp = () => new Promise(ok => { const fertig = () => ok(ch.length ? new Blob(ch, { type: r.mimeType || ch[0].type }) : null); if (r.state === 'inactive') return fertig(); r.onstop = fertig; try { r.stop(); } catch { fertig(); } setTimeout(fertig, 2500); }); } } catch {}
     M.band = () => { const n = M.l.reduce((a, x) => a + x.length, 0), y = new Float32Array(n); let o = 0; for (const x of M.l) { y.set(x, o); o += x.length; } return y; }; return M;
   }
   // ---------- Aus der Aufnahme wird ein Song ----------

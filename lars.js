@@ -193,13 +193,16 @@ const Stimme = (() => {
   const s = window.speechSynthesis, MA = /markus|martin|viktor|yannick|stefan|conrad|florian|killian/i, FR = /anna|petra|helena|katja|vicki|hedda|amala|marlene/i, da = () => { try { return s.getVoices().filter(v => /^de/i.test(v.lang)); } catch { return []; } }; try { da(); s?.addEventListener?.('voiceschanged', da); } catch {}
   const wahl = frau => { const l = da(); return l.find(v => (frau ? FR : MA).test(v.name)) || l.find(v => v.lang === 'de-DE') || l[0]; };
   const frei = () => { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; s.speak(u); } catch {} removeEventListener('click', frei, true); }; if (s) addEventListener('click', frei, true); // Das iPhone erlaubt Vorlesen erst nach einem Antippen
-  // Echte Aufnahmen (Onkel Lars): ein einziges Tonelement, das beim ersten Antippen freigeschaltet wird, sonst blockiert das iPhone
-  const au = new Audio(), STILL = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; au.preload = 'auto';
-  const aufwach = () => { try { au.muted = true; au.src = STILL; au.play().then(() => { au.pause(); au.muted = false; }, () => { au.muted = false; }); } catch {} removeEventListener('click', aufwach, true); }; addEventListener('click', aufwach, true);
+  // Echte Aufnahmen (Onkel Lars) laufen über den Tonmotor des Spiels. Der ist nach dem ersten Antippen frei, auch auf dem iPhone.
+  const puffer = {}, lade = u => { const ac = Snd.ac(); if (!u || !ac) return null; return puffer[u] ||= fetch(u).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).then(b => new Promise((ok, nein) => { const p = ac.decodeAudioData(b, ok, nein); p?.then?.(ok, nein); })).catch(e => { delete puffer[u]; throw e; }); };
+  let quelle = null, nr = 0; const halt = () => { nr++; if (quelle) { quelle.onended = null; try { quelle.stop(); } catch {} quelle = null; } };
+  const weck = () => { const ac = Snd.ac(); if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }; addEventListener('pointerdown', weck, true); addEventListener('touchend', weck, true);
   const sprich = (t, ende, frau) => { try { const v = wahl(frau); if (!s || !v) return false; s.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[„“"]/g, '')); u.voice = v; u.lang = v.lang; u.rate = 1.02; u.pitch = frau ? .9 : MA.test(v.name) ? 1 : .85; u.onend = u.onerror = ende; s.speak(u); Stimme.letzte = u; return true; } catch { return false; } };
-  const halt = () => { au.onended = au.onerror = null; try { au.pause(); } catch {} };
-  return { geht: () => !!s && da().length > 0, still() { try { s?.cancel(); } catch {} halt(); },
-    sag(t, ende, frau, datei) { halt(); if (!datei) return sprich(t, ende, frau); try { s?.cancel(); } catch {} let fertig = 0; const zu = () => { if (fertig++) return; halt(); ende?.(); }; au.muted = false; au.src = datei; au.onended = zu; au.onerror = () => { if (fertig) return; halt(); if (!sprich(t, ende, frau)) zu(); }; const p = au.play(); p?.catch?.(() => { if (fertig || au.src.indexOf(datei) < 0) return; halt(); if (!sprich(t, ende, frau)) zu(); }); Stimme.letzte = au; return true; } };
+  return { geht: () => !!s && da().length > 0, lade: u => { lade(u)?.catch(() => {}); }, still() { try { s?.cancel(); } catch {} halt(); },
+    sag(t, ende, frau, datei) { halt(); const ac = datei && Snd.ac(); if (!ac) return sprich(t, ende, frau); try { s?.cancel(); } catch {} const n = nr;
+      try { if (navigator.audioSession && !ac.mikro) navigator.audioSession.type = 'playback'; } catch {} if (ac.state !== 'running') ac.resume().catch(() => {});
+      lade(datei).then(b => { if (n !== nr) return; const q = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1.15; q.buffer = b; q.connect(g).connect(ac.destination); q.onended = () => { if (quelle === q) { quelle = null; ende?.(); } }; quelle = q; q.start(); Stimme.letzte = { datei, ac: ac.state }; },
+        e => { console.warn('Stimme', datei, e); if (n === nr && !sprich(t, ende, frau)) ende?.(); }); return true; } };
 })();
 
 // ---------- Anrufe: oben das Videobild, darunter der Chat mit Sprechblasen ----------
@@ -223,7 +226,7 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
   function takt(g) {
     if (g.ph === 'tippt' && g.t > g.bis) { const b = g.q.shift(); g.tp.remove(); zeile(g, 1, `<p>${b.h || b.t}</p>`, b.kl); b.f?.(g); Snd.blub(); g.redet = g.t + .5 + b.t.length * .05; g.ph = 'liest'; g.bis = g.t + .3 + Math.min(2, b.t.length * .028); g.sp = 0; const nr = g.nr = (g.nr || 0) + 1; if (S.vor && S.ton && Stimme.sag(b.t, () => { if (g.nr === nr) { g.sp = 0; g.redet = Math.min(g.redet, g.t); } }, frau(g), echt(g, b.t))) { g.sp = g.t + 3 + b.t.length * .12; g.redet = g.sp; } }
     else if (g.ph === 'liest' && g.t > g.bis && !(g.sp > g.t)) g.ph = '';
-    if (!g.ph) { if (g.q.length) { g.ph = 'tippt'; g.bis = g.t + .45 + Math.min(.5, g.q[0].t.length * .008); g.tp = zeile(g, 1, '<p><i></i><i></i><i></i></p>', 'tippt'); } else if (g.nach) { const k = g.nach; g.nach = null; typeof k === 'function' ? k(g) : knoepfe(g, k); } }
+    if (!g.ph) { if (g.q.length) { Stimme.lade(echt(g, g.q[0].t)); g.ph = 'tippt'; g.bis = g.t + .45 + Math.min(.5, g.q[0].t.length * .008); g.tp = zeile(g, 1, '<p><i></i><i></i><i></i></p>', 'tippt'); } else if (g.nach) { const k = g.nach; g.nach = null; typeof k === 'function' ? k(g) : knoepfe(g, k); } }
   }
   // ---------- Plaudern und Witze ----------
   const W = { t: 'Erzähl mir einen Witz!', kl: 'gelb gross', f: witz }, E = { t: 'Etwas anderes', kl: 'hell halb', f: g => sag(g, 'Na klar! Worüber reden wir?', menue) }, X = { t: 'Tschüss!', kl: 'hell halb', f: tschuess };
