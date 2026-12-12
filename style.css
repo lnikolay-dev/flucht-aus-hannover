@@ -1253,3 +1253,17 @@ button.zk-rk:active{transform:scale(.97)}
 #zimmer .kachel.hzk b{text-align:left;justify-self:start;overflow-wrap:break-word;hyphens:manual;font-size:14px}#zimmer .kachel.hzk .hz-neu{right:auto;left:40px;top:2px}.hz-begleiter,.hz-mission,.hz-truhe{height:auto;width:100%}
 .hz-ecke{display:flex;flex-direction:column;gap:10px;min-width:0}
 .netzweg{display:grid;gap:10px;padding:12px 14px;border-radius:18px;background:#fff4d6}.netzweg p{margin:0;font-size:15px;line-height:1.4;color:var(--tinte)}.netzweg .knopf{color:var(--tinte);display:grid;place-items:center;text-decoration:none;min-height:46px}
+/* Malle-Trip: Flug, Club und Karaoke */
+.malle-flug{position:absolute;left:12px;right:12px;top:calc(84px + var(--st,0px));display:grid;gap:10px;justify-items:center;pointer-events:none}
+.mroute{display:flex;align-items:center;gap:12px;width:min(100%,420px);background:#fffffff2;border-radius:20px;padding:10px 16px;font:400 18px var(--titel);color:var(--tinte);box-shadow:0 8px 20px #0d2a5533}
+.mroute span{flex:1;position:relative;height:5px;border-radius:3px;background:#c3cfe8}.mroute span i{position:absolute;left:0;top:0;bottom:0;width:calc(var(--k,0) * 100%);border-radius:3px;background:#ff9a1f}
+.mroute em{position:absolute;top:50%;left:calc(var(--k,0) * 100%);transform:translate(-50%,-55%);font-style:normal;font-size:22px}
+.mbla{margin:0;max-width:min(100%,420px);background:#14224beb;color:#fff;border-radius:18px;padding:9px 16px;font-weight:800;font-size:16px;text-align:center;min-height:1.3em}.mbla:empty{visibility:hidden}
+.malle-flug .knopf{min-height:44px;padding:8px 18px;font-size:16px}
+.g-malle #gtipp{bottom:auto;top:calc(84px + var(--st,0px))}
+.malle-wahl{max-height:62%}.malle-wahl .lz{min-height:54px}.mwie{display:flex;gap:8px;order:-1}.malle-wahl h2{order:-2}.mwie .knopf{flex:1;min-height:46px}.mwie p{color:#ffffffcc!important}.mwie a{color:#ffd23a;word-break:break-all}
+.malle-sing{position:absolute;left:0;right:0;bottom:0;top:46%;display:flex;flex-direction:column;gap:6px;padding:10px 10px calc(10px + var(--sb));background:linear-gradient(#160a2800,#160a28e6 14%)}
+.malle-sing canvas.mbahn{position:relative;inset:auto;flex:1 1 0;height:0!important;width:100%!important;min-height:110px;border-radius:18px;background:#0d0620b8;box-shadow:inset 0 0 0 1.5px #ffffff26}
+.mtext{text-align:center;color:#fff}.mtext .zjetzt{font-size:26px!important;min-height:1.25em;margin:0}.mtext .zdann{margin:2px 0 0;color:#ffffffa8;font-weight:800;font-size:16px;min-height:1.2em}
+.mart{color:#ffffffa0;text-align:center;font-weight:800;font-size:13px}
+@media(max-height:560px) and (orientation:landscape){.malle-sing{top:50%;left:max(0px,env(safe-area-inset-left,0px));right:max(0px,env(safe-area-inset-right,0px));padding-top:4px;gap:3px}.mtext .zjetzt{font-size:20px!important}.mtext .zdann{font-size:14px}.mart{display:none}.malle-flug{top:72px}.malle-wahl{max-height:calc(100% - 78px)}}

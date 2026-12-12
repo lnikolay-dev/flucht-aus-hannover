@@ -255,7 +255,7 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
   }
   // ---------- Plaudern und Witze ----------
   const W = { t: 'Erzähl mir einen Witz!', kl: 'gelb gross', f: witz }, E = { t: 'Etwas anderes', kl: 'hell halb', f: g => sag(g, 'Na klar! Worüber reden wir?', menue) }, X = { t: 'Tschüss!', kl: 'hell halb', f: tschuess };
-  function menue(g) { knoepfe(g, [W, ...neu(PLAUDER, 2).map(x => ({ t: x[0], kl: 'hell halb', f: g => plausch(g, x) })), { t: 'Ich erzähle dir einen!', kl: 'hell halb', f: kindwitz }, ...(KI.ok && (g.frei || 0) < 8 ? [{ ...FREI, t: 'Ich will dir was erzählen …' }] : []), X]); }
+  function menue(g) { knoepfe(g, [W, ...(g.wer === 'lars' && typeof Malle !== 'undefined' && Malle ? [{ t: 'Ab nach Malle!', kl: 'gelb halb', f: g => Malle.frag(g) }] : []), ...neu(PLAUDER, 2).map(x => ({ t: x[0], kl: 'hell halb', f: g => plausch(g, x) })), { t: 'Ich erzähle dir einen!', kl: 'hell halb', f: kindwitz }, ...(KI.ok && (g.frei || 0) < 8 ? [{ ...FREI, t: 'Ich will dir was erzählen …' }] : []), X]); }
   const NACH = [['Ja!', ['Wusste ich es doch!', 'Sehr gut! So mag ich das.']], ['Nein.', ['Oh. Na, dann beim nächsten Mal!', 'Auch gut. Ehrlich ist am besten.']], ['Weiß nicht.', ['Das ist auch eine ehrliche Antwort. Gefällt mir.', 'Macht nichts. Ich weiß auch oft nichts. Frag Tante Fanny!']]];
   // Endet Onkel Lars mit einer Frage, darf man darauf antworten. Mit KI auch frei.
   const antworten = (r, nach) => { const l = nach || (r.trim().endsWith('?') ? NACH.map(([k, a]) => [k, eins(a)]) : null); return l ? g => knoepfe(g, [...misch(l).map(([k, a]) => ({ t: k, kl: 'hell halb', f: g => sag(g, a, menue, 'lach') })), ...(KI.ok ? [FREI] : [])]) : menue; };
@@ -274,6 +274,7 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
   function kindwitz(g) { sag(g, eins(['Au ja! Schieß los, ich höre zu!', 'Oh, jetzt bin ich gespannt! Erzähl!', 'Moment, ich setze mich lieber hin. So, los!']), [{ t: 'Fertig erzählt!', kl: 'gelb gross', f: g => sag(g, { t: eins(KINDW), f: knall }, [{ t: 'Jetzt du wieder!', kl: 'gelb gross', f: witz }, E, X]) }]); }
   // Kompliment-Anruf: Onkel Lars ruft an, nur um etwas Liebes zu sagen. Danach kann man normal weiterplaudern.
   function lobt(g) { const L = g.o.lob; sag(g, L.l, [...misch(LOB_ANTWORT).slice(0, 3).map(([t, r]) => ({ t, f: g => sag(g, setz(eins(r)), menue, 'lach') })), ...(KI.ok ? [FREI] : [])]); }
+  Anruf.sag = (...a) => sag(...a); Anruf.menue = g => menue(g);
   function tschuess(g) { sag(g, setz(eines(TSCHUESS)), g => { g.weg = g.t + 1.6; }, 'wink'); }
   // ---------- Gespräch mit festen Fragen (Auftrag von Lars, Oma und Opa überzeugen) ----------
   function frage(g, vor = []) { const o = g.o, z = o.z[g.z]; if (!z) { const e = o.schluss(g.pk); return sag(g, [...vor, ...[].concat(e.l)], [{ t: e.k, kl: 'gruen gross', f: () => { const p = g.pk; Spiel.aus(); e.tu(p); } }], e.froh ? 'lach' : ''); } sag(g, [...vor, z[0]], misch(z[1]).map(a => ({ t: a[0], f: g => { g.pk += a[2]; g.z++; a[2] ? Snd.gut(a[2] * 2) : Snd.schlecht?.(); if (o.ziel) Spiel.stand(Math.min(1, g.pk / o.ziel), g.pk >= o.ziel ? 'Überzeugt!' : `Überzeugt: ${g.pk} von ${o.ziel}`); if (a[2] > 1) { g.laune = 'lach'; g.lt = g.t; } frage(g, [a[1]]); } }))); }
