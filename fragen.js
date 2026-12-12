@@ -1,3 +1,10 @@
+// Alter und Klassenstufe aus dem Geburtstag. Neues Schuljahr ab August. Einschulung mit 6 (Stichtag 30. September).
+const Klasse = {
+  jahr: (d = new Date()) => d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1,
+  alter(geb, d = new Date()) { const [y, m, t] = geb.split('-').map(Number); let a = d.getFullYear() - y; if (d.getMonth() + 1 < m || d.getMonth() + 1 === m && d.getDate() < t) a--; return a; },
+  stufe() { if (S.kl) return klemm(S.kl.k + Klasse.jahr() - S.kl.sj, 1, 13); if (S.geb) { const [y, m, t] = S.geb.split('-').map(Number); return klemm(Klasse.jahr() - (y + 6 + (m > 9 || m === 9 && t > 30 ? 1 : 0)) + 1, 1, 13); } return S.alter ? klemm(S.alter - 5, 1, 13) : 3; },
+  geburtstag(d = new Date()) { if (!S.geb) return false; const [, m, t] = S.geb.split('-').map(Number); return d.getMonth() + 1 === m && d.getDate() === t; },
+};
 // Großer Fragenvorrat und das Gedächtnis dazu: Jede Spielerin sieht erst alles andere, bevor eine Frage wiederkommt.
 // Format je Zeile: Frage|richtig|falsch|falsch|falsch|Erklärung
 const FRAGEN = {
@@ -104,114 +111,114 @@ Wie viele Cent sind ein Euro?|100|10|50|1000|Zwei 50-Cent-Münzen sind auch ein 
 Was bekommt Tyson zum Trinken?|Wasser|Kakao|Limo|Kaffee|Ein Hund braucht immer frisches Wasser.
 Was bedeutet es meistens, wenn ein Hund locker mit dem Schwanz wedelt?|Er freut sich.|Er schläft.|Er hat Hunger.|Er friert.|Schau immer auch auf den Rest vom Hund.
 Was machst du, bevor du einen fremden Hund streichelst?|den Besitzer fragen|laut schreien|wegrennen|ihn füttern|Und den Hund erst an der Hand schnuppern lassen.`,
-  gross: `Welches Wort ist richtig geschrieben?|Rhythmus|Rythmus|Rhytmus|Rhythmuss|Zwei Mal h: Rhythmus.
+  gross: `Welches Wort ist richtig geschrieben?|Rhythmus|Rythmus|Rhytmus|Rhythmuss|Zwei Mal h: Rhythmus.|5
 Welches Wort ist richtig geschrieben: auf jeden Fall so?|standardmäßig|standartmäßig|standardmässig|standartmässig|Der Standard endet mit d.
-Welcher Satz ist richtig?|Seit gestern regnet es.|Seid gestern regnet es.|Seit ihr bereit?|Ihr seit zu spät.|„Seit" meint die Zeit, „seid" kommt von „sein".
-Welcher Satz hat das Komma an der richtigen Stelle?|Ich bleibe, weil es regnet.|Ich bleibe weil, es regnet.|Ich, bleibe weil es regnet.|Ich bleibe weil es, regnet.|Vor „weil" steht ein Komma.
-Wie viele Fälle hat die deutsche Sprache?|4|3|5|6|Nominativ, Genitiv, Dativ, Akkusativ.
-In welchem Fall steht „dem Hund" in „Ich helfe dem Hund"?|Dativ|Akkusativ|Genitiv|Nominativ|Wem helfe ich? Das ist der Dativ.
-In welchem Fall steht „den Ball" in „Sie wirft den Ball"?|Akkusativ|Dativ|Genitiv|Nominativ|Wen oder was wirft sie? Das ist der Akkusativ.
+Welcher Satz ist richtig?|Seit gestern regnet es.|Seid gestern regnet es.|Seit ihr bereit?|Ihr seit zu spät.|„Seit" meint die Zeit, „seid" kommt von „sein".|5
+Welcher Satz hat das Komma an der richtigen Stelle?|Ich bleibe, weil es regnet.|Ich bleibe weil, es regnet.|Ich, bleibe weil es regnet.|Ich bleibe weil es, regnet.|Vor „weil" steht ein Komma.|5
+Wie viele Fälle hat die deutsche Sprache?|4|3|5|6|Nominativ, Genitiv, Dativ, Akkusativ.|5
+In welchem Fall steht „dem Hund" in „Ich helfe dem Hund"?|Dativ|Akkusativ|Genitiv|Nominativ|Wem helfe ich? Das ist der Dativ.|5
+In welchem Fall steht „den Ball" in „Sie wirft den Ball"?|Akkusativ|Dativ|Genitiv|Nominativ|Wen oder was wirft sie? Das ist der Akkusativ.|5
 Welche Wortart ist „unter"?|Präposition|Adjektiv|Konjunktion|Artikel|Sie sagt, wo etwas ist: unter dem Tisch.
 Welche Wortart ist „weil"?|Konjunktion|Präposition|Pronomen|Adverb|Sie verbindet Haupt- und Nebensatz.
-Welche Zeitform ist „ich war gelaufen"?|Plusquamperfekt|Perfekt|Präteritum|Futur I|Die Vorvergangenheit: „war" oder „hatte" mit Partizip.
+Welche Zeitform ist „ich war gelaufen"?|Plusquamperfekt|Perfekt|Präteritum|Futur I|Die Vorvergangenheit: „war" oder „hatte" mit Partizip.|9
 Welche Zeitform ist „ich werde laufen"?|Futur I|Präsens|Perfekt|Präteritum|„Werden" mit Infinitiv bildet die Zukunft.
-Wie heißt der Konjunktiv II von „ich habe"?|ich hätte|ich habe|ich hatte|ich würde|Ich hätte gern ein Haus in Bayern.
-Welches Stilmittel ist „Milch macht müde Männer munter"?|Alliteration|Metapher|Ironie|Vergleich|Die Wörter beginnen mit dem gleichen Laut.
-Welches Stilmittel ist „Das Auto seufzt"?|Personifikation|Vergleich|Alliteration|Reim|Ein Ding tut etwas Menschliches.
-Welches Stilmittel ist „ein Meer von Blumen"?|Metapher|Vergleich|Alliteration|Frage|Ein Bild ohne das Wort „wie".
-Was ist ein Synonym?|ein Wort mit gleicher Bedeutung|ein Wort mit Gegenteil|ein Fremdwort|ein Satzzeichen|Zum Beispiel „beginnen" und „anfangen".
-Wer schrieb „Faust"?|Goethe|Schiller|Kafka|Lessing|Johann Wolfgang von Goethe.
-Wer schrieb „Wilhelm Tell"?|Schiller|Goethe|Brecht|Heine|Friedrich Schiller, im Jahr 1804.
-Wer sammelte „Hänsel und Gretel"?|die Brüder Grimm|Wilhelm Busch|Erich Kästner|Astrid Lindgren|Jacob und Wilhelm Grimm. Sie lebten lange in Kassel.
-Was ist ein Protagonist?|die Hauptfigur|der Erzähler|der Verlag|das Ende|Der Gegenspieler heißt Antagonist.
-Welches Wort passt: „She ... to school every day."|goes|go|going|gone|Bei he, she, it kommt ein s dazu.
-Welches Wort passt: „They ... playing hockey now."|are|is|am|be|Present progressive: are und Verb mit ing.
+Wie heißt der Konjunktiv II von „ich habe"?|ich hätte|ich habe|ich hatte|ich würde|Ich hätte gern ein Haus in Bayern.|9
+Welches Stilmittel ist „Milch macht müde Männer munter"?|Alliteration|Metapher|Ironie|Vergleich|Die Wörter beginnen mit dem gleichen Laut.|9
+Welches Stilmittel ist „Das Auto seufzt"?|Personifikation|Vergleich|Alliteration|Reim|Ein Ding tut etwas Menschliches.|9
+Welches Stilmittel ist „ein Meer von Blumen"?|Metapher|Vergleich|Alliteration|Frage|Ein Bild ohne das Wort „wie".|9
+Was ist ein Synonym?|ein Wort mit gleicher Bedeutung|ein Wort mit Gegenteil|ein Fremdwort|ein Satzzeichen|Zum Beispiel „beginnen" und „anfangen".|5
+Wer schrieb „Faust"?|Goethe|Schiller|Kafka|Lessing|Johann Wolfgang von Goethe.|9
+Wer schrieb „Wilhelm Tell"?|Schiller|Goethe|Brecht|Heine|Friedrich Schiller, im Jahr 1804.|9
+Wer sammelte „Hänsel und Gretel"?|die Brüder Grimm|Wilhelm Busch|Erich Kästner|Astrid Lindgren|Jacob und Wilhelm Grimm. Sie lebten lange in Kassel.|5
+Was ist ein Protagonist?|die Hauptfigur|der Erzähler|der Verlag|das Ende|Der Gegenspieler heißt Antagonist.|5
+Welches Wort passt: „She ... to school every day."|goes|go|going|gone|Bei he, she, it kommt ein s dazu.|5
+Welches Wort passt: „They ... playing hockey now."|are|is|am|be|Present progressive: are und Verb mit ing.|5
 Welches Wort passt: „I have lived here ... 2015."|since|for|from|by|„Since" steht bei einem Zeitpunkt, „for" bei einer Dauer.
 Welches Wort passt: „We have known Tyson ... three years."|for|since|from|at|„For" steht bei einer Dauer.
-Wie steigert man „good"?|good, better, best|good, gooder, goodest|good, more good, most good|good, well, best|Unregelmäßig, genau wie im Deutschen.
-Was heißt „chef" auf Deutsch?|Koch|Chef|Kellner|Besitzer|Falscher Freund. Der Chef heißt „boss".
-Was heißt „brave" auf Deutsch?|mutig|brav|böse|müde|Falscher Freund. Brav heißt „well-behaved".
-Was heißt „gift" auf Deutsch?|Geschenk|Gift|Griff|Gabel|Falscher Freund. Gift heißt „poison".
+Wie steigert man „good"?|good, better, best|good, gooder, goodest|good, more good, most good|good, well, best|Unregelmäßig, genau wie im Deutschen.|5
+Was heißt „chef" auf Deutsch?|Koch|Chef|Kellner|Besitzer|Falscher Freund. Der Chef heißt „boss".|5
+Was heißt „brave" auf Deutsch?|mutig|brav|böse|müde|Falscher Freund. Brav heißt „well-behaved".|5
+Was heißt „gift" auf Deutsch?|Geschenk|Gift|Griff|Gabel|Falscher Freund. Gift heißt „poison".|5
 Was heißt „actually" auf Deutsch?|eigentlich|aktuell|aktiv|endlich|Falscher Freund. Aktuell heißt „current".
-Welche Form ist richtig: zwei Kinder?|two children|two childs|two childrens|two child|Child, children ist unregelmäßig.
-Welches Gas macht den größten Teil der Luft aus?|Stickstoff|Sauerstoff|Kohlendioxid|Argon|Rund 78 Prozent. Sauerstoff sind rund 21 Prozent.
-Welches chemische Zeichen hat Eisen?|Fe|Ei|Es|Ir|Von lateinisch „ferrum".
-Welches chemische Zeichen hat Gold?|Au|Go|Gd|Ag|Von lateinisch „aurum". Ag ist Silber.
-Welches chemische Zeichen hat Natrium?|Na|N|Nt|K|N ist Stickstoff, K ist Kalium.
-Welche Formel hat Kochsalz?|NaCl|H₂O|CO₂|HCl|Natrium und Chlor. HCl ist Salzsäure.
-Welcher pH-Wert ist neutral?|7|0|1|14|Unter 7 ist sauer, über 7 basisch.
-Welche Teilchen sitzen im Atomkern?|Protonen und Neutronen|nur Elektronen|Elektronen und Protonen|Moleküle|Die Elektronen sind in der Hülle.
-Welche Ladung hat ein Elektron?|negativ|positiv|neutral|mal so, mal so|Protonen sind positiv, Neutronen neutral.
+Welche Form ist richtig: zwei Kinder?|two children|two childs|two childrens|two child|Child, children ist unregelmäßig.|5
+Welches Gas macht den größten Teil der Luft aus?|Stickstoff|Sauerstoff|Kohlendioxid|Argon|Rund 78 Prozent. Sauerstoff sind rund 21 Prozent.|9
+Welches chemische Zeichen hat Eisen?|Fe|Ei|Es|Ir|Von lateinisch „ferrum".|9
+Welches chemische Zeichen hat Gold?|Au|Go|Gd|Ag|Von lateinisch „aurum". Ag ist Silber.|9
+Welches chemische Zeichen hat Natrium?|Na|N|Nt|K|N ist Stickstoff, K ist Kalium.|9
+Welche Formel hat Kochsalz?|NaCl|H₂O|CO₂|HCl|Natrium und Chlor. HCl ist Salzsäure.|9
+Welcher pH-Wert ist neutral?|7|0|1|14|Unter 7 ist sauer, über 7 basisch.|9
+Welche Teilchen sitzen im Atomkern?|Protonen und Neutronen|nur Elektronen|Elektronen und Protonen|Moleküle|Die Elektronen sind in der Hülle.|9
+Welche Ladung hat ein Elektron?|negativ|positiv|neutral|mal so, mal so|Protonen sind positiv, Neutronen neutral.|9
 Wie heißt der Übergang von fest zu flüssig?|Schmelzen|Verdampfen|Erstarren|Kondensieren|Beim Eis passiert das bei 0 Grad.
 Wie heißt der Übergang von gasförmig zu flüssig?|Kondensieren|Verdampfen|Schmelzen|Sublimieren|Darum beschlägt ein kaltes Glas.
-Welche Einheit hat die Kraft?|Newton|Joule|Watt|Pascal|Ein Kilogramm wiegt auf der Erde rund 10 Newton.
-Welche Einheit hat die Energie?|Joule|Newton|Volt|Ampere|Auch Kilowattstunden sind ein Maß für Energie.
-Welche Einheit hat der elektrische Widerstand?|Ohm|Volt|Watt|Ampere|Spannung durch Strom ergibt den Widerstand.
-Wie rechnet man die elektrische Leistung aus?|Spannung mal Strom|Spannung durch Strom|Strom durch Zeit|Widerstand mal Zeit|Volt mal Ampere ergibt Watt.
-Was macht ein Wechselrichter bei einer Solaranlage?|aus Gleichstrom Wechselstrom|aus Wind Strom|aus Wasser Dampf|aus Wärme Licht|Im Haus braucht man Wechselstrom. Onkel Lars baut so etwas ein.
-Was ist schneller?|Licht|Schall|ein Flugzeug|eine Rakete|Darum siehst du den Blitz vor dem Donner.
-Wie schnell ist Schall in der Luft ungefähr?|340 m pro Sekunde|34 m pro Sekunde|3400 m pro Sekunde|300 000 km pro Sekunde|Drei Sekunden nach dem Blitz: rund ein Kilometer.
-Warum schwimmt Eis auf Wasser?|Es hat eine kleinere Dichte.|Es ist kälter.|Es ist schwerer.|Es enthält Salz.|Wasser dehnt sich beim Gefrieren aus.
-Welcher Teil der Pflanzenzelle betreibt Fotosynthese?|Chloroplasten|Zellkern|Vakuole|Zellwand|Darin steckt das grüne Chlorophyll.
-Welcher Teil der Zelle liefert die Energie?|Mitochondrien|Zellwand|Zellkern|Vakuole|Man nennt sie auch Kraftwerke der Zelle.
-Was haben Pflanzenzellen, aber Tierzellen nicht?|eine Zellwand|einen Zellkern|eine Zellmembran|Zellplasma|Und außerdem Chloroplasten.
-Wie viele Herzkammern und Vorhöfe hat das Herz zusammen?|4|2|3|6|Zwei Vorhöfe und zwei Kammern.
-Welche Blutzellen transportieren den Sauerstoff?|rote Blutkörperchen|weiße Blutkörperchen|Blutplättchen|Nervenzellen|Das Hämoglobin darin bindet den Sauerstoff.
+Welche Einheit hat die Kraft?|Newton|Joule|Watt|Pascal|Ein Kilogramm wiegt auf der Erde rund 10 Newton.|9
+Welche Einheit hat die Energie?|Joule|Newton|Volt|Ampere|Auch Kilowattstunden sind ein Maß für Energie.|9
+Welche Einheit hat der elektrische Widerstand?|Ohm|Volt|Watt|Ampere|Spannung durch Strom ergibt den Widerstand.|9
+Wie rechnet man die elektrische Leistung aus?|Spannung mal Strom|Spannung durch Strom|Strom durch Zeit|Widerstand mal Zeit|Volt mal Ampere ergibt Watt.|9
+Was macht ein Wechselrichter bei einer Solaranlage?|aus Gleichstrom Wechselstrom|aus Wind Strom|aus Wasser Dampf|aus Wärme Licht|Im Haus braucht man Wechselstrom. Onkel Lars baut so etwas ein.|9
+Was ist schneller?|Licht|Schall|ein Flugzeug|eine Rakete|Darum siehst du den Blitz vor dem Donner.|5
+Wie schnell ist Schall in der Luft ungefähr?|340 m pro Sekunde|34 m pro Sekunde|3400 m pro Sekunde|300 000 km pro Sekunde|Drei Sekunden nach dem Blitz: rund ein Kilometer.|9
+Warum schwimmt Eis auf Wasser?|Es hat eine kleinere Dichte.|Es ist kälter.|Es ist schwerer.|Es enthält Salz.|Wasser dehnt sich beim Gefrieren aus.|9
+Welcher Teil der Pflanzenzelle betreibt Fotosynthese?|Chloroplasten|Zellkern|Vakuole|Zellwand|Darin steckt das grüne Chlorophyll.|9
+Welcher Teil der Zelle liefert die Energie?|Mitochondrien|Zellwand|Zellkern|Vakuole|Man nennt sie auch Kraftwerke der Zelle.|9
+Was haben Pflanzenzellen, aber Tierzellen nicht?|eine Zellwand|einen Zellkern|eine Zellmembran|Zellplasma|Und außerdem Chloroplasten.|9
+Wie viele Herzkammern und Vorhöfe hat das Herz zusammen?|4|2|3|6|Zwei Vorhöfe und zwei Kammern.|5
+Welche Blutzellen transportieren den Sauerstoff?|rote Blutkörperchen|weiße Blutkörperchen|Blutplättchen|Nervenzellen|Das Hämoglobin darin bindet den Sauerstoff.|5
 Welche Blutzellen bekämpfen Krankheitserreger?|weiße Blutkörperchen|rote Blutkörperchen|Blutplättchen|Muskelzellen|Sie gehören zum Immunsystem.
 Wo gelangt Sauerstoff ins Blut?|in den Lungenbläschen|im Magen|in der Leber|im Herz|Davon hast du mehrere hundert Millionen.
 Welches Organ stellt Insulin her?|Bauchspeicheldrüse|Leber|Niere|Milz|Insulin senkt den Blutzucker.
-Wie viele Chromosomen hat eine normale menschliche Körperzelle?|46|23|48|44|23 Paare, je eine Hälfte von Mutter und Vater.
-Welches Vitamin bildet die Haut mit Sonnenlicht?|Vitamin D|Vitamin C|Vitamin A|Vitamin K|Es ist wichtig für die Knochen.
-Was passiert bei Zöliakie?|Gluten schadet dem Dünndarm.|Milch schadet der Lunge.|Zucker schadet der Haut.|Salz schadet dem Magen.|Da hilft nur, Gluten ganz wegzulassen.
+Wie viele Chromosomen hat eine normale menschliche Körperzelle?|46|23|48|44|23 Paare, je eine Hälfte von Mutter und Vater.|9
+Welches Vitamin bildet die Haut mit Sonnenlicht?|Vitamin D|Vitamin C|Vitamin A|Vitamin K|Es ist wichtig für die Knochen.|5
+Was passiert bei Zöliakie?|Gluten schadet dem Dünndarm.|Milch schadet der Lunge.|Zucker schadet der Haut.|Salz schadet dem Magen.|Da hilft nur, Gluten ganz wegzulassen.|5
 Wozu gehört der Pilz?|zu einem eigenen Reich|zu den Pflanzen|zu den Tieren|zu den Bakterien|Pilze haben kein Chlorophyll und sind näher mit Tieren verwandt als mit Pflanzen.
 Was ist ein Pilz über der Erde eigentlich?|der Fruchtkörper|die Wurzel|das Blatt|der Samen|Das Geflecht im Boden heißt Myzel.
-Wann begann der Erste Weltkrieg?|1914|1918|1939|1871|Er dauerte bis 1918.
-Wann endete der Zweite Weltkrieg in Europa?|1945|1939|1918|1949|Am 8. Mai 1945.
-Wann wurde die Bundesrepublik Deutschland gegründet?|1949|1945|1961|1990|Am 23. Mai 1949 wurde das Grundgesetz verkündet.
-Wann wurde die Berliner Mauer gebaut?|1961|1949|1989|1953|Sie stand 28 Jahre lang.
-Wann ist der Tag der Deutschen Einheit?|3. Oktober|9. November|1. Mai|23. Mai|Seit 1990.
-In welchem Jahr begann die Französische Revolution?|1789|1689|1815|1848|Am 14. Juli 1789 wurde die Bastille gestürmt.
-Wer erfand in Europa den Buchdruck mit beweglichen Lettern?|Johannes Gutenberg|Martin Luther|Leonardo da Vinci|Albrecht Dürer|Um 1450 in Mainz.
-Wann schlug Luther der Überlieferung nach seine Thesen an?|1517|1492|1618|1648|Am 31. Oktober 1517 in Wittenberg.
-In welchem Jahr kam Kolumbus nach Amerika?|1492|1517|1400|1776|Er suchte eigentlich den Seeweg nach Indien.
-Welcher Krieg dauerte von 1618 bis 1648?|der Dreißigjährige Krieg|der Siebenjährige Krieg|der Erste Weltkrieg|der Hundertjährige Krieg|Er endete mit dem Westfälischen Frieden.
-Wer war der erste Bundeskanzler der Bundesrepublik?|Konrad Adenauer|Willy Brandt|Helmut Kohl|Ludwig Erhard|Von 1949 bis 1963.
-Wie heißt das Parlament von Deutschland?|Bundestag|Bundesrat|Landtag|Bundesamt|Im Bundesrat sitzen die Vertreter der Länder.
-Wer wählt den Bundeskanzler oder die Bundeskanzlerin?|der Bundestag|das Volk direkt|der Bundesrat|das Bundesverfassungsgericht|Das Volk wählt den Bundestag, der wählt den Kanzler.
+Wann begann der Erste Weltkrieg?|1914|1918|1939|1871|Er dauerte bis 1918.|9
+Wann endete der Zweite Weltkrieg in Europa?|1945|1939|1918|1949|Am 8. Mai 1945.|9
+Wann wurde die Bundesrepublik Deutschland gegründet?|1949|1945|1961|1990|Am 23. Mai 1949 wurde das Grundgesetz verkündet.|9
+Wann wurde die Berliner Mauer gebaut?|1961|1949|1989|1953|Sie stand 28 Jahre lang.|9
+Wann ist der Tag der Deutschen Einheit?|3. Oktober|9. November|1. Mai|23. Mai|Seit 1990.|5
+In welchem Jahr begann die Französische Revolution?|1789|1689|1815|1848|Am 14. Juli 1789 wurde die Bastille gestürmt.|9
+Wer erfand in Europa den Buchdruck mit beweglichen Lettern?|Johannes Gutenberg|Martin Luther|Leonardo da Vinci|Albrecht Dürer|Um 1450 in Mainz.|9
+Wann schlug Luther der Überlieferung nach seine Thesen an?|1517|1492|1618|1648|Am 31. Oktober 1517 in Wittenberg.|9
+In welchem Jahr kam Kolumbus nach Amerika?|1492|1517|1400|1776|Er suchte eigentlich den Seeweg nach Indien.|9
+Welcher Krieg dauerte von 1618 bis 1648?|der Dreißigjährige Krieg|der Siebenjährige Krieg|der Erste Weltkrieg|der Hundertjährige Krieg|Er endete mit dem Westfälischen Frieden.|9
+Wer war der erste Bundeskanzler der Bundesrepublik?|Konrad Adenauer|Willy Brandt|Helmut Kohl|Ludwig Erhard|Von 1949 bis 1963.|9
+Wie heißt das Parlament von Deutschland?|Bundestag|Bundesrat|Landtag|Bundesamt|Im Bundesrat sitzen die Vertreter der Länder.|5
+Wer wählt den Bundeskanzler oder die Bundeskanzlerin?|der Bundestag|das Volk direkt|der Bundesrat|das Bundesverfassungsgericht|Das Volk wählt den Bundestag, der wählt den Kanzler.|9
 Ab welchem Alter darf man den Bundestag wählen?|18|16|21|14|Bei manchen Landtagswahlen geht es schon ab 16.
-Was sind die drei Staatsgewalten?|Legislative, Exekutive, Judikative|Bund, Land, Stadt|Polizei, Militär, Presse|Kanzler, König, Kirche|Sie machen Gesetze, führen sie aus und sprechen Recht.
-Wo steht: „Die Würde des Menschen ist unantastbar"?|im Grundgesetz|in der Bibel|im Schulgesetz|im Strafgesetzbuch|Das ist Artikel 1.
-Wie heißt der längste Fluss, der durch Hannover fließt?|Leine|Weser|Elbe|Aller|Die Leine fließt in die Aller, die Aller in die Weser.
+Was sind die drei Staatsgewalten?|Legislative, Exekutive, Judikative|Bund, Land, Stadt|Polizei, Militär, Presse|Kanzler, König, Kirche|Sie machen Gesetze, führen sie aus und sprechen Recht.|9
+Wo steht: „Die Würde des Menschen ist unantastbar"?|im Grundgesetz|in der Bibel|im Schulgesetz|im Strafgesetzbuch|Das ist Artikel 1.|9
+Wie heißt der längste Fluss, der durch Hannover fließt?|Leine|Weser|Elbe|Aller|Die Leine fließt in die Aller, die Aller in die Weser.|5
 Wie heißt das Bundesland mit den meisten Einwohnern?|Nordrhein-Westfalen|Bayern|Niedersachsen|Hessen|Rund 18 Millionen. Bayern folgt auf Platz zwei.
-Welches Bundesland hat die größte Fläche?|Bayern|Niedersachsen|Nordrhein-Westfalen|Brandenburg|Niedersachsen liegt auf Platz zwei.
-An welchem Fluss liegt München?|Isar|Donau|Main|Inn|Beim Englischen Garten surfen sie sogar auf dem Eisbach.
+Welches Bundesland hat die größte Fläche?|Bayern|Niedersachsen|Nordrhein-Westfalen|Brandenburg|Niedersachsen liegt auf Platz zwei.|5
+An welchem Fluss liegt München?|Isar|Donau|Main|Inn|Beim Englischen Garten surfen sie sogar auf dem Eisbach.|5
 An welchem Fluss liegt Würzburg?|Main|Donau|Isar|Neckar|Der Main fließt in den Rhein.
-In welcher Stadt fließen Donau, Inn und Ilz zusammen?|Passau|Regensburg|Ingolstadt|Ulm|Darum heißt Passau auch Dreiflüssestadt.
-Wie heißt der höchste Berg der Alpen?|Mont Blanc|Zugspitze|Matterhorn|Großglockner|Rund 4800 Meter hoch, zwischen Frankreich und Italien.
-Wie heißt der höchste Berg der Erde?|Mount Everest|K2|Mont Blanc|Kilimandscharo|Rund 8849 Meter, im Himalaya.
-Welcher Ozean ist der größte?|Pazifik|Atlantik|Indischer Ozean|Arktischer Ozean|Er bedeckt rund ein Drittel der Erde.
-Welcher Breitengrad heißt Äquator?|0 Grad|90 Grad|23,5 Grad|180 Grad|Er teilt die Erde in Nord und Süd.
-Wodurch entstehen die Jahreszeiten?|durch die schräge Erdachse|durch den Mond|durch den Abstand zur Sonne|durch die Wolken|Im Sommer ist unsere Seite der Sonne zugeneigt.
-Wodurch entstehen Ebbe und Flut hauptsächlich?|durch den Mond|durch den Wind|durch Fische|durch Vulkane|Seine Anziehung bewegt das Wasser.
-Was misst die Richterskala?|Erdbeben|Wind|Temperatur|Regen|Jede Stufe bedeutet viel stärkere Bodenbewegung.
-Welcher Planet ist der größte im Sonnensystem?|Jupiter|Saturn|Erde|Neptun|Alle anderen Planeten würden zusammen hineinpassen.
-Welcher Planet ist der Sonne am nächsten?|Merkur|Venus|Mars|Erde|Am heißesten ist aber die Venus.
-In welcher Einheit misst man, wie hoch ein Ton ist?|Hertz|Dezibel|Watt|Lux|Das Kammerton-a hat meist 440 Hertz. Dezibel misst die Lautstärke.
-Wie viele Halbtöne hat eine Oktave?|12|8|7|10|Alle weißen und schwarzen Tasten von c bis h.
-Was bedeutet „forte" in der Musik?|laut|leise|schnell|langsam|„Piano" heißt leise.
+In welcher Stadt fließen Donau, Inn und Ilz zusammen?|Passau|Regensburg|Ingolstadt|Ulm|Darum heißt Passau auch Dreiflüssestadt.|9
+Wie heißt der höchste Berg der Alpen?|Mont Blanc|Zugspitze|Matterhorn|Großglockner|Rund 4800 Meter hoch, zwischen Frankreich und Italien.|5
+Wie heißt der höchste Berg der Erde?|Mount Everest|K2|Mont Blanc|Kilimandscharo|Rund 8849 Meter, im Himalaya.|5
+Welcher Ozean ist der größte?|Pazifik|Atlantik|Indischer Ozean|Arktischer Ozean|Er bedeckt rund ein Drittel der Erde.|5
+Welcher Breitengrad heißt Äquator?|0 Grad|90 Grad|23,5 Grad|180 Grad|Er teilt die Erde in Nord und Süd.|9
+Wodurch entstehen die Jahreszeiten?|durch die schräge Erdachse|durch den Mond|durch den Abstand zur Sonne|durch die Wolken|Im Sommer ist unsere Seite der Sonne zugeneigt.|9
+Wodurch entstehen Ebbe und Flut hauptsächlich?|durch den Mond|durch den Wind|durch Fische|durch Vulkane|Seine Anziehung bewegt das Wasser.|9
+Was misst die Richterskala?|Erdbeben|Wind|Temperatur|Regen|Jede Stufe bedeutet viel stärkere Bodenbewegung.|9
+Welcher Planet ist der größte im Sonnensystem?|Jupiter|Saturn|Erde|Neptun|Alle anderen Planeten würden zusammen hineinpassen.|5
+Welcher Planet ist der Sonne am nächsten?|Merkur|Venus|Mars|Erde|Am heißesten ist aber die Venus.|5
+In welcher Einheit misst man, wie hoch ein Ton ist?|Hertz|Dezibel|Watt|Lux|Das Kammerton-a hat meist 440 Hertz. Dezibel misst die Lautstärke.|9
+Wie viele Halbtöne hat eine Oktave?|12|8|7|10|Alle weißen und schwarzen Tasten von c bis h.|9
+Was bedeutet „forte" in der Musik?|laut|leise|schnell|langsam|„Piano" heißt leise.|5
 Was bedeutet „allegro" in der Musik?|schnell und munter|sehr langsam|leise|traurig|„Adagio" heißt langsam.
-Wer komponierte „Für Elise"?|Beethoven|Mozart|Bach|Haydn|Ludwig van Beethoven, geboren in Bonn.
-Wer malte die „Mona Lisa"?|Leonardo da Vinci|Michelangelo|Picasso|Vincent van Gogh|Sie hängt im Louvre in Paris.
-Wie viele Bit hat ein Byte?|8|10|2|16|Damit kann man 256 verschiedene Werte speichern.
-Was ist ein sicheres Passwort?|ein langes mit verschiedenen Zeichen|dein Geburtsdatum|„123456"|der Name vom Hund|Und für jeden Dienst ein eigenes.
-Was ist eine Quelle, der du eher vertrauen kannst?|eine mit Autor und Belegen|eine mit vielen Likes|ein Kettenbrief|ein Gerücht|Prüfe immer, wer es geschrieben hat und woher er es weiß.
-Wie viele Spieler stehen beim Eishockey pro Team normalerweise auf dem Eis?|6|11|5|7|Fünf Feldspieler und ein Torwart.`,
+Wer komponierte „Für Elise"?|Beethoven|Mozart|Bach|Haydn|Ludwig van Beethoven, geboren in Bonn.|5
+Wer malte die „Mona Lisa"?|Leonardo da Vinci|Michelangelo|Picasso|Vincent van Gogh|Sie hängt im Louvre in Paris.|5
+Wie viele Bit hat ein Byte?|8|10|2|16|Damit kann man 256 verschiedene Werte speichern.|5
+Was ist ein sicheres Passwort?|ein langes mit verschiedenen Zeichen|dein Geburtsdatum|„123456"|der Name vom Hund|Und für jeden Dienst ein eigenes.|5
+Was ist eine Quelle, der du eher vertrauen kannst?|eine mit Autor und Belegen|eine mit vielen Likes|ein Kettenbrief|ein Gerücht|Prüfe immer, wer es geschrieben hat und woher er es weiß.|5
+Wie viele Spieler stehen beim Eishockey pro Team normalerweise auf dem Eis?|6|11|5|7|Fünf Feldspieler und ein Torwart.|5`,
   bayern: `Was ist ein „Madl"?|ein Mädchen|eine Medaille|eine Nadel|eine Maus|Der Bua und das Madl.
 Was heißt „Servus"?|Hallo oder Tschüss|nur Danke|nur Bitte|Achtung|Man sagt es beim Kommen und beim Gehen.
 Was heißt „Vergelt's Gott"?|Danke|Guten Morgen|Tschüss|Verzeihung|Wörtlich: Gott soll es dir belohnen.
 Was ist ein „Radi"?|ein Rettich|ein Radio|ein Fahrrad|ein Rad vom Auto|Er wird in dünne Spiralen geschnitten und gesalzen.
 Was ist eine „Brezn"?|eine Breze|ein Besen|eine Brille|eine Brücke|In Hannover sagt man eher Brezel.
-Was sind „Schwammerl"?|Pilze|Schwämme zum Putzen|Enten|Wolken|Oma Dagmar würde Schwammerl sammeln gehen.
+Was sind „Schwammerl"?|Pilze|Schwämme zum Putzen|Enten|Wolken|Oma würde Schwammerl sammeln gehen.
 Was ist ein „Haferl"?|eine große Tasse|ein Haferkeks|ein kleiner Hafen|ein Pferd|Da passt viel Kakao rein.
 Was ist ein „Dackerl"?|ein kleiner Dackel|ein Dach|ein Teppich|ein Deckel|Das „erl" am Ende macht alles klein.
 Was heißt „gschmackig"?|lecker|hässlich|geschmeidig|glatt|Das sagt man über gutes Essen.
@@ -278,7 +285,7 @@ const Merk = (() => {
 })();
 // ---------- Vorrat aufbauen ----------
 {
-  const teile = (t, vor = '') => t.trim().split('\n').map(z => { const a = z.split('|'); a[0] = vor + a[0]; return a; });
+  const teile = (t, vor = '') => t.trim().split('\n').map(z => { const a = z.split('|'); if (a.length > 6) a.min = +a.splice(6)[0]; a[0] = vor + a[0]; return a; });
   for (const k of ['klein', 'gross']) WISSEN[k].push(...teile(FRAGEN[k])); WISSEN.bayern.push(...teile(FRAGEN.bayern, 'Bayerisch-Kurs: '));
   // Vorrat kann sich auf drei falsche Antworten aus derselben Gruppe verlassen
   const aus = (l, x) => misch(l.filter(y => y !== x)).slice(0, 3), paar = t => t.split(',').map(p => { const i = p.lastIndexOf(' '), to = p.startsWith('to ') ? p.indexOf(' ', 3) : p.indexOf(' '); return [p.slice(0, to), p.slice(to + 1), i]; });
@@ -331,9 +338,11 @@ const Merk = (() => {
   const arten = gross => [...(gross ? GR : KL), () => WISSEN.mathe(gross), () => WISSEN.mathe(gross)];
   WISSEN.rechnen = gross => eins(arten(gross))();
   // Eine ganze Schulstunde: acht Fragen gemischt. Drei verschiedene Rechenarten, dazu Wissen, Englisch, Erdkunde, Bayerisch
-  WISSEN.stunde = gross => {
-    const m = [], drin = t => m.some(q => q[0] === t); for (const a of misch(arten(gross))) { if (m.length > 2) break; for (let v = 0; v < 80; v++) { const q = a(); if (!drin(q[0]) && !Merk.kennt(q)) { m.push(q); break; } } }
-    const W = WISSEN[gross ? 'gross' : 'klein'], E = WISSEN.englisch(gross), G = WISSEN.erdkunde(gross), B = WISSEN.bayern, l = [...m], dazu = (p, n) => l.push(...Merk.frisch(p.filter(q => !l.some(x => x[0] === q[0])), n)), neu = p => p.filter(q => !Merk.kennt(q));
+  // Die Schwierigkeit wächst mit der Klassenstufe: Grundschule (1–4), dann Stück für Stück die Fragen der Großen
+  WISSEN.stunde = () => {
+    const ks = Klasse.stufe(), gross = ks >= 5, gm = ks >= 7;
+    const m = [], drin = t => m.some(q => q[0] === t); for (const a of misch(arten(gm))) { if (m.length > 2) break; for (let v = 0; v < 80; v++) { const q = a(); if (!drin(q[0]) && !Merk.kennt(q)) { m.push(q); break; } } }
+    const W = gross ? [...WISSEN.gross.filter(q => (q.min || 7) <= ks), ...(ks < 7 ? WISSEN.klein : [])] : WISSEN.klein, E = WISSEN.englisch(ks >= 6), G = WISSEN.erdkunde(gross), B = WISSEN.bayern, l = [...m], dazu = (p, n) => l.push(...Merk.frisch(p.filter(q => !l.some(x => x[0] === q[0])), n)), neu = p => p.filter(q => !Merk.kennt(q));
     if (Math.random() < .45) dazu(neu(G), 1); if (Math.random() < .5) dazu(neu(B), 1); dazu(neu(E), 1 + (Math.random() < .5)); dazu(neu(W), 8 - l.length); dazu(neu([...E, ...G, ...B]), 8 - l.length); if (l.length < 8) dazu([...W, ...E, ...G, ...B], 8 - l.length);
     return misch(l);
   };
