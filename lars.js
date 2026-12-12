@@ -193,7 +193,13 @@ const Stimme = (() => {
   const s = window.speechSynthesis, MA = /markus|martin|viktor|yannick|stefan|conrad|florian|killian/i, FR = /anna|petra|helena|katja|vicki|hedda|amala|marlene/i, da = () => { try { return s.getVoices().filter(v => /^de/i.test(v.lang)); } catch { return []; } }; try { da(); s?.addEventListener?.('voiceschanged', da); } catch {}
   const wahl = frau => { const l = da(); return l.find(v => (frau ? FR : MA).test(v.name)) || l.find(v => v.lang === 'de-DE') || l[0]; };
   const frei = () => { try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; s.speak(u); } catch {} removeEventListener('click', frei, true); }; if (s) addEventListener('click', frei, true); // Das iPhone erlaubt Vorlesen erst nach einem Antippen
-  return { geht: () => !!s && da().length > 0, still() { try { s?.cancel(); } catch {} }, sag(t, ende, frau) { try { const v = wahl(frau); if (!s || !v) return false; s.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[„“"]/g, '')); u.voice = v; u.lang = v.lang; u.rate = 1.02; u.pitch = frau ? .9 : MA.test(v.name) ? 1 : .6; u.onend = u.onerror = ende; s.speak(u); Stimme.letzte = u; return true; } catch { return false; } } };
+  // Echte Aufnahmen (Onkel Lars): ein einziges Tonelement, das beim ersten Antippen freigeschaltet wird, sonst blockiert das iPhone
+  const au = new Audio(), STILL = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA='; au.preload = 'auto';
+  const aufwach = () => { try { au.muted = true; au.src = STILL; au.play().then(() => { au.pause(); au.muted = false; }, () => { au.muted = false; }); } catch {} removeEventListener('click', aufwach, true); }; addEventListener('click', aufwach, true);
+  const sprich = (t, ende, frau) => { try { const v = wahl(frau); if (!s || !v) return false; s.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[„“"]/g, '')); u.voice = v; u.lang = v.lang; u.rate = 1.02; u.pitch = frau ? .9 : MA.test(v.name) ? 1 : .6; u.onend = u.onerror = ende; s.speak(u); Stimme.letzte = u; return true; } catch { return false; } };
+  const halt = () => { au.onended = au.onerror = null; try { au.pause(); } catch {} };
+  return { geht: () => !!s && da().length > 0, still() { try { s?.cancel(); } catch {} halt(); },
+    sag(t, ende, frau, datei) { halt(); if (!datei) return sprich(t, ende, frau); try { s?.cancel(); } catch {} let fertig = 0; const zu = () => { if (fertig++) return; halt(); ende?.(); }; au.muted = false; au.src = datei; au.onended = zu; au.onerror = () => { if (fertig) return; halt(); if (!sprich(t, ende, frau)) zu(); }; const p = au.play(); p?.catch?.(() => { if (fertig || au.src.indexOf(datei) < 0) return; halt(); if (!sprich(t, ende, frau)) zu(); }); Stimme.letzte = au; return true; } };
 })();
 
 // ---------- Anrufe: oben das Videobild, darunter der Chat mit Sprechblasen ----------
@@ -201,6 +207,8 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
 {
   const T = THREE, { bake } = K, setz = t => t.replace('{n}', S.name), neu = (l, n = 1) => Merk.frisch(l, n), eines = l => { const x = neu(l)[0]; Merk.merke(x); return x; };
   const IV = a => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/>${a ? '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;
+  // Onkel Lars spricht mit seiner echten Stimme, wo es eine Aufnahme gibt. Sonst die Gerätestimme.
+  const echt = (g, t) => g.wer === 'lars' && typeof LARS_TON !== 'undefined' && LARS_TON[t] ? `stimme-lars/${LARS_TON[t]}.mp3` : null;
   const pool = () => WITZE.filter(w => S.klasse === 'gross' || !w[2]), frau = g => g.wer !== 'lars' && g.wer !== 'ulrich';
   // Lange Texte werden zu mehreren kurzen Blasen
   const stuecke = t => { const r = []; for (const s of t.replace(/([.!?…])\s+(?=[A-ZÄÖÜ„])/g, '$1\n').split('\n')) if (r.length && (r[r.length - 1].length < 14 || r[r.length - 1].length + s.length < 130)) r[r.length - 1] += ' ' + s; else r.push(s); return r; };
@@ -213,7 +221,7 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
   function sag(g, l, kn, laune) { for (const x of [].concat(l)) if (typeof x === 'string') for (const t of stuecke(x)) g.q.push({ t }); else g.q.push(x); g.nach = kn; g.kn = []; g.kb.innerHTML = ''; if (laune) { g.laune = laune; g.lt = g.t; } }
   const ich = (g, t) => { zeile(g, 0, `<p>${t}</p>`); };
   function takt(g) {
-    if (g.ph === 'tippt' && g.t > g.bis) { const b = g.q.shift(); g.tp.remove(); zeile(g, 1, `<p>${b.h || b.t}</p>`, b.kl); b.f?.(g); Snd.blub(); g.redet = g.t + .5 + b.t.length * .05; g.ph = 'liest'; g.bis = g.t + .3 + Math.min(2, b.t.length * .028); g.sp = 0; const nr = g.nr = (g.nr || 0) + 1; if (S.vor && S.ton && Stimme.sag(b.t, () => { if (g.nr === nr) { g.sp = 0; g.redet = Math.min(g.redet, g.t); } }, frau(g))) { g.sp = g.t + 3 + b.t.length * .12; g.redet = g.sp; } }
+    if (g.ph === 'tippt' && g.t > g.bis) { const b = g.q.shift(); g.tp.remove(); zeile(g, 1, `<p>${b.h || b.t}</p>`, b.kl); b.f?.(g); Snd.blub(); g.redet = g.t + .5 + b.t.length * .05; g.ph = 'liest'; g.bis = g.t + .3 + Math.min(2, b.t.length * .028); g.sp = 0; const nr = g.nr = (g.nr || 0) + 1; if (S.vor && S.ton && Stimme.sag(b.t, () => { if (g.nr === nr) { g.sp = 0; g.redet = Math.min(g.redet, g.t); } }, frau(g), echt(g, b.t))) { g.sp = g.t + 3 + b.t.length * .12; g.redet = g.sp; } }
     else if (g.ph === 'liest' && g.t > g.bis && !(g.sp > g.t)) g.ph = '';
     if (!g.ph) { if (g.q.length) { g.ph = 'tippt'; g.bis = g.t + .45 + Math.min(.5, g.q[0].t.length * .008); g.tp = zeile(g, 1, '<p><i></i><i></i><i></i></p>', 'tippt'); } else if (g.nach) { const k = g.nach; g.nach = null; typeof k === 'function' ? k(g) : knoepfe(g, k); } }
   }
