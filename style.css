@@ -1792,3 +1792,86 @@ body:has(#modal:not([hidden])) #ruf{visibility:hidden}
 @media(orientation:portrait) and (max-height:540px){#szene #dock.mitauftr.mitruf{gap:5px}#szene #dock.mitauftr.mitruf .ruf{padding-block:4px}#szene #dock.mitauftr.mitruf #auftr{min-height:28px}}
 @media(orientation:landscape) and (max-height:560px){#szene #dock.mitauftr.mitruf{gap:6px}#szene #dock.mitauftr.mitruf #play{height:50px}}
 @media(max-width:360px),(orientation:landscape) and (max-height:560px){#szene #dock.mitauftr.mitruf #auftr .aufz{display:none}}
+/* Pilzspiel: Erklärkarte für jeden neuen Pilz und Pilzbuch vor der Runde. Sicherheitssatz und Knopf bleiben immer sichtbar. */
+#pkarte{position:absolute;inset:0;z-index:6;display:grid;place-items:center;padding:calc(10px + var(--st)) 10px calc(10px + var(--sb));background:#0d2048b8}
+.pk-k{width:100%;max-width:420px;max-height:100%;overflow:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:8px;padding:12px 14px 0;border-radius:26px;background:#fff;color:var(--tinte);box-shadow:0 16px 40px #0a1a4066;border:4px solid var(--gruen)}
+.pk-k.pk-gift{border-color:var(--rot)}
+.pk-k.pk-buch{border-color:var(--gelb)}
+.pk-kopf{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:center}
+.pk-bild{position:relative;margin-bottom:6px}
+.pk-bild img{display:block;width:96px;height:96px;object-fit:contain;border-radius:20px;background:radial-gradient(circle at 50% 30%,#fff,#c5efd3)}
+.pk-gift .pk-bild img{background:radial-gradient(circle at 50% 30%,#fff,#ffd3cd)}
+.pk-bild em{position:absolute;left:50%;bottom:-8px;transform:translateX(-50%);font:400 15px/1 var(--titel);font-style:normal;padding:4px 10px 5px;border-radius:9px;background:var(--gruen);color:#fff;white-space:nowrap}
+.pk-gift .pk-bild em{background:var(--rot)}
+.pk-k h2{font-size:21px;margin:0}
+.pk-art{margin:3px 0 0;font-weight:800;font-size:15px;line-height:1.2;color:var(--gruen2)}
+.pk-gift .pk-art{color:var(--rot2)}
+.pk-k ul{margin:0;padding:0;list-style:none;display:grid;gap:3px}
+.pk-k li{position:relative;padding-left:22px;font-weight:800;font-size:16px;line-height:1.25}
+.pk-k li::before{content:"";position:absolute;left:3px;top:.3em;width:12px;height:12px;border-radius:50%;background:var(--gruen)}
+.pk-gift li::before{background:var(--rot)}
+.pk-dopp,.pk-sicher{margin:0;padding:7px 11px;border-radius:14px;font-size:15px;line-height:1.28;font-weight:700}
+.pk-dopp{background:#fff0d2}
+.pk-dopp b{color:#a3480c}
+.pk-gift .pk-dopp{background:#ffe3e0}
+.pk-gift .pk-dopp b{color:var(--rot2)}
+.pk-sicher{background:#e2efff;font-weight:600}
+.pk-sicher b{font-weight:900;color:#123d7a}
+.pk-knopf{position:sticky;bottom:0;margin-top:auto;display:grid;gap:8px;padding:6px 0 12px;background:linear-gradient(#fff0,#fff 8px)}
+.pk-kn{display:flex;gap:8px}
+.pk-kn .knopf{flex:1;min-height:52px;padding-inline:10px}
+.pk-buch h2{text-align:center}
+.pk-zahl{margin:-4px 0 0;text-align:center;font-weight:800;font-size:15px;color:var(--leise)}
+.pk-h{margin:2px 0 0;font-size:18px;display:flex;align-items:center;gap:8px}
+.pk-h::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--gruen)}
+.pk-h.pk-gift::before{background:var(--rot)}
+.pk-raster{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.pk-d{display:grid;justify-items:center;align-content:start;gap:2px;padding:4px 3px 6px;border-radius:14px;background:#e9f8ef;border:2px solid #9fdab7;font:800 12.5px/1.1 Nunito,sans-serif;color:var(--tinte);hyphens:auto;overflow-wrap:anywhere;text-align:center}
+.pk-d.pk-gift{background:#fff0ee;border-color:#f3aaa3}
+.pk-d img{width:52px;height:52px;object-fit:contain}
+@media(orientation:portrait) and (max-height:540px){.pk-k{padding:10px 12px 0;gap:6px}.pk-kopf{grid-template-columns:76px 1fr;gap:10px}.pk-bild img{width:76px;height:76px}.pk-bild em{font-size:13px}.pk-k h2{font-size:18px}.pk-art{font-size:13.5px}.pk-k li{font-size:14.5px;line-height:1.2}.pk-dopp,.pk-sicher{font-size:13.5px;line-height:1.25;padding:6px 10px}.pk-knopf{gap:6px;padding:5px 0 10px}.pk-kn .knopf{min-height:48px;font-size:17px}}
+@media(max-height:560px) and (orientation:landscape){#pkarte{padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}.pk-k{max-width:660px;padding:8px 14px 0;gap:6px}.pk-kopf{grid-template-columns:72px 1fr}.pk-bild img{width:72px;height:72px}.pk-bild em{font-size:13px}.pk-k h2{font-size:19px}.pk-k li{font-size:15px}.pk-dopp,.pk-sicher{font-size:14px;padding:5px 10px}.pk-knopf{grid-template-columns:1fr 250px;align-items:center;padding:5px 0 8px}.pk-kn .knopf{min-height:46px;font-size:17px}.pk-raster{grid-template-columns:repeat(auto-fill,minmax(72px,1fr))}.pk-d img{width:50px;height:50px}}
+/* ---------- Glutenfreie Küche: Sonderrunden, Blitz-Balken, Serie ---------- */
+.tafel .k-art{display:block;font:900 13px/1.2 Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#ffe48a;margin-bottom:2px}
+.tafel .k-art.gold{color:#ffd84a}
+.tafel.k-gold{border-color:#f0b93a;box-shadow:0 0 0 3px #ffe48a,0 8px 18px #0d1b4440,inset 0 3px 6px #0004}
+.tafel .k-serie{position:absolute;top:-13px;right:-10px;background:#ef5d60;color:#fff;font:400 14px/1 var(--titel);padding:5px 9px 6px;border-radius:12px;box-shadow:0 2px 0 #a8343a}
+.tafel .k-blitz{display:block;height:6px;margin:7px auto 0;border-radius:3px;background:#ffd84a;transform-origin:left center;animation:kblitz linear forwards}
+@keyframes kblitz{to{transform:scaleX(0);background:#ffffff55}}
+.tafel.k-satz b{font-size:18px;line-height:1.22}
+.tafel.k-brot.ok{background:#1a8a56}.tafel.k-brot.nein{background:#b93430}
+.k-chips{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.k-chips .knopf{flex:1 1 auto;min-height:52px;font-size:17px;padding:4px 12px 7px}
+.k-chips .knopf.k-kein{flex-basis:100%}
+.k-chips .knopf.k-lupe{box-shadow:0 0 0 4px #ffd84a,inset 0 -4px 0 #cbd7ee}
+.k-chips .knopf.k-ja{background:linear-gradient(#2ab373,#1a8a56);color:#fff;box-shadow:inset 0 -4px 0 #0f6640}
+.k-chips .knopf.k-nein{background:linear-gradient(#f0524f,#bf2f35);color:#fff;box-shadow:inset 0 -4px 0 #8f2027}
+.k-chips .knopf.k-blass{opacity:.55}
+.k-namen{position:absolute;inset:0;pointer-events:none}
+.k-namen span{position:absolute;transform:translate(-50%,0);max-width:110px;padding:3px 8px 4px;border-radius:10px;background:#14224be6;color:#fff;font:800 13px/1.15 Nunito,sans-serif;text-align:center;text-wrap:balance}
+.k-namen span[hidden]{display:none}
+.g-kueche:has(.k-chips) #gtipp,.g-kueche:has(.k-namen) #gtipp,.g-kueche:has(.k-weiter) #gtipp{display:none}
+@media(max-height:560px) and (orientation:landscape){.k-chips .knopf{min-height:44px;font-size:15px;padding:3px 10px 5px}.tafel.k-satz b{font-size:16px}.k-namen span{font-size:12px}}
+/* Küche quer: Tafel schmal oben, alle Knöpfe in einer Reihe unten, dazwischen bleibt die Szene frei. Hinweis nicht über der Tafel. */
+@media(max-height:560px) and (orientation:landscape){.g-kueche .tafel{top:calc(60px + var(--st));max-width:min(72%,600px);font-size:16px;padding:3px 14px 5px;border-width:4px}.g-kueche .tafel small{font-size:12.5px}.g-kueche .tafel .k-art{font-size:11px;margin:0}.g-kueche .tafel .k-blitz{height:4px;margin-top:4px}.g-kueche .tafel .k-serie{top:-9px;font-size:12px;padding:3px 7px 4px}.g-kueche .unten{display:flex;flex-wrap:wrap;gap:8px;max-width:none;bottom:calc(8px + var(--sb));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px))}.g-kueche .unten>*{flex:1 1 0;min-width:0}.g-kueche .unten>.reihe.zwei{flex:2 1 0;gap:8px}.g-kueche .unten .knopf{min-height:46px;font-size:16px}.g-kueche .unten>.k-chips{flex:1 1 100%;gap:6px}.g-kueche .k-chips .knopf{min-height:40px;font-size:14px}.g-kueche .k-chips .knopf.k-kein{flex-basis:auto}.g-kueche:has(.tafel) #gtipp{display:none}}
+/* Detektiv-Lösung deutlich zeigen: richtige und falsch gewählte Zutat nicht blass */
+.k-chips .knopf.k-ja:disabled,.k-chips .knopf.k-nein:disabled{opacity:1}
+/* Pilz-Erklärkarte: etwas dichter (Doppelgänger + Sicherheitssatz passen ohne Scrollen), auf großen Handys größeres Bild */
+.pk-k{gap:6px}.pk-k ul{gap:2px}.pk-bild{margin-bottom:4px}.pk-dopp,.pk-sicher{line-height:1.24}
+@media(orientation:portrait) and (min-height:640px){.pk-kopf{grid-template-columns:128px 1fr}.pk-bild img{width:128px;height:128px}}
+@media(orientation:portrait) and (max-height:520px){.pk-k h2{font-size:17px}.pk-k li{font-size:14px}.pk-dopp,.pk-sicher{font-size:13px;padding:5px 9px}}
+@media(max-height:560px) and (orientation:landscape){.pk-k li{font-size:14.5px;line-height:1.2}.pk-dopp,.pk-sicher{font-size:13.5px}}
+/* Pilzbuch: zwei Gruppen; quer nebeneinander, damit "Stehen lassen" sofort sichtbar ist */
+.pk-grs{display:grid;gap:6px}.pk-grs>div{display:grid;gap:5px;align-content:start}.pk-h{font-size:16px;line-height:1.15}
+@media(max-height:560px) and (orientation:landscape){.pk-grs{grid-template-columns:1fr 1fr;gap:12px}.pk-raster{grid-template-columns:repeat(auto-fill,minmax(64px,1fr))}.pk-d{font-size:11.5px}.pk-d img{width:42px;height:42px}.pk-buch .pk-zahl{margin-top:-6px}}
+/* Pilzbuch-Knopf im Spiel: klein oben links unter dem Kopfbalken, öffnet das Buch und hält die Runde an */
+#gui .pk-auf{position:absolute;top:calc(74px + var(--st,0px));left:max(12px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:6px;min-height:44px;padding:0 14px 0 11px;border:0;border-radius:22px;background:#14224be6;color:#fff;font-family:inherit;font-weight:800;font-size:15px;line-height:1;box-shadow:0 2px 8px #0003;touch-action:manipulation}
+#gui .pk-auf:active{transform:scale(.96)}
+/* Fanny-Song: Fehlersuche (lange auf den Liedtitel drücken), klein und unauffällig */
+.platte span{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.pult .diag{display:flex;flex-direction:column;gap:2px;margin-top:10px;padding:9px 11px;border-radius:12px;background:rgba(20,24,40,.08);color:inherit;font:600 12px/1.35 Nunito,sans-serif;text-align:left;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+.pult .diag b{font-size:13px}.pult .diag .knopf{margin-top:6px;min-height:40px;font-size:13px}
+/* Hockey-Stimmung je Runde: Abendrot oben, Flutlicht mit dunklen Rändern (liegt über dem Bild, unter Kopfbalken und Meldungen) */
+#ghost .h-abend,#ghost .h-flut{position:absolute;inset:0;pointer-events:none}
+#ghost .h-abend{background:linear-gradient(180deg,rgba(255,120,60,.38),rgba(255,150,80,.12) 45%,rgba(120,40,80,.12))}
+#ghost .h-flut{background:radial-gradient(ellipse 70% 62% at 50% 58%,rgba(10,16,45,0) 45%,rgba(10,16,45,.62) 100%)}

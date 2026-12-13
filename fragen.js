@@ -67,7 +67,7 @@ Welcher Baum verliert im Winter seine Nadeln?|Lärche|Tanne|Fichte|Kiefer|Die L�
 Von welchem Baum kommt die Eichel?|Eiche|Buche|Kastanie|Birke|Eichelhäher und Wildschweine mögen Eicheln.
 Was brauchen Pflanzen zum Wachsen?|Licht, Wasser und Luft|Milch und Zucker|nur Dunkelheit|nur Sand|Ohne Licht und Wasser wächst nichts.
 Welcher Teil der Pflanze saugt das Wasser auf?|die Wurzel|die Blüte|das Blatt|der Samen|Die Wurzel hält die Pflanze auch fest.
-Was ist ein Pfifferling?|ein Pilz|ein Vogel|eine Flöte|ein Fisch|Er ist gelb, und man kann ihn essen.
+Was ist ein Pfifferling?|ein Pilz|ein Vogel|eine Flöte|ein Fisch|Er ist gelb. Essen nur, wenn Erwachsene ihn genau geprüft haben.
 Wie viele Tage hat eine Woche?|7|5|6|10|Montag bis Sonntag.
 Wie viele Monate hat ein Jahr?|12|10|11|24|Januar bis Dezember.
 Wie viele Tage hat ein normales Jahr?|365|360|356|300|Ein Schaltjahr hat 366 Tage.

@@ -39,7 +39,7 @@ const World = (() => {
   // Kleine Bilder für Karten und Sprechblasen: Modell einmal fotografieren.
   // Fertige Bilder merkt sich das Gerät (IndexedDB), damit es beim nächsten Öffnen nicht jede Figur neu bauen muss.
   // BILD_V hochzählen, sobald sich Aussehen von Figuren, Tieren oder Sachen ändert – dann werden alle Bilder neu gemalt.
-  const BILD_V = '2026-12-12c', bilderC = {}; let fs, fc, db = null;
+  const BILD_V = '2026-12-13a', bilderC = {}; let fs, fc, db = null;
   const fluechtig = k => /lars/.test(k) && typeof Lars3D !== 'undefined' && Lars3D.status !== 'fertig' && Lars3D.status !== 'fehler';   // 3D-Lars lädt noch: Bild nur vorläufig
   const lager = () => db ||= new Promise(ok => { try { const q = indexedDB.open('flucht-bilder', 1); q.onupgradeneeded = () => q.result.createObjectStore('b'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch { ok(null); } });
   async function bilderLaden() {
