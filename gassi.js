@@ -336,7 +336,7 @@
   const PASST2 = [1, 2, 2, 2, 3, 3], TAPS = [2, 2, 2, 1, 1, 1];
   ART.alarm = {
     dauer: g => 50,
-    tipp: g => `Haufen-Alarm: Tipp schnell auf jeden Haufen! Volle Tüte in den Mülleimer.${PASST2[g.lv] > 1 ? ` In deine Tüte passen ${PASST2[g.lv]}.` : ''}` + (g.lv > 4 ? ' Der Roboter hilft mit.' : g.lv === 4 ? ' Die Zange greift von Weitem.' : ''),
+    tipp: g => `Haufen-Alarm: Tipp schnell auf jeden Haufen! Die volle Tüte ziehst du in den Mülleimer.${PASST2[g.lv] > 1 ? ` In deine Tüte passen ${PASST2[g.lv]}.` : ''}` + (g.lv > 4 ? ' Der Roboter hilft mit.' : g.lv === 4 ? ' Die Zange greift von Weitem.' : ''),
     blick: () => ({ von: [0, 1.05, 1], auf: [0, 0, -.5], w: 8.8, h: 7.6, oben: .16, unten: .04 }),
     start(g) {
       stimmung(g, .95, '#ffb070', ['#f08a5d', '#ffd9a8'], '#ffd2a0', 30, 90); const D = g.D, q = new T.Group(); Spiel.rasen(g.root); const H = M('#a8743f', { roughness: .9 });
@@ -347,18 +347,22 @@
       g.wer = Fig.mensch(S.wer); g.wer.position.set(0, 0, 3.3); g.wer.rotation.y = Math.PI; g.root.add(g.wer); werkzeug(g);
       g.hunde = [{ o: Fig.tyson({ windel: S.wf }), ty: 1 }, ...[['#d9b48a', '#5a4030'], ['#2a2420', '#1a1210'], ['#f5f0e4', '#c9a05c']].slice(0, 1 + (D > .3 ? 1 : 0) + (D > .65 ? 1 : 0)).map(([c, f]) => ({ o: hund3d(c, f) }))];
       g.hunde.forEach((h, i) => { if (h.ty) h.o.scale.setScalar(.62); h.x = -2 + i * 2; h.z = -1 + (i % 2); h.tx = h.x; h.tz = h.z; h.w = 0; g.root.add(h.o); });
-      g.hand = new T.Group(); g.leer = K.bake(g.lv === 4 ? zange() : tuete(Math.min(g.lv, 3))); g.voll = K.bake(tuete(g.lv > 4 ? 5 : g.lv, 1)); g.leer.scale.setScalar(1.3); g.hand.add(g.leer, g.voll); g.hand.position.set(0, .2, 2.4); g.root.add(g.hand);
+      g.hand = new T.Group(); g.leer = K.bake(g.lv === 4 ? zange() : tuete(Math.min(g.lv, 3))); g.voll = K.bake(tuete(g.lv > 4 ? 5 : g.lv, 1)); g.leer.scale.setScalar(1.3); g.hand.add(g.leer, g.voll); g.hand.position.set(.95, .2, 2.5); /* neben dem Kind, nicht dahinter */ g.root.add(g.hand);
       g.li = []; g.gut = 0; g.miss = 0; g.last = 0; g.tueten = 3 + g.lv; g.dt0 = 1.2; g.hT = 10 - D * 4.5; g.iv = Math.max(1.7, 3.5 - D * 1.7); g.zw = 9; g.vor = K.bake(window.haufen3d()); g.pk = 0; this.zeig(g);
     },
     zeig(g) { Spiel.stand(g.t / g.dauer, `${g.gut} weg · 🛍${g.tueten}`); },
     down(g, p) {
       if (g.aus) return; const ab = v => { const [x, y] = Spiel.ort(v); return Math.hypot(x - p.x, y - p.y); }, R = g.lv > 3 ? 110 : 72;
       // Zuerst der nächste Haufen. Eimer oder Spender nur, wenn der Finger näher an ihnen ist.
-      const h = g.li.filter(h => !h.weg && !h.ro).map(h => [h, ab(v3(h.x, .2, h.z))]).sort((a, b) => a[1] - b[1])[0], hd = h && h[1] < R ? h[1] : 1e9, ed = ab(v3(3.4, .6, -2.6)), sd = ab(v3(-3.4, 1.2, -2.6));
-      if (ed < 80 && (ed < hd || g.last >= PASST2[g.lv])) { if (!g.last) return g.t > (g.leerT || 0) && (g.leerT = g.t + 2, Spiel.wort('Die Tüte ist noch leer.', v3(3.4, 1.6, -2.6))); g.ziel = { art: 'eimer', x: 3.4, z: -2.6 }; return; }
+      const h = g.li.filter(h => !h.weg && !h.ro).map(h => [h, ab(v3(h.x, .2, h.z))]).sort((a, b) => a[1] - b[1])[0], hd = h && h[1] < R ? h[1] : 1e9, ed = Math.min(ab(v3(3.4, .6, -2.6)), ab(v3(3.4, 1.1, -2.6))), sd = ab(v3(-3.4, 1.2, -2.6));
+      // Volle Tüte anfassen (wenn kein Haufen näher am Finger ist): mit dem Finger in den Mülleimer ziehen, oder kurz antippen, dann fliegt sie hin
+      { const bd = ab(g.hand.position.clone().setY(.45)); if (g.last > 0 && bd < 78 && !(hd < bd)) { g.zieh = { weit: 0 }; g.ziel = null; return; } }
+      if (ed < 95 && (ed < hd || g.last >= PASST2[g.lv])) { if (!g.last) return g.t > (g.leerT || 0) && (g.leerT = g.t + 2, Spiel.wort('Die Tüte ist noch leer.', v3(3.4, 1.6, -2.6))); g.ziel = { art: 'eimer', x: 3.4, z: -2.6 }; return; }
       if (sd < 80 && (sd < hd || !g.last && g.tueten <= 0)) { if (g.tueten > 2) return g.t > (g.leerT || 0) && (g.leerT = g.t + 2, Spiel.wort('Du hast noch genug Tüten.', v3(-3.4, 1.9, -2.6))); g.ziel = { art: 'spender', x: -3.4, z: -2.4 }; return; }
-      if (hd > 1e8) return; const hh = h[0]; if (g.last >= PASST2[g.lv]) return sag(g, 'Tüte voll! Erst in den Mülleimer.'); if (!g.last && g.tueten <= 0) return sag(g, 'Keine Tüte mehr! Hol neue am Spender.');
+      if (hd > 1e8) return; const hh = h[0]; if (g.last >= PASST2[g.lv]) return sag(g, 'Tüte voll! Zieh sie erst in den Mülleimer.'); if (!g.last && g.tueten <= 0) return sag(g, 'Keine Tüte mehr! Hol neue am Spender.');
       if (g.ziel?.h === hh) { hh.tap++; } else { g.ziel = { art: 'haufen', h: hh, x: hh.x, z: hh.z }; hh.tap = 1; } Snd.klack(); },
+    move(g, p, a) { const z = g.zieh; if (!z) return; z.weit += Math.hypot(p.x - a.x, p.y - a.y); const b = Spiel.ebene({ x: p.x, y: p.y - 22 }, .2); if (b) g.hand.position.set(klemm(b.x, -4.2, 4.2), .45, klemm(b.z, -3.1, 3.4)); },
+    up(g) { const z = g.zieh; if (!z) return; g.zieh = null; const H = g.hand.position; if (z.weit < 14 || Math.hypot(H.x - 3.4, H.z + 2.6) < 1.5) g.ziel = { art: 'eimer', x: 3.4, z: -2.6 }; },
     step(g, dt) {
       const t = g.t, D = g.D; if (g.aus) { g.hunde.forEach(h => h.ty && h.o.userData.pose('jubel', t)); return; }
       // Hunde laufen herum und machen ab und zu einen Haufen
@@ -372,9 +376,9 @@
       const z = g.ziel, H = g.hand.position; if (z) { const tx = z.x, tz = z.z + .3, dx = tx - H.x, dz = tz - H.z, d = Math.hypot(dx, dz), v = g.lv > 3 ? 14 : 9; if (d > .15) { H.x += dx / d * Math.min(d, dt * v); H.z += dz / d * Math.min(d, dt * v); H.y = .2 + Math.min(.8, d * .3); }
         else if (z.art === 'eimer') { g.ziel = null; const n = g.last; g.last = 0; g.auf = t + .5; Snd.klack(); Spiel.fx.funken(v3(3.4, 1.3, -2.6), 14, ['#35c97f', '#ffd84a', '#ffffff'], .7); Spiel.wort(n > 1 ? `${n} auf einmal!` : 'Versenkt!', v3(3.2, 1.7, -2.6)); sag(g, ''); }
         else if (z.art === 'spender') { g.ziel = null; g.tueten += 5; Snd.kauf(); Spiel.wort('+5 Tüten', v3(-3.4, 1.8, -2.6)); sag(g, ''); }
-        else if (z.h.weg) g.ziel = null; else if (z.h.tap >= TAPS[g.lv]) { const h = z.h; g.ziel = null; h.weg = 1; markeWeg(g, h.r); g.root.remove(h.m); if (!g.last) g.tueten--; g.last++; g.gut++; Snd.matsch(); Snd.gut(Math.min(9, g.gut)); Spiel.fx.funken(v3(h.x, .6, h.z), 10, ['#ffd84a', '#ffffff'], .5); if (g.last >= PASST2[g.lv]) sag(g, 'Tüte voll! Ab in den Mülleimer.'); } else H.y = .2 + Math.sin(t * 9) * .08; }
-      else H.y = .25 + Math.sin(t * 3) * .05;
-      klapp(g.ei, dt, g.auf > t || z?.art === 'eimer' && Math.hypot(H.x - 3.4, H.z + 2.3) < 1.2); g.leer.visible = !(g.voll.visible = g.last > 0 && g.lv !== 4); g.voll.scale.setScalar(1 + g.last * .25);
+        else if (z.h.weg) g.ziel = null; else if (z.h.tap >= TAPS[g.lv]) { const h = z.h; g.ziel = null; h.weg = 1; markeWeg(g, h.r); g.root.remove(h.m); if (!g.last) g.tueten--; g.last++; g.gut++; Snd.matsch(); Snd.gut(Math.min(9, g.gut)); Spiel.fx.funken(v3(h.x, .6, h.z), 10, ['#ffd84a', '#ffffff'], .5); if (g.last >= PASST2[g.lv]) sag(g, 'Tüte voll! Zieh sie in den Mülleimer.'); } else H.y = .2 + Math.sin(t * 9) * .08; }
+      else if (!g.zieh) H.y = .25 + Math.sin(t * 3) * .05;
+      klapp(g.ei, dt, g.auf > t || (z?.art === 'eimer' || g.zieh) && Math.hypot(H.x - 3.4, H.z + 2.3) < 1.5); g.leer.visible = !(g.voll.visible = g.last > 0 && g.lv !== 4); g.voll.scale.setScalar(1 + g.last * .25);
       // Goldener Roboter: holt Haufen, die schon lange liegen (Ring fast weg), packt ihn ein und bringt ihn zum Mülleimer. Den Rest machst du.
       if (g.ro) { const r = g.ro.position; g.rl ||= 0; if (!g.rz || g.rz.weg) g.rz = g.rl < 1 ? g.li.filter(h => !h.weg && h !== g.ziel?.h && h.T < g.hT * .35).sort((a, b) => Math.hypot(a.x - r.x, a.z - r.z) - Math.hypot(b.x - r.x, b.z - r.z))[0] : null;
         const zx = g.rz ? g.rz.x - .4 : g.rl ? 2.7 : -1.5, zz = g.rz ? g.rz.z + .2 : g.rl ? -2.2 : 2.4, dx = zx - r.x, dz = zz - r.z, d = Math.hypot(dx, dz);
