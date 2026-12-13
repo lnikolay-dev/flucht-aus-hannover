@@ -1708,3 +1708,5 @@ body:has(#modal:not([hidden])) #ruf{visibility:hidden}
 #gui .liedwahl{pointer-events:auto}
 /* Baby-Karte: der weiße Rand des klebenden „Los“-Knopfs verdeckt den Knopf darunter („Gerade nicht, später“) nicht mehr */
 #blatt.ort>.knopf.los~.knopf{position:relative;z-index:3}
+/* Liederlisten (Fanny, Malle) und andere Pulte: mit dem Finger scrollbar, Wischen bewegt nicht die Szene dahinter */
+#gui .pult{pointer-events:auto;overscroll-behavior:contain}
