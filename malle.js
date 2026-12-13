@@ -1,7 +1,8 @@
 // Malle-Trip: Onkel Lars ruft an, alle fliegen nach Mallorca und singen im „Limokönig“ Schlager wie bei einer Karaoke-Show.
-// Alle Lieder sind eigene: Text und Melodie gibt es nur hier. Aufbau wie bei Fanny (lieder.js): [Text mit Silben, Noten, Akkorde je Takt, Auftakt, Refrain]
-const MLIEDER = [
-  { id: 'malle', name: 'Ab nach Malle!', bpm: 124, was: 'Der Hit zum Abflug', art: 'disco', z: [
+// Alle Lieder sind eigene Texte und Melodien. Im Spiel laufen die echten Aufnahmen aus lieder-echt.js (Band als MP3, Notenbahn gemessen).
+// Die kurzen Fassungen hier sind nur noch Ersatz, falls lieder-echt.js fehlt (und für Tests in Node). Aufbau wie bei Fanny (lieder.js).
+const MLIEDER = typeof ECHTE_LIEDER !== 'undefined' ? ECHTE_LIEDER.malle : [
+  { id: 'malle', name: 'Ab nach Malle!', bpm: 124, was: 'Onkel Lars ruft an, Tysons Koffer platzt, im Flieger schnarcht der Onkel', art: 'disco', z: [
     ['Das Han-dy klin-gelt laut,', 'g4 c5 c5 h4 c5 a4.3', 'C F', 1], ['da ist der On-kel dran!', 'a4 a4 g4 f4 a4 g4.3', 'F G', 1],
     ['Er ruft: Packt eu-re Kof-fer ein,', 'g4 c5 c5 h4 c5 d5.0.5 e5.0.5 c5.2', 'C Am', 1], ['jetzt geht die Rei-se an!', 'a4 a4 g4 f4 e4 d4.3', 'Dm G', 1],
     ['Ab nach Mal-le, ab nach Mal-le,', 'c5 c5 a4 a4 c5 c5 a4 a4', 'F C', 0, 1], ['Son-ne, Strand und Meer!', 'g4 a4 h4 d5 c5.4', 'G C', 0, 1],
@@ -10,7 +11,7 @@ const MLIEDER = [
     ['und un-ten glit-zert blau das Meer,', 'g4 c5 c5 h4 c5 d5.0.5 e5.0.5 c5.2', 'C Am', 1], ['auf Mal-le ist es heiß!', 'a4 a4 g4 f4 e4 d4.3', 'Dm G', 1],
     ['Ab nach Mal-le, ab nach Mal-le,', 'c5 c5 a4 a4 c5 c5 a4 a4', 'F C', 0, 1], ['Son-ne, Strand und Meer!', 'g4 a4 h4 d5 c5.4', 'G C', 0, 1],
     ['Ab nach Mal-le, ab nach Mal-le,', 'c5 c5 a4 a4 c5 c5 a4 a4', 'F C', 0, 1], ['da freu-en wir uns sehr!', 'a4 a4 g4 g4 d5 c5.3', 'G C', 0, 1]] },
-  { id: 'tyson', name: 'Tyson tanzt im Sand', bpm: 116, was: 'Mit Windel und Sonnenhut', art: 'disco', z: [
+  { id: 'tyson', name: 'Tyson tanzt im Sand', bpm: 116, was: 'Mit Windel, Sonnenhut und Onkel Lars\' Brille', art: 'disco', z: [
     ['Wer rennt da durch den Sand?', 'e4 g4 g4 a4 g4 e4.3', 'C Am', 1], ['Mit Win-del und mit Hut?', 'd4 f4 f4 a4 g4 d4.3', 'Dm G', 1],
     ['Das ist der klei-ne Ty-son,', 'e4 g4 g4 a4 g4 c5 a4.2', 'C Am', 1], ['der kann das wirk-lich gut!', 'f4 f4 e4 d4 e4 d4.3', 'Dm G', 1],
     ['Ty-son tanzt, Ty-son tanzt,', 'c5 a4 c5.2 c5 a4 c5.2', 'F C', 0, 1], ['mit dem Po im Takt!', 'g4 a4 h4 c5 d5.4', 'G C', 0, 1],
@@ -19,7 +20,7 @@ const MLIEDER = [
     ['dann springt er in die Wel-len rein', 'e4 g4 g4 a4 g4 c5.0.5 h4.0.5 a4.2', 'C Am', 1], ['und plantscht im gan-zen Meer!', 'f4 f4 e4 d4 e4 d4.3', 'Dm G', 1],
     ['Ty-son tanzt, Ty-son tanzt,', 'c5 a4 c5.2 c5 a4 c5.2', 'F C', 0, 1], ['mit dem Po im Takt!', 'g4 a4 h4 c5 d5.4', 'G C', 0, 1],
     ['Ty-son tanzt, Ty-son tanzt,', 'c5 a4 c5.2 c5 a4 c5.2', 'F C', 0, 1], ['bis die Win-del knackt!', 'd5 c5 h4 g4 c5.4', 'G C', 0, 1]] },
-  { id: 'lars', name: 'Onkel Lars, der Schlagerstar', bpm: 128, was: 'Mit Kappe und Pilotenbrille', art: 'disco', z: [
+  { id: 'lars', name: 'Onkel Lars, der Schlagerstar', bpm: 128, was: 'Mit Kappe, Pilotenbrille und den flachsten Witzen', art: 'disco', z: [
     ['Er trägt die Kap-pe schief,', 'c5 c5 a4 a4 g4 e4.3', 'C Am', 1], ['die Bril-le blitzt im Licht,', 'f4 f4 a4 a4 g4 d4.3', 'Dm G', 1],
     ['und wenn er auf die Büh-ne geht,', 'c5 c5 a4 a4 g4 a4.0.5 h4.0.5 c5.2', 'C Am', 1], ['dann glaubst du’s ein-fach nicht!', 'f4 f4 e4 d4 e4 c4.3', 'Dm G', 1],
     ['On-kel Lars, der Schla-ger-star,', 'c5 c5 a4 g4 c5 c5 d5.2', 'C F', 0, 1], ['singt so laut er kann!', 'a4 a4 g4 f4 g4.4', 'G C', 0, 1],
@@ -28,7 +29,7 @@ const MLIEDER = [
     ['und wenn er dann noch Schla-ger singt,', 'c5 c5 a4 a4 g4 a4.0.5 h4.0.5 c5.2', 'C Am', 1], ['dann sind wir al-le froh!', 'f4 f4 e4 d4 e4 c4.3', 'Dm G', 1],
     ['On-kel Lars, der Schla-ger-star,', 'c5 c5 a4 g4 c5 c5 d5.2', 'C F', 0, 1], ['singt so laut er kann!', 'a4 a4 g4 f4 g4.4', 'G C', 0, 1],
     ['On-kel Lars, der Schla-ger-star,', 'c5 c5 a4 g4 c5 c5 d5.2', 'C F', 0, 1], ['Lars ist un-ser Mann!', 'a4 g4 e4 d4 c4.4', 'G C', 0, 1]] },
-  { id: 'limo', name: 'Limokönig', bpm: 120, was: 'Die Hymne vom Club', art: 'disco', z: [
+  { id: 'limo', name: 'Limokönig', bpm: 120, was: 'Tyson ist Türsteher, Onkel Lars mixt Gurken-Limo', art: 'disco', z: [
     ['Die Lich-ter ge-hen an,', 'e4 e4 g4 g4 a4 g4.3', 'C F', 1], ['die Dis-co-ku-gel dreht,', 'f4 f4 a4 a4 g4 e4.3', 'F C', 1],
     ['und je-der, der hier rein-kommt, tanzt,', 'e4 e4 g4 g4 a4 c5 a4 g4', 'Am F', 1], ['weil das von selbst so geht!', 'f4 f4 e4 d4 f4 g4.3', 'Dm G', 1],
     ['Li-mo, Li-mo, Li-mo-kö-nig,', 'c5 a4 c5 a4 c5.0.5 c5.0.5 d5 c5.2', 'F C', 0, 1], ['hier singt je-des Kind!', 'g4 a4 h4 c5 d5.4', 'G C', 0, 1],
@@ -41,7 +42,7 @@ const MLIEDER = [
 // Was Onkel Lars beim Malle-Trip sagt (auch für das Sprech-Studio, test/sprecher)
 const MTEXT = {
   ein: [['Hey Mädels, wie sieht’s aus? Kommt, wir fliegen nach Malle!', [['Jaaa!', 'Wusste ich es doch! Dann ab in den Flieger.', 1], ['Was ist Malle?', 'Mallorca! Eine Insel in Spanien, mitten im Meer. Da scheint fast immer die Sonne.', 1], ['Und Tyson?', 'Tyson kommt natürlich mit. Mit Sonnenhut und frischer Windel!', 1]]],
-    ['Und abends gehen wir in den Club. Eigentlich heißt der Bierkönig. Aber für euch gibt es nur Limo, also heißt er heute Limokönig! Da singen wir Schlager-Hits.', [['Ich singe am lautesten!', 'Das will ich hören! Ich bringe Ohrstöpsel mit.', 2], ['Ich kann aber nicht singen …', 'Quatsch! Beim Schlager zählt nur: laut und mit Spaß.', 1], ['Singst du auch?', 'Na klar! Ich bin doch der Schlagerstar. Wirst schon sehen.', 2]]]],
+    ['Und abends gehen wir in den Club. Der heißt Limokönig, weil es dort die beste Limo der ganzen Insel gibt. Da singen wir Schlager-Hits!', [['Ich singe am lautesten!', 'Das will ich hören! Ich bringe Ohrstöpsel mit.', 2], ['Ich kann aber nicht singen …', 'Quatsch! Beim Schlager zählt nur: laut und mit Spaß.', 1], ['Singst du auch?', 'Na klar! Ich bin doch der Schlagerstar. Wirst schon sehen.', 2]]]],
   los: ['Pass auf: Die Töne laufen als Balken durchs Bild. Triff sie mit deiner Stimme oder mit dem Finger. Je genauer, desto mehr Punkte!', 'Koffer gepackt? Dann los, der Flieger wartet!'],
   nochmal: ['Malle? Immer! Der Flieger steht schon bereit.', 'Ich hab die Sonnenbrille schon auf. Los geht’s!', 'Der Limokönig hat schon nach dir gefragt!'],
   lob: [['Gänsehaut! Der ganze Limokönig singt deinen Namen.', 'Wahnsinn! Ich glaube, du bist jetzt berühmt auf Malle.', 'Da kann ich als Schlagerstar einpacken!'],
@@ -73,7 +74,7 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
     blatt(`<div class="klingelt"><p>Videoanruf aus Bayern</p><h2>Onkel Lars</h2>${Fig.bild('lars')}</div><div class="annehm"><button class="nein" data-a="zu1"><i>${IHOERER}</i>Später</button><button class="ja" id="malleja"><i>${IHOERER}</i>Annehmen</button></div>`, 'handy');
     $('malleja').addEventListener('click', anruf);
   }
-  setInterval(() => { if (klang || !window.S || S.malle?.ein || document.hidden) return; if (Spiel.g || !$('modal').hidden || document.body.classList.contains('titel')) { ruhig = 0; return; } if ((ruhig += 10) >= 40) klingel(); }, 10000);
+  // Kein eigener Zeitgeber mehr: Die Einladung kommt über app.js (malleRuf), nach einer Runde und mit Ruhe zu anderen Lars-Anrufen.
 
   // ---------- Kulissen ----------
   function schild(text, w, h, f1 = '#ffe36b', f2 = '#ff5fa8') {
@@ -130,7 +131,10 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
 
   // ---------- Notenbahn ----------
   function bahn(g) {
-    const P = g.plan, m = P.n.map(n => midi(n.h)); g.lo = Math.min(...m) - 2.5; g.hi = Math.max(...m) + 2.5; g.nm = m; g.gold = P.n.map(n => n.ref && n.d >= P.s * 1.9);
+    const P = g.plan; let m = P.n.map(n => midi(n.h));
+    // Echte Lieder: einzelne Ausreißer (gemessen) um eine Oktave in den Hauptbereich holen, damit die Bahn nicht zu hoch wird
+    if (P.echt && m.length > 20) { const o = [...m].sort((a, b) => a - b), u = o[Math.floor(o.length * .05)], h = o[Math.floor(o.length * .95)]; m = m.map(x => { if (x > h + 1) x -= 12 * Math.ceil((x - h - 1) / 12); if (x < u - 1) x += 12 * Math.ceil((u - 1 - x) / 12); return Math.min(h + 1, Math.max(u - 1, x)); }); }
+    g.lo = Math.min(...m) - 2.5; g.hi = Math.max(...m) + 2.5; g.nm = m; g.gold = P.n.map(n => n.ref && n.d >= (P.echt ? Math.max(.5, P.s * 1.1) : P.s * 1.9));
     g.hit = P.n.map(() => []); g.zeit = P.n.map(() => 0); g.treff = P.n.map(() => 0); g.spur = []; g.zw = -1;
     Spiel.gui.innerHTML = `<div class="malle-sing"><canvas class="mbahn" aria-hidden="true"></canvas><div class="mtext"><p class="zjetzt" aria-live="off"></p><p class="zdann"></p></div><small class="mart">${g.art === 'mikro' ? 'Sing ins Mikrofon!' : 'Finger hoch und runter: triff die Töne!'}</small></div>`;
     g.cv = Spiel.gui.querySelector('canvas'); g.cx = g.cv.getContext('2d'); g.zi = -2; masse(g);
@@ -173,7 +177,7 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
       g.alt = { fog: Spiel.sc.fog.color.clone(), far: Spiel.sc.fog.far, l: [] }; Spiel.sc.traverse(o => { if (o.isLight && !g.root.getObjectById(o.id)) g.alt.l.push([o, o.intensity]); });
       g.flug = flugszene(g); g.root.add(g.flug); club(g); g.club.visible = false; g.root.add(g.club); g.ph = 'flug'; g.f0 = 0; Optik.him = ['#3f8fdb', '#cfeaff'];
       Spiel.gui.innerHTML = `<div class="malle-flug"><div class="mroute"><b>Hannover</b><span><i></i><em>✈</em></span><b>Palma</b></div><p class="mbla"></p>${knopf('skip', 'Überspringen')}</div>`; g.bla = -1;
-      if (direkt) { direkt = 0; this.landen(g); } else { Snd.wusch?.(); }
+      if (direkt) { direkt = 0; this.landen(g); } else if (typeof Flug !== 'undefined' && Flug) { g.flug.visible = false; Flug.an(g, () => this.landen(g)); } else { Snd.wusch?.(); }
     },
     landen(g) {
       g.flug.visible = false; g.club.visible = true; g.ph = 'wahl'; Optik.him = ['#120822', '#2a0f45']; Spiel.sc.fog.color.set('#160a28'); Spiel.sc.fog.near = 14; Spiel.sc.fog.far = 40; Spiel.sc.userData = { sky: 0, ao: .5 };
@@ -189,9 +193,9 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
       const ac = Snd.ac(); if (!ac) return toast('Der Ton ist aus. Schalte ihn in den Einstellungen an, dann spielt die Band!'); const id = g.lauf = {}; g.ac = ac; g.li = L; g.plan = liedplan(L); g.ph = 'lade'; $('gname').textContent = L.name;
       Spiel.gui.innerHTML = `<div class="pult kara"><h2>Die Band stimmt die Gitarren …</h2></div>`;
       if (g.art === 'mikro') { try { g.mi = await Studio.mikro(ac, false); g.mi.an = true; } catch (e) { console.warn(e); g.mi = null; g.art = 'finger'; toast('Das Mikrofon geht gerade nicht. Du spielst mit dem Finger.'); } }
-      let B; try { B = await Studio.band(L, g.art === 'mikro' ? .12 : .45); } catch (e) { console.error(e); } if (Spiel.g !== g || g.lauf !== id) return g.mi?.zu?.();
+      let B, F; try { [B, F] = await Promise.all([Studio.band(L, g.art === 'mikro' ? .12 : .45), L.mp3 && g.art !== 'mikro' ? Studio.fanny(ac, L).catch(() => null) : null]); } catch (e) { console.error(e); } if (Spiel.g !== g || g.lauf !== id) return g.mi?.zu?.();
       if (!B) { toast('Die Musik lädt gerade nicht. Versuch es gleich noch mal.'); return this.wahl(g); }
-      g.ph = 'sing'; bahn(g); g.sp = Studio.spiel(ac, [[B, g.art === 'mikro' ? .6 : .95]]); g.fy = null; g.pk = 0; g.max = g.plan.n.reduce((a, n, i) => a + n.d / g.plan.s * (g.gold[i] ? 2 : 1), 0);
+      g.ph = 'sing'; bahn(g); g.sp = Studio.spiel(ac, [[B, g.art === 'mikro' ? .6 : .95], ...(F ? [[F, .45]] : [])], Studio.vorlauf(g.plan)); g.fy = null; g.pk = 0; g.max = g.plan.n.reduce((a, n, i) => a + n.d / g.plan.s * (g.gold[i] ? 2 : 1), 0);
     },
     stopp(g) { g.sp?.aus(); g.sp = null; g.mi?.zu?.(); g.mi = null; },
     step(g, dt) {
@@ -204,7 +208,7 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
         if (f > 8.4) this.landen(g); return;
       }
       // Im Club: alles tanzt im Takt
-      const s = g.plan?.s || .5, T0 = g.sp && g.ac ? g.ac.currentTime - g.sp.t0 : t, takt = T0 / s, schlag = takt - Math.floor(takt);
+      const s = g.plan?.s || .5, T0 = g.sp && g.ac ? g.ac.currentTime - g.sp.t0 : t, takt = (T0 - (g.sp ? g.plan?.b0 || 0 : 0)) / s, schlag = takt - Math.floor(takt);
       g.kugel.rotation.y += dt * .6; g.kegel.forEach((k, i) => { k.rotation.z = Math.sin(t * .9 + i * 1.7) * .55; k.rotation.x = Math.sin(t * .6 + i) * .3; });
       g.lampen.forEach((l, i) => { l.intensity = 1.2 + 2.6 * Math.pow(1 - schlag, 3) * (Math.floor(takt) % 3 === i ? 1.4 : .5); l.position.x = -3 + i * 3 + Math.sin(t * .8 + i * 2) * 1.2; });
       g.fl4.forEach((m, i) => { m.emissiveIntensity = .12 + (Math.floor(takt) % 4 === i ? .9 * (1 - schlag) : 0); }); g.kante.color.setHSL((t * .1) % 1, .9, .6);
@@ -224,7 +228,7 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
         if (z !== g.zw) { if (g.zw >= 0) { const nn = P.n.map((n, k) => [n, k]).filter(([n]) => n.z === g.zw), mx = nn.reduce((a, [n]) => a + n.d, 0), q = nn.reduce((a, [n, k]) => a + n.d * klemm(g.treff[k] / Math.max(.05, n.d - .07) * 1.15, 0, 1), 0) / (mx || 1); Spiel.wort(q > .85 ? 'Wahnsinn!' : q > .6 ? 'Super!' : q > .35 ? 'Gut!' : q > .1 ? 'Weiter so!' : 'Lauter!', [Spiel.host.clientWidth / 2, Spiel.host.clientHeight * (1 - (g.ua || .5)) - 34], q > .6 ? 'gold lang' : 'lang'); if (q > .6) Snd.gut(3); } g.zw = z; }
         const J = Spiel.gui.querySelector('.zjetzt'), D = Spiel.gui.querySelector('.zdann'), zz = P.zeilen.findIndex(z => T0 < z.bis + .1);
         const zi = zz < 0 ? P.zeilen.length : zz; if (zi !== g.zi && J) { g.zi = zi; J.innerHTML = zi < P.zeilen.length ? P.n.filter(n => n.z === zi).map(n => `<span data-t="${n.t}">${n.x}${n.we ? ' ' : ''}</span>`).join('') : 'Bravo!'; D.textContent = P.zeilen[zi + 1]?.txt || ''; }
-        if (J) { J.querySelectorAll('span').forEach(e => e.classList.toggle('an', T0 >= +e.dataset.t - .03)); const von = P.zeilen[0].von, c = Math.ceil((von - T0) / s); if (T0 < von && c <= 4 && c > 0) J.textContent = c + ' …'; }
+        if (J) { J.querySelectorAll('span').forEach(e => e.classList.toggle('an', T0 >= +e.dataset.t - .03)); const von = P.zeilen[0].von, c = Math.ceil((von - T0) / s); if (T0 < von && c <= 4 && c > 0) { J.textContent = c + ' …'; g.zi = -2; } } // danach kommt die erste Zeile wieder
         male(g, T0); if (T0 > P.dauer - .2) this.fertig(g);
       }
       // Figuren
@@ -256,6 +260,7 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
     S.geld += geld; S.st += st; S.zuletzt = 'malle'; speichern(); World.mount($('szene')); zeige();
     const satz = eins(MTEXT.lob[q >= .7 ? 0 : q >= .35 ? 1 : 2]);
     blatt(`<div class="band">${titel(q)}</div><div class="sterne" role="img" aria-label="${st} von 3 Sternen">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= st ? 'an' : ''}" style="--i:${i}"><path d="M12 1.800l3.100 6.600 7.100.9-5.200 5 1.300 7.200L12 18l-6.300 3.500L7 14.300l-5.200-5 7.100-.9z"/></svg>`).join('')}<svg width="0" height="0" style="position:absolute;width:0"><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe98a"/><stop offset="1" stop-color="#ffb400"/></linearGradient></svg></div><div class="roll"><div class="sagt">${Fig.bild('lars')}<p>„${satz}"</p></div><div class="gewinn"><div><b>${MUENZE}<span id="zg">+0 €</span></b><small>Gage vom Limokönig</small></div><div><b>${l.pts}</b><small>${rek ? 'Punkte · Rekord!' : 'Punkte'}</small></div></div></div><button class="knopf gelb breit" id="mnoch">Noch ein Lied</button><button class="knopf hell breit" data-a="zu">Heimfliegen</button>`, 'ergebnis');
+    try { const d = typeof LARS_TON !== 'undefined' && LARS_TON[satz]; if (S.ton && (d || S.vor)) Stimme.sag(satz, null, false, d || undefined); } catch {}
     zaehle($('zg'), geld, x => '+' + eur(x)); if (st > 1) konfetti(40); $('mnoch').addEventListener('click', () => { zu(); direkt = 1; Spiel.start('malle'); });
   }
   const bild = () => { const q = new T.Group(); const k = new T.Mesh(new T.IcosahedronGeometry(.8, 2), new T.MeshStandardMaterial({ color: '#e8eef5', metalness: 1, roughness: .15, flatShading: true })); k.position.y = 1.2; q.add(k); palme(q, 1.1, -.3, .55); return q; };

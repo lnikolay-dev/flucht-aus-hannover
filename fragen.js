@@ -2,8 +2,19 @@
 const Klasse = {
   jahr: (d = new Date()) => d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1,
   alter(geb, d = new Date()) { const [y, m, t] = geb.split('-').map(Number); let a = d.getFullYear() - y; if (d.getMonth() + 1 < m || d.getMonth() + 1 === m && d.getDate() < t) a--; return a; },
-  stufe() { if (S.kl) return klemm(S.kl.k + Klasse.jahr() - S.kl.sj, 1, 13); if (S.geb) { const [y, m, t] = S.geb.split('-').map(Number); return klemm(Klasse.jahr() - (y + 6 + (m > 9 || m === 9 && t > 30 ? 1 : 0)) + 1, 1, 13); } return S.alter ? klemm(S.alter - 5, 1, 13) : 3; },
+  stufe(d = new Date()) { if (S.kl) return klemm(S.kl.k + Klasse.jahr(d) - S.kl.sj, 1, 13); if (S.geb) { const [y, m, t] = S.geb.split('-').map(Number); return klemm(Klasse.jahr(d) - (y + 6 + (m > 9 || m === 9 && t > 30 ? 1 : 0)) + 1, 1, 13); } return S.alter ? klemm(S.alter - 5, 1, 13) : 3; },
   geburtstag(d = new Date()) { if (!S.geb) return false; const [, m, t] = S.geb.split('-').map(Number); return d.getMonth() + 1 === m && d.getDate() === t; },
+  // 1. Halbjahr: August bis Januar, 2. Halbjahr: Februar bis Juli (Halbjahreszeugnis Ende Januar)
+  halbjahr: (d = new Date()) => d.getMonth() >= 7 || d.getMonth() === 0 ? 1 : 2,
+  // Wie weit ist das Halbjahr schon? 0 = gerade angefangen, 1 = vorbei. ANNAHME: Unterricht etwa ab Mitte August bzw. ab 1. Februar, Schluss Mitte Juli
+  fortschritt(d = new Date()) { const y = d.getFullYear(), m = d.getMonth(), [a, b] = Klasse.halbjahr(d) === 1 ? [new Date(m ? y : y - 1, 7, 15), new Date(m ? y + 1 : y, 0, 31)] : [new Date(y, 1, 1), new Date(y, 6, 10)]; return klemm((d - a) / (b - a), 0, 1); },
+  // Lehrplan-Stand: Klasse 1–10, Halbjahr, Fortschritt im Halbjahr, Schulart. Ab Klasse 11 gilt der ganze Stoff bis Klasse 10.
+  // Klasse 1–4 ist immer Grundschul-Stoff, ab Klasse 5 Gymnasial-Stoff (so hat Lars es sich gewünscht).
+  // ANNAHME: Realschule, Oberschule, Gesamtschule (IGS/KGS) und andere Schulen bekommen den Gymnasial-Stoff ihrer Klasse,
+  // aber bevorzugt die leichteren Fragen und etwas mehr Wiederholung. Ist noch „Grundschule" eingetragen, die Spielerin aber
+  // inzwischen in Klasse 5 oder höher, wissen wir die neue Schule nicht und nehmen den normalen Gymnasial-Stoff.
+  // Ohne eingetragene Schule wird die Klasse wie bisher aus dem Geburtstag geschätzt.
+  stand(d = new Date()) { const ks = Klasse.stufe(d), k = Math.min(ks, 10), h = ks > 10 ? 2 : Klasse.halbjahr(d), art = S.kl?.art || ''; return { ks, k, h, p: ks > 10 ? 1 : Klasse.fortschritt(d), art, leicht: k >= 5 && !!art && art !== 'Gymnasium' && art !== 'Grundschule' }; },
 };
 // Großer Fragenvorrat und das Gedächtnis dazu: Jede Spielerin sieht erst alles andere, bevor eine Frage wiederkommt.
 // Format je Zeile: Frage|richtig|falsch|falsch|falsch|Erklärung
@@ -281,12 +292,26 @@ const Merk = (() => {
   const kennt = q => orte()(q) >= 0, merke = q => { const k = key(q); S.gesehen = liste().filter(x => x !== k).slice(1 - MAX); S.gesehen.push(k); speichern(); };
   // n Einträge: erst alles Ungesehene gemischt, danach das, was am längsten her ist. Nie zweimal derselbe Fragetext.
   const frisch = (l, n) => { const ort = orte(), al = l.map(x => [ort(x), x]), neu = misch(al.filter(a => a[0] < 0)), alt = al.filter(a => a[0] >= 0).sort((a, b) => a[0] - b[0]), da = new Set(), r = []; for (const [, x] of [...neu, ...alt]) { const t = Array.isArray(x) ? x[0] : x; if (r.length >= n) break; if (da.has(t)) continue; da.add(t); r.push(x); } return r; };
-  return { kennt, merke, frisch };
+  // Nur was noch nie dran war oder mehr als min Einträge her ist. So kommt keine Frage nach wenigen Runden schon wieder.
+  const genug = (l, min) => { const ort = orte(), n = liste().length; return l.filter(q => { const o = ort(q); return o < 0 || n - o > min; }); };
+  return { kennt, merke, frisch, genug };
 })();
 // ---------- Vorrat aufbauen ----------
 {
   const teile = (t, vor = '') => t.trim().split('\n').map(z => { const a = z.split('|'); if (a.length > 6) a.min = +a.splice(6)[0]; a[0] = vor + a[0]; return a; });
   for (const k of ['klein', 'gross']) WISSEN[k].push(...teile(FRAGEN[k])); WISSEN.bayern.push(...teile(FRAGEN.bayern, 'Bayerisch-Kurs: '));
+  // Lehrplan aus lehrplan.js: jede Frage weiß Klasse (k), Halbjahr (h), Fach, Thema, ihre Stelle im Halbjahr (r: 0 = Anfang, 1 = Ende)
+  // und ob sie zu den leichteren ihres Fachs gehört (die kürzere Hälfte plus ein bisschen: kurze Frage, kurze Antworten).
+  WISSEN.lehrplan = [];
+  if (typeof LEHRPLAN !== 'undefined') {
+    let k, h, fach, thema, b = []; const zu = () => { const n = b.length, lang = q => q.slice(0, 5).join('').length, rang = [...b].sort((x, y) => lang(x) - lang(y)); b.forEach((q, i) => { q.r = n > 1 ? i / (n - 1) : 0; }); rang.forEach((q, i) => { q.leicht = i < Math.ceil(n * .6); }); b = []; };
+    for (const z of LEHRPLAN.trim().split('\n')) {
+      if (z[0] === '@') { zu(); const m = /^@(\d+)\.(\d) (.+)$/.exec(z); k = +m[1]; h = +m[2]; fach = m[3]; thema = ''; }
+      else if (z[0] === '#') thema = z.slice(1);
+      else { const a = z.split('|'); Object.assign(a, { k, h, fach, thema }); b.push(a); WISSEN.lehrplan.push(a); }
+    }
+    zu();
+  }
   // Vorrat kann sich auf drei falsche Antworten aus derselben Gruppe verlassen
   const aus = (l, x) => misch(l.filter(y => y !== x)).slice(0, 3), paar = t => t.split(',').map(p => { const i = p.lastIndexOf(' '), to = p.startsWith('to ') ? p.indexOf(' ', 3) : p.indexOf(' '); return [p.slice(0, to), p.slice(to + 1), i]; });
   WISSEN.englisch = gross => { const l = []; for (const z of FRAGEN.woerter[gross ? 'gross' : 'klein'].split('\n')) { const P = paar(z.trim()), E = P.map(p => p[0]), D = P.map(p => p[1]); for (const [e, d] of P) l.push([`Was heißt „${e}" auf Deutsch?`, d, ...aus(D, d), `${e} heißt ${d}.`], [`Was heißt „${d}" auf Englisch?`, e, ...aus(E, e), `${d} heißt ${e}.`]); }
@@ -337,13 +362,37 @@ const Merk = (() => {
   ];
   const arten = gross => [...(gross ? GR : KL), () => WISSEN.mathe(gross), () => WISSEN.mathe(gross)];
   WISSEN.rechnen = gross => eins(arten(gross))();
-  // Eine ganze Schulstunde: acht Fragen gemischt. Drei verschiedene Rechenarten, dazu Wissen, Englisch, Erdkunde, Bayerisch
-  // Die Schwierigkeit wächst mit der Klassenstufe: Grundschule (1–4), dann Stück für Stück die Fragen der Großen
-  WISSEN.stunde = () => {
-    const ks = Klasse.stufe(), gross = ks >= 5, gm = ks >= 7;
-    const m = [], drin = t => m.some(q => q[0] === t); for (const a of misch(arten(gm))) { if (m.length > 2) break; for (let v = 0; v < 80; v++) { const q = a(); if (!drin(q[0]) && !Merk.kennt(q)) { m.push(q); break; } } }
-    const W = gross ? [...WISSEN.gross.filter(q => (q.min || 7) <= ks), ...(ks < 7 ? WISSEN.klein : [])] : WISSEN.klein, E = WISSEN.englisch(ks >= 6), G = WISSEN.erdkunde(gross), B = WISSEN.bayern, l = [...m], dazu = (p, n) => l.push(...Merk.frisch(p.filter(q => !l.some(x => x[0] === q[0])), n)), neu = p => p.filter(q => !Merk.kennt(q));
-    if (Math.random() < .45) dazu(neu(G), 1); if (Math.random() < .5) dazu(neu(B), 1); dazu(neu(E), 1 + (Math.random() < .5)); dazu(neu(W), 8 - l.length); dazu(neu([...E, ...G, ...B]), 8 - l.length); if (l.length < 8) dazu([...W, ...E, ...G, ...B], 8 - l.length);
+  // ---------- Lehrstoff passend zur echten Schule ----------
+  // VORLAUF: So weit dürfen Fragen im laufenden Halbjahr dem Kalender vorauslaufen (Lehrer sind verschieden schnell).
+  // ANNAHME: Die Themen stehen in lehrplan.js in Unterrichtsreihenfolge. Im August ist also erst das erste Drittel dran, ab etwa April bzw. November alles.
+  // WIEDER: Geplante Fragen sollen mindestens so viele Fragen her sein (50 Stunden). Ist der aktuelle Stoff durch, kommt solange mehr Wiederholung dran.
+  // ABSTAND: Nur wenn gar nichts anderes mehr geht, darf eine Frage früher wiederkommen, aber nie vor 48 Fragen (6 Stunden).
+  WISSEN.VORLAUF = .3; WISSEN.WIEDER = 400; WISSEN.ABSTAND = 48;
+  const platz = q => (q.k - 1) * 2 + q.h - 1;
+  WISSEN.lehrstoff = (d = new Date()) => {
+    const st = Klasse.stand(d), hier = (st.k - 1) * 2 + st.h - 1, jetzt = [], nah = [], fern = [];
+    for (const q of WISSEN.lehrplan) { const i = platz(q); if (i > hier) continue; if (i < hier) (i >= hier - 2 ? nah : fern).push(q); else if (q.r <= st.p + WISSEN.VORLAUF) jetzt.push(q); }
+    return { st, jetzt, nah, fern };
+  };
+  // Allgemeinwissen aus dem alten Vorrat. Englisch, Erdkunde und Rechenaufgaben erst ab Klasse 3 (Englisch beginnt in Niedersachsen in Klasse 3).
+  const allgemein = ks => { const gross = ks >= 5, W = gross ? [...WISSEN.gross.filter(q => (q.min || 7) <= ks), ...(ks < 7 ? WISSEN.klein : [])] : WISSEN.klein; return [...W, ...WISSEN.bayern, ...(ks >= 3 ? [...WISSEN.englisch(ks >= 6), ...WISSEN.erdkunde(gross)] : [])]; };
+  // Eine ganze Schulstunde: acht Fragen. Überwiegend Stoff aus dem aktuellen Halbjahr, dazu Wiederholung aus früheren Halbjahren
+  // und Klassen und ein bisschen Allgemeinwissen. Nie Stoff, der in der Schule erst noch kommt.
+  // Der erste Wert wird nicht gebraucht (alte Aufrufe übergeben dort „gross"), der zweite ist das Datum (für Tests).
+  WISSEN.stunde = (_, d = new Date()) => {
+    const { st, jetzt, nah, fern } = WISSEN.lehrstoff(d), ks = Klasse.stufe(d), l = [], WI = WISSEN.WIEDER;
+    const frei = (p, a) => Merk.genug(p.filter(q => !l.some(x => x[0] === q[0])), a), dazu = (p, n, a = WI) => { if (n > 0) l.push(...Merk.frisch(frei(p, a), n)); };
+    // 1. aktueller Stoff: 5 Fragen, bei leichterer Schulart 4 (zuerst die leichteren)
+    const nJ = st.leicht ? 4 : 5; if (st.leicht) dazu(jetzt.filter(q => q.leicht), nJ); dazu(jetzt, nJ - l.length);
+    // 2. Wiederholung: 1–2 Fragen, bei leichterer Schulart 2–3. Meist aus dem letzten Schuljahr, manchmal von ganz früher
+    const nW = (st.leicht ? 2 : 1) + (Math.random() < .5); for (let i = 0; i < nW; i++) { const a = Math.random() < .65 ? [nah, fern] : [fern, nah], n = l.length; if (st.leicht) dazu(a[0].filter(q => q.leicht), 1); if (l.length === n) dazu(a[0], 1); if (l.length === n) dazu(a[1], 1); }
+    // 3. Allgemeinwissen (mindestens eine Frage), manchmal eine frisch ausgedachte Rechenaufgabe (ab Klasse 3)
+    const allg = allgemein(ks), nA = 8 - nJ - nW, n0 = l.length;
+    if (ks >= 3 && Math.random() < .35) for (let v = 0; v < 80; v++) { const q = WISSEN.rechnen(ks >= 7); if (!l.some(x => x[0] === q[0]) && !Merk.kennt(q)) { l.push(q); break; } }
+    dazu(allg, nA - (l.length - n0));
+    // Rest auffüllen (wenn der aktuelle Stoff schon durch ist): erst lange nicht Gesehenes, dann mit Mindestabstand, zuletzt das, was am längsten her ist
+    for (const a of [WI, WISSEN.ABSTAND]) { dazu([...nah, ...fern], 8 - l.length, a); dazu(jetzt, 8 - l.length, a); dazu(allg, 8 - l.length, a); }
+    if (l.length < 8) l.push(...Merk.frisch([...jetzt, ...nah, ...fern, ...allg].filter(q => !l.some(x => x[0] === q[0])), 8 - l.length));
     return misch(l);
   };
   // Futterwaage: nie zweimal hintereinander dieselbe Art, Aufgaben merken

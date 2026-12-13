@@ -185,6 +185,125 @@ const Zauberkueche = (() => {
   const FAKTEN = ['Bei Zöliakie zählt schon eine kleine Menge Gluten. Darum sind eigene Bretter, Toaster und saubere Löffel so wichtig.', 'Die durchgestrichene Ähre auf der Packung heißt: glutenfrei.', 'In der Zutatenliste steht glutenhaltiges Getreide hervorgehoben, oft fett gedruckt.', 'Mehlstaub fliegt durch die Luft und landet überall. Darum bleibt Weizenmehl lieber zu.'];
   const MISSIONEN = ['Entdecke ein neues glutenfreies Lieblingsgericht.', 'Koch mit einem Erwachsenen ein Rezept aus deinem Rezeptbuch.', 'Such beim Einkaufen die durchgestrichene Ähre auf einer Packung.', 'Lies mit jemandem zusammen eine Zutatenliste. Findet ihr Gluten?', 'Erklär jemandem, warum ein eigenes Brett und ein eigener Toaster wichtig sind.', 'Denk dir ein glutenfreies Gericht aus und gib ihm einen Namen.'];
 
+  // ---------- Mehr Abwechslung (Fragen, Fakten, Missionen, Lob): alles ohne Wiederholung, bis alles einmal dran war ----------
+  // [Frage, richtige Antwort, falsche Antwort, Erklärung, zweite falsche Antwort (optional)]
+  FRAGEN.push(
+    ['Nimmst du für meine Nudeln das gleiche Sieb wie für normale Nudeln?', 'Nein, ein eigenes oder frisch gespültes Sieb.', 'Ja, kurz ausklopfen reicht.', 'Im Sieb bleiben kleine Nudelreste hängen. Ein eigenes oder gut gespültes Sieb ist sicher.'],
+    ['Schneidest du mein Brot mit dem Messer vom Weizenbrot?', 'Nein, mit einem sauberen Messer.', 'Ja, das sieht doch sauber aus.', 'Am Messer kleben Krümel, auch wenn man sie kaum sieht.'],
+    ['Holst du meine Butter aus der gleichen Dose wie für alle?', 'Nein, aus meiner eigenen Butterdose.', 'Ja, ein paar Krümel sind egal.', 'In gemeinsamer Butter landen Brotkrümel. Eine eigene Dose ist sicher.'],
+    ['Machst du mein Essen zuerst oder zuletzt?', 'Zuerst, dann ist alles noch sauber.', 'Zuletzt, wenn alles andere fertig ist.', 'Wer glutenfrei zuerst kocht, hat saubere Töpfe, Bretter und Hände. Danach kommt der Rest.', 'Das ist ganz egal.'],
+    ['Wäschst du dir die Hände, nachdem du normales Brot geschnitten hast?', 'Ja, bevor ich dein Essen anfasse.', 'Nein, die sind doch sauber.', 'An den Händen hängen Mehl und Krümel. Händewaschen schützt.'],
+    ['Legst du Backpapier aufs Blech, wenn ich glutenfreie Pizza bekomme?', 'Ja, dann ist das Blech sicher.', 'Nein, das Blech ist ja heiß.', 'Auf Blechen können Reste von normalem Teig kleben. Backpapier schützt.'],
+    ['Was heißt die durchgestrichene Ähre auf der Packung?', 'Das ist glutenfrei.', 'Das ist ein Bio-Siegel.', 'Die durchgestrichene Ähre ist das Glutenfrei-Siegel.', 'Da ist besonders viel Getreide drin.'],
+    ['Wie erkennst du Gluten in der Zutatenliste?', 'Es ist hervorgehoben, zum Beispiel fett.', 'Gar nicht, das steht nie drauf.', 'Glutenhaltiges Getreide muss in der Zutatenliste hervorgehoben sein, oft fett gedruckt.', 'Es steht immer ganz unten.'],
+    ['Ist Buchweizen eine Art Weizen?', 'Nein, er ist gar kein Weizen.', 'Ja, darum hat er Gluten.', 'Buchweizen heißt nur so. Er ist mit dem Rhabarber verwandt und von Natur aus glutenfrei.'],
+    ['Ist Malzbier für mich okay?', 'Nein, darin ist Gerstenmalz.', 'Ja, Malz ist kein Getreide.', 'Malzbier wird aus Gerstenmalz gemacht, und Gerste enthält Gluten.'],
+    ['Darf ich Popcorn essen?', 'Ja, pur ist es glutenfrei.', 'Nein, Popcorn ist aus Weizen.', 'Popcorn ist aus Mais. Bei fertigem Popcorn mit Geschmack liest man die Zutatenliste.'],
+    ['Panierst du mein Schnitzel mit normalem Paniermehl?', 'Nein, mit glutenfreiem Paniermehl.', 'Ja, das ist ja nur außen.', 'Normales Paniermehl ist aus Weizenbrot. Es gibt glutenfreies, zum Beispiel aus Mais.'],
+    ['Kann ich mein Eis in einer normalen Waffel essen?', 'Nein, lieber im Becher oder in einer glutenfreien Waffel.', 'Ja, Waffeln sind glutenfrei.', 'Normale Waffeln sind aus Weizenmehl. Im Becher oder mit glutenfreier Waffel ist es sicher.'],
+    ['Ist Dinkelbrot besser für mich als Weizenbrot?', 'Nein, beide haben Gluten.', 'Ja, Dinkel ist glutenfrei.', 'Dinkel ist ein Verwandter vom Weizen und enthält genauso Gluten.'],
+    ['Rührst du meine Soße mit Weizenmehl an?', 'Nein, mit Mais- oder Kartoffelstärke.', 'Ja, ein Löffel Mehl geht schon.', 'Soßen kann man mit Maisstärke oder Kartoffelstärke andicken. Die sind glutenfrei.'],
+    ['Ist Sojasoße für mich sicher?', 'Nur glutenfreie, zum Beispiel Tamari mit Siegel.', 'Ja, Soja ist doch eine Bohne.', 'In normaler Sojasoße steckt oft Weizen. Tamari mit Siegel wird ohne Weizen gebraut.'],
+    ['Mein Brot ist in Weizenkrümel gefallen. Und jetzt?', 'Lieber ein neues Stück nehmen.', 'Abpusten, dann ist es sicher.', 'Weizenkrümel kann man nicht wegpusten. Ein neues Stück ist sicher.'],
+    ['Darf mein glutenfreies Brot mit in den Brotkorb zu den Brötchen?', 'Nein, es bekommt einen eigenen Teller.', 'Ja, Hauptsache, es liegt oben.', 'Brötchen krümeln. Auf einem eigenen Teller bleibt dein Brot sicher.'],
+    ['Ist normales Geschirr aus der Spülmaschine für mich okay?', 'Ja, gespült ist es sauber.', 'Nein, ich brauche immer eigene Teller.', 'Was in der Spülmaschine oder gründlich mit Spüli gewaschen wurde, ist sauber genug.'],
+    ['Backst du mein Brot gleich nach dem Weizenkuchen?', 'Erst putze ich und lüfte gut.', 'Ja, Mehlstaub ist schnell weg.', 'Mehlstaub schwebt eine Weile in der Luft und legt sich überall ab. Erst putzen, dann glutenfrei backen.'],
+    ['Ist Kartoffelbrei glutenfrei?', 'Selbst gemacht aus Kartoffeln: ja.', 'Nein, Kartoffeln haben Gluten.', 'Kartoffeln sind glutenfrei. Bei Pulver aus der Tüte liest man die Zutatenliste.'],
+    ['Brätst du meine Pfannkuchen in der Pfanne von den normalen?', 'Nur, wenn sie vorher gründlich gespült wurde.', 'Ja, ich wische sie kurz aus.', 'Auswischen reicht nicht. Gründlich spülen oder die glutenfreien Pfannkuchen zuerst braten.'],
+    ['Ist Schokolade glutenfrei?', 'Pur meistens, mit Keks oder Waffel nicht.', 'Ja, jede Schokolade.', 'Reine Schokolade ist meist glutenfrei. Mit Keksstücken, Waffel oder Malz kann Gluten drin sein. Siegel oder Zutatenliste hilft.', 'Nein, nie.'],
+    ['Ich möchte Pommes. Was fragst du in der Küche?', 'Ob es eigenes Öl ohne Paniertes gibt.', 'Nichts, Pommes sind immer sicher.', 'Pommes sind aus Kartoffeln. Aber im gleichen Öl wie Schnitzel werden sie unsicher.'],
+    ['Ist Hirsebrei für mich okay?', 'Ja, Hirse ist glutenfrei.', 'Nein, Hirse ist wie Weizen.', 'Hirse ist von Natur aus glutenfrei. Mit Siegel sind keine fremden Körner dabei.'],
+    ['Was bedeutet „glutenfrei“ auf einer Packung?', 'Es ist fast gar kein Gluten drin.', 'Es ist nur etwas weniger Gluten drin.', '„Glutenfrei“ darf nur draufstehen, wenn höchstens 20 Milligramm Gluten in einem Kilo sind. Das ist winzig wenig.'],
+    ['Darf ich Haferkekse essen?', 'Nur mit Glutenfrei-Siegel.', 'Ja, Hafer ist immer okay.', 'Normale Haferkekse haben oft Weizenmehl, und normaler Hafer kommt mit Weizen in Berührung. Mit Siegel ist es sicher.'],
+    ['Darf mein Würstchen auf den Grill neben die Brötchen?', 'Lieber in eine eigene Grillschale.', 'Ja, Hitze macht Gluten kaputt.', 'Hitze macht Gluten nicht kaputt. Eine eigene Grillschale schützt vor Krümeln.'],
+    ['Kann ich Grießbrei essen?', 'Nur mit Maisgrieß, Hirse oder Reis.', 'Ja, Grieß ist kein Getreide.', 'Normaler Grieß ist aus Weizen. Mit Maisgrieß, Hirse oder Milchreis geht es glutenfrei.'],
+    ['Darf ich ein Stück vom Geburtstagskuchen essen?', 'Nur, wenn er glutenfrei gebacken wurde.', 'Ja, ein kleines Stück geht.', 'Normaler Kuchen ist aus Weizenmehl. Ein glutenfreier Kuchen oder ein eigenes Stück von zu Hause ist sicher.'],
+    ['Bekomme ich einen eigenen Löffel für die Marmelade?', 'Ja, sauber und nur für dich.', 'Nein, das Brotmesser geht auch.', 'Mit dem Brotmesser kommen Krümel ins Glas. Ein sauberer Löffel hält die Marmelade sicher.'],
+    ['Darf ich Quinoa essen?', 'Ja, Quinoa ist glutenfrei.', 'Nein, Quinoa ist eine Weizensorte.', 'Quinoa ist ein Korn ohne Gluten. Am besten mit Siegel kaufen.'],
+    ['Ist Couscous wie Reis?', 'Nein, Couscous ist aus Weizen.', 'Ja, das ist auch glutenfrei.', 'Couscous sieht aus wie kleine Körnchen, ist aber aus Hartweizen. Quinoa oder Hirse sind ein guter Tausch.'],
+  );
+  FAKTEN.push(
+    'Gluten ist ein Eiweiß. Es steckt in Weizen, Roggen, Gerste und Dinkel.', 'Grünkern, Emmer, Einkorn und Kamut sind Verwandte vom Weizen. Sie enthalten auch Gluten.',
+    'Reis, Mais, Kartoffeln, Hirse, Buchweizen, Quinoa und Amaranth sind von Natur aus glutenfrei.', 'Buchweizen heißt nur so. Er ist gar kein Weizen, sondern mit dem Rhabarber verwandt.',
+    'Malz wird meistens aus Gerste gemacht. Darum sind Malzbier und Gerstenmalz nicht glutenfrei.', 'Normales Paniermehl ist aus Weizenbrot. Zerbröselte glutenfreie Cornflakes sind eine knusprige Panade.',
+    'In normaler Sojasoße steckt oft Weizen. Tamari mit Siegel ist ein guter Tausch.', 'In Brühen, Würzmischungen und Fertigsoßen kann Weizenmehl versteckt sein. Zutatenliste lesen!',
+    '„Glutenfrei“ darf nur auf Lebensmitteln stehen, in denen höchstens 20 Milligramm Gluten pro Kilo sind. Das ist winzig wenig.', 'Auch im Restaurant und beim Bäcker darf man immer fragen, was in einem Essen steckt.',
+    'Gluten nennt man auch Klebereiweiß. Es macht Teig dehnbar. Darum backt man glutenfrei mit anderen Tricks.', 'Glutenfreies Brot schmeckt aufgetoastet oft besonders lecker.',
+    'Glutenfreies Brot kann man prima einfrieren und Scheibe für Scheibe auftauen.', 'Ein eigenes Sieb für glutenfreie Nudeln ist eine gute Idee. In Sieben bleiben gern Reste hängen.',
+    'Holzbretter und Holzlöffel haben Ritzen. Für glutenfreies Essen nimmt man am besten eigene.', 'Erst glutenfrei kochen, dann den Rest: So ist alles noch sauber.',
+    'Backpapier auf dem Blech schützt glutenfreies Gebäck vor alten Teigresten.', 'Mehlstaub schwebt eine Weile in der Luft und legt sich überall ab. Darum bleibt Weizenmehl lieber zu.',
+    'Eine eigene Butter, eigene Marmelade und ein eigener Aufstrich: So kommen keine Brotkrümel hinein.', 'Toast-Taschen helfen, wenn es keinen eigenen Toaster gibt. Das Brot bleibt darin geschützt.',
+    'Hafer ist nur mit Glutenfrei-Siegel sicher. Normaler Hafer bekommt auf dem Feld oder in der Mühle Weizen ab.', 'Obst, Gemüse, Eier, Milch, Käse, pures Fleisch und purer Fisch sind von Natur aus glutenfrei.',
+    'Reine Schokolade ist meist glutenfrei. Mit Keks, Waffel oder Crispies kann Gluten drin sein.', 'Bei Chips mit Geschmack lohnt ein Blick auf die Zutatenliste. Im Gewürz kann Weizen stecken.',
+    'Popcorn ist aus Mais und pur glutenfrei.', 'Couscous und Bulgur sind aus Weizen. Quinoa und Hirse sind tolle glutenfreie Tauschpartner.',
+    'Seitan sieht aus wie Fleisch, ist aber fast reines Weizengluten.', 'Polenta ist Maisgrieß. Damit gelingt ein glutenfreier Brei oder knusprige Schnitten.',
+    'Aus Reismehl, Maismehl, Buchweizenmehl oder Kichererbsenmehl kann man glutenfrei backen.', 'Hitze macht Gluten nicht kaputt. Auch beim Backen und Braten bleibt es Gluten.',
+    'Gespültes Geschirr aus der Spülmaschine ist sauber genug, auch für glutenfreies Essen.', 'Wer Brot geschnitten hat, wäscht sich vor dem glutenfreien Kochen die Hände.',
+    'Ein eigener glutenfreier Snack in der Tasche ist bei Ausflügen und Geburtstagen eine gute Idee.', 'Pizza aus dem Pizzaofen: Auf dem Stein liegt oft Mehl. Glutenfreie Pizza braucht ein eigenes Blech.',
+    'Einzelne reine Gewürze sind glutenfrei. Bei Gewürzmischungen liest man nach.', 'Die meiste Wurst ist glutenfrei, aber manche enthält Weizen. Zutatenliste lesen!',
+    'Eis im Becher ist sicherer als in der normalen Waffel. Bei Eissorten mit Keks aufpassen.', 'Naturjoghurt ist glutenfrei. Bei Joghurt mit Müsli oder Keksen liest man nach.',
+    'Die Deutsche Zöliakie-Gesellschaft hilft mit vielen Tipps rund ums glutenfreie Essen.', 'Glutenfrei kochen ist eine echte Fähigkeit. Je mehr du weißt, desto mehr leckere Sachen kannst du zaubern.',
+  );
+  MISSIONEN.push(
+    'Schau im Supermarkt, wie viele Packungen mit durchgestrichener Ähre du findest.', 'Probier ein Getreide, das du noch nicht kennst: Hirse, Quinoa oder Buchweizen.',
+    'Mach mit jemandem zusammen einen glutenfreien Snack für einen Ausflug.', 'Erklär jemandem, warum Buchweizen gar kein Weizen ist.',
+    'Back etwas Glutenfreies und verschenke ein Stück.', 'Sortiere mit einem Erwachsenen deine glutenfreien Vorräte. Was ist noch da?',
+    'Zeig jemandem, wo in der Zutatenliste das Gluten hervorgehoben ist.', 'Erfinde einen Namen für dein Lieblings-Frühstück.',
+    'Frag in einem Café oder Restaurant mit einem Erwachsenen nach etwas Glutenfreiem.', 'Mal ein Bild von deinem Traum-Restaurant.',
+    'Koch ein Rezept nach und verändere eine Zutat nach deinem Geschmack.', 'Lies mit jemandem zusammen ein Etikett von einer Packung, die du noch nicht kennst.',
+    'Denk dir einen Zaubertrank aus Obst aus und gib ihm einen lustigen Namen.', 'Erzähl jemandem drei Lebensmittel, die von Natur aus glutenfrei sind.',
+    'Deck den Tisch so, dass dein glutenfreies Brot einen eigenen Teller hat.', 'Probier ein Gemüse, das du lange nicht gegessen hast.',
+  );
+  // Fragen aus Laden und Lexikon dazu: Was darf ich? Was steht auf der Packung? Was nehme ich stattdessen?
+  let FALLE = null;
+  function alleFragen() {
+    if (FALLE) return FALLE; const l = FRAGEN.slice(), stern = t => String(t).replace(/\*/g, ''), sorte = { Gersten: 'Gerste', Hartweizen: 'Hartweizen' };
+    const KANN = ['{n}: Kann ich das essen?', '„{n}“: Ist das glutenfrei?', '{n}: Geht das für mich?'];
+    lexListe().forEach(([k, n, kat, t], i) => {
+      const f = KANN[i % KANN.length].replace('{n}', n);
+      if (kat === 'frei') l.push([f, 'Ja, von Natur aus glutenfrei.', 'Nein, da ist Gluten drin.', t]);
+      else if (kat === 'gluten') l.push([f, 'Nein, da steckt Gluten drin.', 'Ja, das ist glutenfrei.', t]);
+      else l.push([f, 'Kommt drauf an: erst genau nachschauen.', 'Ja, immer, ohne nachzuschauen.', t, 'Nein, niemals.']);
+    });
+    const gl = Object.keys(Z).filter(k => Z[k][1] === 'gluten');
+    for (const k in Z) {
+      const [n, kat, , , , t, liste, tausch] = Z[k];
+      if (liste && (liste.includes(',') || liste.includes('*')) && !l.some(f => f[0].includes(`„${stern(liste)}“`))) {
+        const w = [...new Set((liste.match(/\*[^*]+\*/g) || []).map(x => { const y = x.slice(1, -1); return sorte[y] || y; }))];
+        l.push([`Auf der Packung steht: „${stern(liste)}“. Ist da Gluten drin?`, w.length ? 'Ja, da ist Gluten drin.' : 'Nein, ich finde kein Gluten.', w.length ? 'Nein, alles sicher.' : 'Ja, da ist Gluten drin.', (w.length ? `Auf echten Packungen ist es hervorgehoben: ${w.join(', ')}. ` : '') + t]);
+      }
+      if (tausch && Z[tausch]) l.push([`${n}: Das darf ich nicht. Was nimmst du stattdessen?`, zn(tausch), '', `Statt ${n} passt ${zn(tausch)}. ${Z[tausch][5]}`, '', k]);
+    }
+    // Bei Tausch-Fragen kommen die falschen Antworten erst beim Fragen dazu: zwei andere Waren mit Gluten
+    FALLE = l; FALLE.gl = gl; return l;
+  }
+  // Ziehen ohne Wiederholung: erst kommt alles einmal dran (gemischt), dann von vorn, nie direkt dasselbe wie zuletzt.
+  const kenn = t => { let h = 5381; for (const c of String(t)) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+  // ohne: Kennungen, die lieber noch warten sollen (wenn es noch anderes gibt)
+  function ziehe(topf, liste, schl = x => x, ohne = []) {
+    const d = D(), zg = d.zg ||= {}, l = zg[topf] ||= [], ks = liste.map(x => kenn(schl(x))); let frei = liste.filter((x, i) => !l.includes(ks[i]));
+    if (!frei.length) { const letzt = l.filter(k => ks.includes(k)).pop(); zg[topf] = l.filter(k => !ks.includes(k)); frei = liste.filter((x, i) => ks[i] !== letzt); if (!frei.length) frei = liste; }
+    const warte = frei.filter(x => !ohne.includes(kenn(schl(x)))), sonst = liste.filter(x => !ohne.includes(kenn(schl(x)))); if (warte.length) frei = warte; else if (ohne.length && sonst.length) frei = sonst;
+    const x = frei[Math.floor(Math.random() * frei.length)]; zg[topf].push(kenn(schl(x))); if (zg[topf].length > 400) zg[topf].splice(0, zg[topf].length - 400); speichern(); return x;
+  }
+  // Restaurant-Frage: falsch Beantwortetes kommt nach ein paar anderen Fragen noch einmal, sonst immer etwas Neues
+  function frageWahl() {
+    const d = D(), alle = alleFragen(); d.fqz = (d.fqz || 0) + 1; d.fqn ||= [];
+    const i = d.fqn.findIndex(([k, ab]) => ab <= d.fqz), nochmal = i >= 0 ? alle.find(f => kenn(f[0]) === d.fqn[i][0]) : null; if (i >= 0) d.fqn.splice(i, 1);
+    const f = nochmal || ziehe('frage', alle, x => x[0], d.fqn.map(x => x[0]));
+    if (f[5]) { const w = mische(alle.gl.filter(k => k !== f[5] && zn(k) !== f[1])).slice(0, 2).map(zn); return [f[0], f[1], w[0], f[3], w[1]]; }
+    return f;
+  }
+  function frageErgebnis(f, ok) { const d = D(); d.fqn ||= []; if (!ok && !d.fqn.some(x => x[0] === kenn(f[0]))) d.fqn.push([kenn(f[0]), (d.fqz || 0) + 6]); if (d.fqn.length > 20) d.fqn.shift(); }
+  // Schluss-Fakt: der Rezept-Fakt beim ersten Mal, danach wechselnde Küchen-Fakten
+  function faktWahl(r) { const d = D(); d.rf ||= []; if (r?.f && !d.rf.includes(r.id)) { d.rf.push(r.id); return r.f; } return ziehe('fakt', FAKTEN); }
+  // Mission: jeden Tag eine, die noch nicht dran war
+  function missionWahl() { const d = D(), h = Math.floor(Date.now() / 864e5); if (d.mt !== h || !MISSIONEN.includes(d.mh)) { d.mt = h; d.mh = ziehe('mission', MISSIONEN); } return d.mh; }
+  const LOBK = ['Selbst gemacht und glutenfrei. Meisterköchin!', 'Das duftet bis nach Bayern!', 'Du hast jede Zutat geprüft. Echte Gluten-Detektivin!', 'Wie im Restaurant. Nur besser.', 'Mmh! Tyson schnuppert schon ganz aufgeregt.', 'Sieht aus wie im Kochbuch!', 'Gekocht mit Wissen und ganz viel Herz.', 'Lecker, sicher und von dir gemacht.', 'Da läuft einem ja das Wasser im Mund zusammen!', 'Zauberhaft! Und kein Krümel Gluten drin.', 'Du wirst immer besser in der Küche.', 'Das hast du richtig schön angerichtet.'];
+  const GASTLOB = ['Köstlich! Hier komme ich wieder her.', 'Das ist ja zauberhaft lecker!', 'Mmh! Mein Kompliment an die Köchin.', 'So gut! Und ich kann alles essen.', 'Das schmeckt wie bei meiner Oma, nur glutenfrei!', 'Ich esse bis zum letzten Bissen.', 'Ich erzähle allen von deinem Restaurant!', 'Wunderbar! Hier fühle ich mich wohl.', 'Was für ein Genuss!', 'Sogar der Teller sieht glücklich aus.', 'Hmm, darf ich das Rezept haben?', 'Das war das Beste heute.'];
+  const GASTOK = ['Wie schön! Bei dir fühle ich mich sicher.', 'Genau so! Du kennst dich richtig gut aus.', 'Super, dann kann ich ganz entspannt essen.', 'Toll! Du denkst an alles.', 'Danke! Das ist mir so wichtig.'];
+  const GASTNEIN = ['Gut, dass wir darüber reden.', 'Kein Problem, jetzt weißt du es.', 'Schön, dass wir das zusammen klären.', 'Danke fürs Nachfragen. So lernen wir beide.', 'Alles gut! Fragen ist immer richtig.'];
+
   // ---------- Spielstand ----------
   function D() { const d = Herz.daten(ID); if (!d.v) Object.assign(d, { v: { ...START }, fr: [...STARTREZ], gk: {}, ge: [], er: [], rs: { n: 0, geld: 0 }, det: 0, lx: [] }); return d; }
   const hat = (d, z) => (z === 'kraeuter' && d.ge.includes('kraeuter')) || (d.v[z] || 0) > 0;
@@ -604,12 +723,19 @@ const Zauberkueche = (() => {
     const m = norm(gericht(r), .85); m.position.copy(MITTE); m.scale.multiplyScalar(.01); k.grp.add(m); k.gericht = m; k.auf = 0; Spiel.fx.funken(MITTE.clone().add(v3(0, .4, 0)), 30, ['#ffd84a', '#ff8fb4', '#ffffff'], .7); Snd.fanfare(); g.froh = g.t + 2.5; Spiel.stand(1, r.n);
     if (k.modus === 'rest') return servieren(g);
     const erstes = !d.gk[r.id]; d.gk[r.id] = (d.gk[r.id] || 0) + 1; const neuR = erstes && !r.er ? entdecke(d) : null; speichern();
-    const lob = zufall(['Selbst gemacht und glutenfrei. Meisterköchin!', 'Das duftet bis nach Bayern!', 'Du hast jede Zutat geprüft. Echte Gluten-Detektivin!', 'Wie im Restaurant. Nur besser.']);
+    const lob = ziehe('lob', LOBK);
     Spiel.gui.innerHTML = `<div class="zk-unten zk-fertig"><div class="zk-karte"><em>Fertig!</em><h2>${esc(r.n)}</h2><p>${lob}</p>${neuR ? `<div class="zk-neu">${img('r:' + neuR)}<span><b>Neues Rezept entdeckt!</b><small>${R[neuR].n}</small></span></div>` : ''}<div class="zk-zwei"><button class="knopf gelb" data-g="familie">Familie einladen</button><button class="knopf hell" data-g="geniessen">Selbst genießen</button></div></div></div>`; bilder(Spiel.gui);
   }
 
   // ---------- Familie bekochen ----------
-  const LOB = { mareike: ['Danke, mein Schatz. Das Baby strampelt vor Freude.', 'Das schmeckt wunderbar. Kochst du das bald wieder?'], dagmar: ['So lecker! Das Rezept schreibe ich mir auf.', 'Da kann ich noch was von dir lernen.'], ulrich: ['Hervorragend! Ich nehme noch einen Nachschlag.', 'Und das ist alles glutenfrei? Respekt, Frau Köchin.'], lars: ['Besser als in jedem Wirtshaus in Bayern!', 'Das ist so gut, da sage ich sogar mal nichts Lustiges.'], johanna: ['Das ist das beste Essen der Welt!', 'Zeigst du mir, wie das geht?'], paulina: ['Und ich musste gar nicht fragen, ob es glutenfrei ist!', 'Lecker! Du hast an alles gedacht.'] };
+  const LOB = {
+    mareike: ['Danke, mein Schatz. Das Baby strampelt vor Freude.', 'Das schmeckt wunderbar. Kochst du das bald wieder?', 'Mmh, das hast du so liebevoll gemacht.', 'Ich bin so stolz auf meine Köchin.', 'Das ist richtig lecker geworden!', 'Danke, dass du für uns alle gekocht hast.'],
+    dagmar: ['So lecker! Das Rezept schreibe ich mir auf.', 'Da kann ich noch was von dir lernen.', 'Kind, das schmeckt ja herrlich!', 'So fein gewürzt, wunderbar.', 'Davon nehme ich gern noch etwas.', 'Wie schön, dass du so gut kochen kannst.'],
+    ulrich: ['Hervorragend! Ich nehme noch einen Nachschlag.', 'Und das ist alles glutenfrei? Respekt, Frau Köchin.', 'Einmal mit Sternchen, bitte!', 'Das schmeckt wie im besten Restaurant.', 'Da lasse ich keinen Krümel übrig.', 'Prima gemacht, das hat geschmeckt!'],
+    lars: ['Besser als in jedem Wirtshaus in Bayern!', 'Das ist so gut, da sage ich sogar mal nichts Lustiges.', 'Hmm! Darf ich das Rezept für meine Küche haben?', 'Wow, schmeckt fantastisch!', 'Ich gebe dir fünf von fünf Kochmützen!', 'Das muss ich unbedingt nochmal essen.'],
+    johanna: ['Das ist das beste Essen der Welt!', 'Zeigst du mir, wie das geht?', 'Lecker! Kochst du morgen wieder?', 'Mmmh, ich will mehr!', 'Du bist echt eine tolle Köchin.', 'Das schmeckt nach Ferien!'],
+    paulina: ['Und ich musste gar nicht fragen, ob es glutenfrei ist!', 'Lecker! Du hast an alles gedacht.', 'Super! Das will ich auch mal kochen.', 'Hmm, so gut!', 'Danke, dass du an meine Glutenfrei-Regeln denkst.', 'Das ist richtig lecker geworden!'],
+  };
   function familie(g) {
     g.ph = 'tisch'; g.ziel = quer() ? TISCHQ : TISCH; Spiel.gui.innerHTML = ''; const r = g.k.r, wer = ['mareike', 'dagmar', 'ulrich', 'lars', S.wer === 'paulina' ? 'johanna' : 'paulina'];
     g.gaeste = wer.map((w, i) => { const f = Fig.mensch(w), p = SITZE[[2, 1, 3, 0, 4][i]]; f.position.set(p.x, .06, p.z); f.rotation.y = Math.atan2(TC.x - p.x, TC.z - p.z); f.userData.wer = w; f.userData.p = p; g.root.add(f); const t = norm(gericht(r), .5), z = v3(p.x + (TC.x - p.x) * .45, .84, p.z + (TC.z - p.z) * .45); t.position.copy(z); g.root.add(t); f.userData.tel = t; return f; });
@@ -617,7 +743,7 @@ const Zauberkueche = (() => {
   }
   function familieStep(g, dt) {
     g.gaeste.forEach((f, i) => { const red = g.rede - 1 === i && g.redeT > -2.2; f.userData.mund = red ? (Math.sin(g.t * 18 + i) > 0 ? 3 : 0) : null; f.userData.pose(g.redeT < 0 && g.rede - 1 === i || g.aus ? 'jubel' : 'sitzen', g.t * 2 + i); });
-    if (g.rede < g.gaeste.length + 1) { g.redeT -= dt; if (g.redeT <= 0 && g.rede < g.gaeste.length) { const f = g.gaeste[g.rede], w = f.userData.wer; g.rede++; g.redeT = 2.1; Snd.blub(); Spiel.gui.innerHTML = `<div class="zk-blase" id="zk-blase"><b>${FAMILIE[w].name}</b>${esc(zufall(LOB[w]))}</div><div class="zk-unten"><button class="knopf hell" data-g="weiterreden">Weiter</button></div>`; g.blase = f; } else if (g.redeT <= 0 && g.rede === g.gaeste.length) { g.rede++; g.blase = null; Spiel.gui.innerHTML = `<div class="zk-unten zk-fertig"><div class="zk-karte"><em>Guten Appetit!</em><h2>Alle sind satt und glücklich</h2><p>Du hast für deine Familie gekocht. Das ist ein echtes Geschenk.</p><button class="knopf gelb breit" data-g="ende">Fertig</button></div></div>`; konfetti(30); } }
+    if (g.rede < g.gaeste.length + 1) { g.redeT -= dt; if (g.redeT <= 0 && g.rede < g.gaeste.length) { const f = g.gaeste[g.rede], w = f.userData.wer; g.rede++; g.redeT = 2.1; Snd.blub(); Spiel.gui.innerHTML = `<div class="zk-blase" id="zk-blase"><b>${FAMILIE[w].name}</b>${esc(ziehe('fam-' + w, LOB[w]))}</div><div class="zk-unten"><button class="knopf hell" data-g="weiterreden">Weiter</button></div>`; g.blase = f; } else if (g.redeT <= 0 && g.rede === g.gaeste.length) { g.rede++; g.blase = null; Spiel.gui.innerHTML = `<div class="zk-unten zk-fertig"><div class="zk-karte"><em>Guten Appetit!</em><h2>Alle sind satt und glücklich</h2><p>Du hast für deine Familie gekocht. Das ist ein echtes Geschenk.</p><button class="knopf gelb breit" data-g="ende">Fertig</button></div></div>`; konfetti(30); } }
     /* Sprechblase immer ueber allen Koepfen, damit sie niemanden verdeckt. Der Zipfel zeigt zur Person, die spricht. */
     if (g.blase) { const e = $('zk-blase'); if (e) { const kopf = f => { const w = f.getWorldPosition(v3(0, 0, 0)); w.y += 2.05; return Spiel.ort(w); }, x = kopf(g.blase)[0], y = Math.min(...g.gaeste.map(f => kopf(f)[1])) - 6, lx = klemm(x, 135, Spiel.host.clientWidth - 135), r = Math.max(0, e.offsetWidth / 2 - 24); e.style.left = lx + 'px'; e.style.top = klemm(y, 120, Spiel.host.clientHeight - 220) + 'px'; e.style.setProperty('--zk-zipfel', klemm(x - lx, -r, r) + 'px'); } }
   }
@@ -646,13 +772,13 @@ const Zauberkueche = (() => {
     else { const w = mische(g.menu).slice(0, 3); Spiel.gui.innerHTML = `<div class="zk-blase gast" id="zk-blase"><b>${x.name}</b>${zoe}Überrasch mich! Was empfiehlst du?</div><div class="zk-unten zk-bestell"><p class="zk-wahl-t">Was empfiehlst du?</p><div class="zk-wahl">${w.map(id => `<button class="zk-wk" data-g="wahl:${id}">${img('r:' + id)}<b>${esc(rezept(id).n)}</b></button>`).join('')}</div></div>`; }
     bilder(Spiel.gui); g.blase = x.f;
   }
-  function frage(g, x) { const f = zufall(FRAGEN), an = mische([[f[1], 1], [f[2], 0]]); x.frage = f; Spiel.gui.innerHTML = `<div class="zk-blase gast" id="zk-blase"><b>${x.name}</b>${esc(f[0])}</div><div class="zk-unten zk-bestell"><p class="zk-wahl-t">Was sagst du?</p>${an.map(([t, ok]) => `<button class="knopf hell breit" data-g="antw:${ok}">${esc(t)}</button>`).join('')}</div>`; }
-  function antwort(g, x, ok) { Spiel.gui.innerHTML = `<div class="zk-blase gast" id="zk-blase"><b>${x.name}</b>${ok ? 'Wie schön! Bei dir fühle ich mich sicher.' : 'Gut, dass wir darüber reden.'}</div><div class="zk-unten zk-bestell"><div class="zk-antwort ${ok ? 'zk-gr' : ''}"><b>${ok ? 'Genau richtig!' : 'So ist es sicher:'}</b><p>${esc(x.frage[3])}</p></div><button class="knopf gelb breit" data-g="kochen1">Jetzt kochen</button></div>`; if (ok) Snd.gut(5); }
+  function frage(g, x) { const f = frageWahl(), an = mische([[f[1], 1], [f[2], 0], ...(f[4] ? [[f[4], 0]] : [])]); x.frage = f; Spiel.gui.innerHTML = `<div class="zk-blase gast" id="zk-blase"><b>${x.name}</b>${esc(f[0])}</div><div class="zk-unten zk-bestell"><p class="zk-wahl-t">Was sagst du?</p>${an.map(([t, ok]) => `<button class="knopf hell breit" data-g="antw:${ok}">${esc(t)}</button>`).join('')}</div>`; }
+  function antwort(g, x, ok) { frageErgebnis(x.frage, ok); Spiel.gui.innerHTML = `<div class="zk-blase gast" id="zk-blase"><b>${x.name}</b>${esc(ok ? ziehe('gastok', GASTOK) : ziehe('gastnein', GASTNEIN))}</div><div class="zk-unten zk-bestell"><div class="zk-antwort ${ok ? 'zk-gr' : ''}"><b>${ok ? 'Genau richtig!' : 'So ist es sicher:'}</b><p>${ok ? '' : esc(x.frage[1]) + ' '}${esc(x.frage[3])}</p></div><button class="knopf gelb breit" data-g="kochen1">Jetzt kochen</button></div>`; if (ok) Snd.gut(5); }
   function servieren(g) {
     const x = g.gz[g.gi]; setTimeout(() => { if (Spiel.g !== g || g.aus) return; g.ph = 'rest'; g.ziel = REST; g.k.grp.visible = false; const s = x.sitz, c = s === SITZE2[0] || s === SITZE2[1] ? T2 : TC, t = norm(gericht(g.k.r), .48); t.position.set(s.x + (c.x - s.x) * .42, .84, s.z + (c.z - s.z) * .42); g.root.add(t); g.koch.position.set(TC.x + 1.6, 0, TC.z + 1.2); g.koch.rotation.y = Math.atan2(-1.6, -1.2); x.froh = 2.5; Spiel.fx.funken(t.position.clone().add(v3(0, .3, 0)), 20, ['#ffd84a', '#ffffff'], .6);
       const preis = 4 + Math.floor(Math.random() * 4), tip = 1 + Math.floor(Math.random() * 3); S.geld += preis + tip; g.verdient += preis + tip; speichern(); Snd.kauf();
       setTimeout(() => Spiel.g === g && Spiel.wort('+' + geldT(preis + tip), x.f.position.clone().add(v3(0, 1.8, 0)), 'lang'), 400);
-      Spiel.gui.innerHTML = `<div class="zk-blase gast" id="zk-blase"><b>${x.name}</b>${esc(zufall(['Köstlich! Hier komme ich wieder her.', 'Das ist ja zauberhaft lecker!', 'Mmh! Mein Kompliment an die Köchin.', 'So gut! Und ich kann alles essen.']))}</div><div class="zk-unten zk-bestell"><div class="zk-kasse">${MZ()}<span><b>${geldT(preis)} + ${geldT(tip)} Trinkgeld</b><small>Heute schon ${geldT(g.verdient)}</small></span></div><button class="knopf gelb breit" data-g="naechster">${g.gi + 1 < g.gz.length ? 'Nächster Gast' : 'Feierabend'}</button></div>`; g.blase = x.f;
+      Spiel.gui.innerHTML = `<div class="zk-blase gast" id="zk-blase"><b>${x.name}</b>${esc(ziehe('gastlob', GASTLOB))}</div><div class="zk-unten zk-bestell"><div class="zk-kasse">${MZ()}<span><b>${geldT(preis)} + ${geldT(tip)} Trinkgeld</b><small>Heute schon ${geldT(g.verdient)}</small></span></div><button class="knopf gelb breit" data-g="naechster">${g.gi + 1 < g.gz.length ? 'Nächster Gast' : 'Feierabend'}</button></div>`; g.blase = x.f;
     }, 1300);
   }
   function feierabend(g) { const d = D(); d.rs.n++; d.rs.geld += g.verdient; speichern(); g.blase = null; Spiel.gui.innerHTML = `<div class="zk-unten zk-fertig"><div class="zk-karte"><em>Feierabend!</em><h2>${esc(d.rs.name)}</h2><p>${g.gz.length} glückliche Gäste. Du hast heute ${geldT(g.verdient)} verdient.</p><button class="knopf gelb breit" data-g="restende">Fertig</button></div></div>`; konfetti(40); Snd.fanfare(); }
@@ -690,17 +816,42 @@ const Zauberkueche = (() => {
     if (id === 'gfmehl') q.add(norm(ding('gfmehl'), .5));
     return q;
   }
+  // Abwechslung beim Detektiv: jedes Mal eine andere Auswahl, andere Plätze und andere Erklärungen
+  const DETALT = {
+    toaster: 'Im Krümelfach vom normalen Toaster sammelt sich Weizen. Für glutenfreies Brot gibt es einen eigenen Toaster oder Toast-Taschen.',
+    brett: 'Auf diesem Brett wurde Weizenbrot geschnitten. Die Krümel sitzen tief in den Rillen. Ein eigenes Brett ist sicher.',
+    loeffel: 'Abwischen reicht nicht: Am Löffel klebt Nudelwasser mit Gluten. Ein sauberer Löffel ist sicher.',
+    mehl: 'Offenes Weizenmehl staubt. Der Staub schwebt eine Weile und landet dann auf allem. Deckel drauf!',
+    butter: 'In dieser Butter stecken Brotkrümel. Eine eigene Butterdose schützt glutenfreies Brot.',
+    marmelade: 'Mit dem Brotmesser sind Krümel ins Glas gekommen. Ein sauberer Löffel und ein eigenes Glas sind sicher.',
+    fritteuse: 'Hier wurde Paniertes frittiert. Das Gluten bleibt im Öl, auch wenn es heiß ist.',
+    obst: 'Obst ist von Natur aus glutenfrei. Einfach waschen und genießen!',
+    gftoaster: 'Ein Toaster nur für glutenfreies Brot: Hier kommt kein Weizenkrümel hinein.',
+    gfmehl: 'Die durchgestrichene Ähre auf der Packung heißt: glutenfrei. Damit kannst du sicher backen.',
+    pbrett: 'Dieses bunte Brett gehört nur dem glutenfreien Essen. So erkennt es jeder sofort.',
+  };
+  const DETINTRO = ['Wo könnte Gluten auf glutenfreies Essen kommen? Tipp darauf.', 'Gleich kommt Besuch mit Zöliakie. Wo lauert Gluten? Tipp darauf.', 'Oh je, hier wurde gerade normales Brot gemacht. Wo sind Krümel versteckt?', 'Bevor wir glutenfrei kochen: Was ist hier nicht sicher? Tipp darauf.', 'Detektivinnen-Blick an! Was könnte glutenfreies Essen gefährden?', 'Tyson hat schon geschnüffelt. Findest du die Gefahren auch?', 'Heute gibt es ein Fest. Schau genau: Wo könnte Gluten hinkommen?', 'Lupe raus! Welche Dinge sind für glutenfreies Essen gefährlich?'];
+  const DETLOB = ['Alle gefunden! Du bist eine echte Gluten-Detektivin.', 'Alle gefunden! Dir entgeht kein Krümel.', 'Super! Diese Küche ist jetzt sicher.', 'Geschafft! Mit dir kann man sicher kochen.', 'Alle entdeckt! Tyson wedelt vor Begeisterung.', 'Klasse! Echter Detektivinnen-Blick.'];
+  // Plätze tauschen nur innerhalb einer Gruppe, damit alles gut auf die Arbeitsfläche passt
+  const DETGRUPPE = [['toaster', 'gftoaster'], ['brett', 'loeffel', 'mehl', 'gfmehl'], ['butter', 'marmelade']];
+  function detAuswahl() {
+    const gef = GEFAHR.filter(x => x[2]), sich = GEFAHR.filter(x => !x[2]);
+    const wahl = (topf, l, k) => { const r = []; while (r.length < Math.min(k, l.length)) r.push(ziehe(topf, l.filter(y => !r.includes(y)), y => y[0])); return r; };
+    const l = [...wahl('det', gef, 5 + Math.floor(Math.random() * 3)), ...wahl('detok', sich, 3 + Math.floor(Math.random() * 2))], ort = {};
+    for (const gr of DETGRUPPE) { const p = mische(gr.map(id => GEFAHR.find(x => x[0] === id)[1])); gr.forEach((id, i) => { ort[id] = p[i]; }); }
+    return l.map(([id, p, gef, t, e]) => [id, ort[id] || p, gef, t, Math.random() < .5 && DETALT[id] ? DETALT[id] : e]);
+  }
   function detektiv(g) {
     g.ph = 'det'; g.ziel = DET; g.ger.visible = false; Spiel.gui.innerHTML = ''; g.det = new T.Group(); g.root.add(g.det); g.gef = []; g.gefunden = 0; g.koch.position.set(0, 0, -1.5);
-    for (const [id, p, gef, t, e] of GEFAHR) { const o = new T.Group(); if (id !== 'pbrett') { const m = K.bake(gefahrModell(id)); if (id === 'toaster' || id === 'gftoaster') m.scale.setScalar(.75); o.add(m); } o.position.set(...p); o.userData = { id, gef, t, e, dy: .3 }; g.det.add(o); g.gef.push(o); }
-    g.detN = GEFAHR.filter(x => x[2]).length; detGui(g, `<b>Finde die ${g.detN} Gefahren!</b><p>Wo könnte Gluten auf glutenfreies Essen kommen? Tipp darauf.</p>`);
+    const auswahl = detAuswahl(); for (const [id, p, gef, t, e] of auswahl) { const o = new T.Group(); if (id !== 'pbrett') { const m = K.bake(gefahrModell(id)); if (id === 'toaster' || id === 'gftoaster') m.scale.setScalar(.75); o.add(m); } o.position.set(...p); o.userData = { id, gef, t, e, dy: .3 }; g.det.add(o); g.gef.push(o); }
+    g.detN = auswahl.filter(x => x[2]).length; g.detLob = ziehe('detlob', DETLOB); detGui(g, `<b>Finde die ${g.detN} Gefahren!</b><p>${esc(ziehe('detintro', DETINTRO))}</p>`);
   }
   function detGui(g, inhalt, fertig) { Spiel.stand(g.gefunden / g.detN, `${g.gefunden} von ${g.detN} Gefahren`); Spiel.gui.innerHTML = `<div class="zk-unten zk-det"><div class="zk-karte klein">${inhalt}${fertig ? '<button class="knopf gelb breit" data-g="detende">Fertig</button>' : '<button class="knopf hell" data-g="dettipp">Tipp</button>'}</div></div>`; }
   function detTipp(g, p) {
     const o = naechst(p, g.gef, 80); if (!o) return; const u = o.userData;
     if (u.gef && !u.da) { u.da = 1; g.gefunden++; const r = new T.Mesh(new T.TorusGeometry(.42, .03, 8, 40), M('#23a566', { e: '#1a8a56' })); r.geometry.userData.own = true; r.rotation.x = PI / 2; r.position.copy(o.position).add(v3(0, .03, 0)); g.det.add(r); Spiel.wort('Gefunden!', o.position.clone().add(v3(0, .8, 0))); Spiel.fx.funken(o.position.clone().add(v3(0, .5, 0)), 16, ['#23a566', '#ffffff'], .6); Snd.gut(g.gefunden); }
     else if (!u.gef) Snd.klack();
-    const fertig = g.gefunden >= g.detN; detGui(g, `<b class="${u.gef ? 'zk-ro' : 'zk-gr'}">${u.gef ? 'Gefahr: ' : 'Sicher: '}${u.t}</b><p>${u.e}</p>${fertig ? '<p class="zk-stolz"><b>Alle gefunden! Du bist eine echte Gluten-Detektivin.</b></p>' : ''}`, fertig);
+    const fertig = g.gefunden >= g.detN; detGui(g, `<b class="${u.gef ? 'zk-ro' : 'zk-gr'}">${u.gef ? 'Gefahr: ' : 'Sicher: '}${u.t}</b><p>${u.e}</p>${fertig ? `<p class="zk-stolz"><b>${esc(g.detLob || DETLOB[0])}</b></p>` : ''}`, fertig);
     if (fertig) { Snd.fanfare(); konfetti(36); }
   }
 
@@ -738,7 +889,7 @@ const Zauberkueche = (() => {
       if (w === 'hub') return hub(g);
       if (g.ph === 'koch' && k && ST[k.st]?.knopf) return ST[k.st].knopf(g, k, w);
       if (w === 'familie') return familie(g);
-      if (w === 'geniessen' || w === 'ende') { g.fakt = g.k?.r.f || zufall(FAKTEN); return Spiel.ende(1, w === 'ende' ? 'Alle sind satt und glücklich!' : `${g.k.r.n}: mmh, lecker!`); }
+      if (w === 'geniessen' || w === 'ende') { g.fakt = faktWahl(g.k?.r); return Spiel.ende(1, w === 'ende' ? 'Alle sind satt und glücklich!' : `${g.k.r.n}: mmh, lecker!`); }
       if (w === 'weiterreden') { g.redeT = .01; return; }
       if (w === 'eroeffnen') { const n = ($('zk-rname')?.value || '').trim().slice(0, 24) || `${S.name}s Zauberküche`; D().rs.name = n; speichern(); SCH = {}; geraeteAufbauen(g); Snd.fanfare(); konfetti(50); Spiel.wort('Eröffnet!', v3(TC.x, 2.4, TC.z)); Herz.erinnere(ID, `Restaurant eröffnet: ${n}`); return schicht(g); }
       const x = g.gz && g.gz[g.gi];
@@ -747,9 +898,9 @@ const Zauberkueche = (() => {
       if (w.startsWith('antw:') && x) return antwort(g, x, w.endsWith('1'));
       if (w === 'kochen1' && x) return kochStart(g, rezept(x.wunsch), 'rest', x);
       if (w === 'naechster') return naechsterGast(g);
-      if (w === 'restende') { g.fakt = zufall(FAKTEN); return Spiel.ende(1, `Feierabend! Du hast ${geldT(g.verdient)} verdient.`); }
+      if (w === 'restende') { g.fakt = faktWahl(); return Spiel.ende(1, `Feierabend! Du hast ${geldT(g.verdient)} verdient.`); }
       if (w === 'dettipp') { const o = g.gef.find(o => o.userData.gef && !o.userData.da); if (o) { Spiel.fx.funken(o.position.clone().add(v3(0, .5, 0)), 24, ['#ffd84a', '#ffffff'], .7); g.fokus = { p: o.position.clone(), t: 1.6 }; } return; }
-      if (w === 'detende') { const d = D(); d.det++; const n = entdecke(d); speichern(); g.fakt = 'Bei Zöliakie zählt schon eine kleine Menge Gluten. Eigene Bretter, Toaster und saubere Löffel machen die Küche sicher.' + (n ? ` Neues Rezept entdeckt: ${R[n].n}.` : ''); return Spiel.ende(1, 'Gluten-Detektivin: alle Gefahren gefunden!'); }
+      if (w === 'detende') { const d = D(); d.det++; const n = entdecke(d); speichern(); g.fakt = faktWahl() + (n ? ` Neues Rezept entdeckt: ${R[n].n}.` : ''); return Spiel.ende(1, 'Gluten-Detektivin: alle Gefahren gefunden!'); }
     },
     jubel(g) { g.froh = g.t + 3; },
     ende(g) { G = null; },
@@ -760,7 +911,9 @@ const Zauberkueche = (() => {
   Herz.neu({ id: ID, name: 'Paulinas Zauberküche', kurz: 'Zauberküche', fuer: 'paulina', feld: 'kueche', bild: () => World.foto('zk-herz', () => { const q = new T.Group(); IKON.kochen(q); const m = new T.Group(); GF.muffins(m, ['#6b3f22', '#f28db2']); m.position.set(.9, 0, .3); m.scale.setScalar(.8); q.add(m); const h = new T.Group(); cy(h, '#ffffff', [.25, .24, .2, 24], [0, 0, 0]); for (let i = 0; i < 6; i++) sp(h, '#ffffff', .15, [Math.cos(i * 1.05) * .14, .2, Math.sin(i * 1.05) * .14]); h.position.set(-.85, .1, .2); q.add(h); return q; }, { px: 320 }) });
 
   return {
-    mission: () => MISSIONEN[Math.floor(Date.now() / 864e5) % MISSIONEN.length],
+    mission: () => missionWahl(),
+    // _vielfalt: nur zum Prüfen (test/vielfalt.js), ändert nichts am Spiel
+    _vielfalt: { FRAGEN, FAKTEN, MISSIONEN, LOBK, GASTLOB, LOB, GEFAHR, alleFragen, frageWahl, frageErgebnis, faktWahl, missionWahl, detAuswahl, ziehe, kenn },
     oeffne, daten: D,
     // Für den Hauptbauer zum Prüfen: alle Lebensmittel mit Einstufung
     liste: () => lexListe().map(([k, n, kat, t]) => ({ k, name: n, einstufung: KAT[kat][0], text: t })),

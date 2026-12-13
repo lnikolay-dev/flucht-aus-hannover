@@ -86,39 +86,60 @@ const ESSEN = {
 const PILZE = {
   steinpilz: ['Steinpilz', 1], pfifferling: ['Pfifferling', 1], marone: ['Maronenröhrling', 1], parasol: ['Parasol', 1], fliegen: ['Fliegenpilz', 0, 'Giftig! Rot mit weißen Tupfen: Finger weg.'], knolle: ['Knollenblätterpilz', 0, 'Lebensgefährlich! Grünlicher Hut, weiße Lamellen, Knolle unten.'], satan: ['Satansröhrling', 0, 'Giftig! Heller Hut und dicker roter Stiel.'],
 };
-// Lieder: alle gemeinfrei. Töne c d e f g a h C (hohes C), Zahl danach = Schläge, | = Ende einer Zeile. 1 am Ende: nur in der Winterzeit
+// Lieder: alle gemeinfrei. [Name, Tempo, Noten, Winter, Harfen-Level, zweite Stimme]. Töne c d e f g a h C, darüber D E F G A H und CC (15 Saiten).
+// Zahl danach = Schläge, | = Ende einer Zeile. Winter 1: nur in der Winterzeit. Zweite Stimme: eigene Notenzeile oder Kanon { k: Abstand in Schlägen, n: Stimmen, w: wie oft, o: Saiten höher }.
 const TOENE = ['c', 'd', 'e', 'f', 'g', 'a', 'h', 'c'], HZ = [261.63, 293.66, 329.63, 349.23, 392, 440, 493.88, 523.25];
 const LIEDER = [
-  ['Alle meine Entchen', 96, 'c d e f g2 g2 | a a a a g4 | a a a a g4 | f f f f e2 e2 | g g g g c4'],
-  ['Hänschen klein', 108, 'g e e2 f d d2 | c d e f g g g2 | g e e2 f d d2 | c e g g c4 | d d d d d e f2 | e e e e e f g2 | g e e2 f d d2 | c e g g c4'],
-  ['Summ, summ, summ', 132, 'g2 f2 e4 | d e f d c4 | e f g e d e f d | e f g e d e f d | g2 f2 e4 | d e f d c4'],
-  ['Bruder Jakob', 108, 'c d e c c d e c | e f g2 e f g2 | g.5 a.5 g.5 f.5 e c g.5 a.5 g.5 f.5 e c | c g c2 c g c2'],
-  ['Fuchs, du hast die Gans gestohlen', 116, 'c d e f g g g g | a f C a g4 | a f C a g4 | g f f f f e e e | e d e d c e g2 | g f f f f e e e | e d e d c4'],
-  ['Alle Vögel sind schon da', 108, 'c1.5 e.5 g C a C.5 a.5 g2 | f1.5 g.5 e c d2 c2 | g g f f e g.5 e.5 d2 | g g f f e g.5 e.5 d2 | c1.5 e.5 g C a C.5 a.5 g2 | f1.5 g.5 e c d2 c2'],
-  ['Kuckuck, Kuckuck, ruft’s aus dem Wald', 126, 'g e2 g e2 | d c d c3 | d d e f2 d | e e f g2 e | g2 e g2 e | f e d c3'],
-  ['Der Kuckuck und der Esel', 120, 'g e g e g f f2 | f d f d f e3 | g.5 f.5 e e e e f f2 | f.5 e.5 d d d d e e2 | c c d e f g1.5 a.5 | g f e e d d c4'],
-  ['Schlaf, Kindlein, schlaf', 112, 'e2 d d c3 | c.5 e.5 g g f f e3 | e f f d d g g e e | f f d d g g e2 | f2 d d c4'],
-  ['Häschen in der Grube', 144, 'c d e f g2 g2 | a f C a g4 | a f C a g4 | g f f f f e e2 | e d e d c e g2 | g g C2 g g C2 | g2 g2 c4'],
-  ['Auf der Mauer, auf der Lauer', 144, 'c c c d e e e e | d c d e c2 c2 | e e e f g g g g | f e f g e2 e2 | g g g g a a a2 | f f f f g g g2 | c c c d e e e e | d c d e c2 c2'],
-  ['Backe, backe Kuchen', 126, 'g g a a g2 e c | g g a a g2 e2 | g g a a g g e c | g g a a g g e e | g.5 g.5 g e2 g.5 g.5 g e2 | g g e2 g g a a | g g e2 | C2 g f e d c2'],
-  ['Guten Abend, gut’ Nacht', 92, 'e.5 e.5 g1.5 e.5 e g2 | e.5 g.5 C h1.5 a.5 a g | d.5 e.5 f d d.5 e.5 f2 | d.5 f.5 h.5 a.5 g h C2 | c.5 c.5 C2 a.5 f.5 g2 | e.5 c.5 f g a g2 | c.5 c.5 C2 a.5 f.5 g2 | e.5 c.5 f e d c3'],
-  ['Weißt du, wie viel Sternlein stehen', 92, 'c.5 d.5 e e f.5 d.5 a.5 g.5 g | e.5 g.5 g.5 f.5 f g.5 f.5 e2 | g.5 e.5 e.5 d.5 d a.5 f.5 f.5 e.5 e | c.5 d.5 e e f.5 d.5 a g | e.5 g.5 g.5 f.5 f g.5 f.5 e3'],
-  ['Die Vogelhochzeit', 152, 'e g e g e f d f d | e c g e d g2 | g.5 e.5 c c c g.5 e.5 d d d | f.5 d.5 e c d d c3'],
-  ['Der Mond ist aufgegangen', 100, 'c d c f e d2 | c e e a g f2 | e e e f e d3 | c d c f e d2 | c e e a g f2 | e e e f e d d c3'],
-  ['Wer hat die schönsten Schäfchen', 112, 'c g g f f e2 d | g g c f e d3 | d f f e e a2 g | f e e d d c3'],
-  ['Es regnet, es regnet', 160, 'g g2 e g g2 e g | f2 e d e3 | g g2 e g g2 e g | f2 e d c3'],
-  ['Spannenlanger Hansel', 144, 'c c c d e2 e2 | d d d e c4 | e e e f g2 g2 | f f f g e4 | g g g g a2 a2 | f f f a g4 | c c c d e2 e2 | d d d e c4'],
-  ['Old MacDonald hat ’ne Farm', 132, 'f f f c d d c2 | a a g g f3 | c f f f c d d c2 | a a g g f3 | c.5 c.5 f f f c.5 c.5 f f f2 | f.5 f.5 f f.5 f.5 f f.5 f.5 f.5 f.5 f f | f f f c d d c2 | a a g g f4'],
-  ['Mary hat ein kleines Lamm', 126, 'e d c d e e e2 | d d d2 e g g2 | e d c d e e e e | d d e d c4'],
-  ['London Bridge', 120, 'g1.5 a.5 g f e f g2 | d e f2 e f g2 | g1.5 a.5 g f e f g2 | d2 g2 e c3'],
-  ['Row, row, row your boat', 84, 'c1.5 c1.5 c d.5 e1.5 | e d.5 e f.5 g3 | C.5 C.5 C.5 g.5 g.5 g.5 e.5 e.5 e.5 c.5 c.5 c.5 | g f.5 e d.5 c3'],
-  ['Freude, schöner Götterfunken', 116, 'e e f g g f e d | c c d e e1.5 d.5 d2 | e e f g g f e d | c c d e d1.5 c.5 c2'],
-  ['Lasst uns froh und munter sein', 112, 'g g g.5 a.5 g.5 f.5 e e e2 | f f f.5 g.5 f.5 e.5 d d d2 | c d e f g.5 a.5 g.5 a.5 g2 | C g g.5 a.5 g.5 f.5 e d g2 | C g g.5 a.5 g.5 f.5 e d c2', 1],
-  ['Schneeflöckchen, Weißröckchen', 104, 'e.5 f.5 g g a d d | d.5 e.5 f f g e2 | e.5 f.5 g g C h a g.5 f.5 | e f d c3', 1],
-  ['Alle Jahre wieder', 96, 'g1.5 a.5 g f e2 d2 | c d.5 e.5 f e d4 | e g a g C2 h a | g f.5 e.5 f g e4', 1],
-  ['Ihr Kinderlein, kommet', 152, 'g g2 e g g2 e g | f2 d f e3 | g g2 e g g2 e g | f2 d f e3 | e d2 d d f2 f f | e2 e e a3 | a g2 g g C2 g e | f2 d d c3', 1],
-  ['Jingle Bells', 126, 'e e e2 e e e2 | e g c d e4 | f f f f f e e e | e d d e d2 g2 | e e e2 e e e2 | e g c d e4 | f f f f f e e e | g g f d c4', 1],
-  ['Morgen kommt der Weihnachtsmann', 108, 'c c g g a a g2 | f f e e d d c2 | g g f f e e d2 | g g f f e e d2 | c c g g a a g2 | f f e e d d c2', 1],
+  ['Alle meine Entchen', 96, 'c d e f g2 g2 | a a a a g4 | a a a a g4 | f f f f e2 e2 | g g g g c4', 0, 1],
+  ['Hänschen klein', 108, 'g e e2 f d d2 | c d e f g g g2 | g e e2 f d d2 | c e g g c4 | d d d d d e f2 | e e e e e f g2 | g e e2 f d d2 | c e g g c4', 0, 2],
+  ['Summ, summ, summ', 132, 'g2 f2 e4 | d e f d c4 | e f g e d e f d | e f g e d e f d | g2 f2 e4 | d e f d c4', 0, 1],
+  ['Bruder Jakob', 108, 'c d e c c d e c | e f g2 e f g2 | g.5 a.5 g.5 f.5 e c g.5 a.5 g.5 f.5 e c | c g c2 c g c2', 0, 3],
+  ['Fuchs, du hast die Gans gestohlen', 116, 'c d e f g g g g | a f C a g4 | a f C a g4 | g f f f f e e e | e d e d c e g2 | g f f f f e e e | e d e d c4', 0, 3],
+  ['Alle Vögel sind schon da', 108, 'c1.5 e.5 g C a C.5 a.5 g2 | f1.5 g.5 e c d2 c2 | g g f f e g.5 e.5 d2 | g g f f e g.5 e.5 d2 | c1.5 e.5 g C a C.5 a.5 g2 | f1.5 g.5 e c d2 c2', 0, 4],
+  ['Kuckuck, Kuckuck, ruft’s aus dem Wald', 126, 'g e2 g e2 | d c d c3 | d d e f2 d | e e f g2 e | g2 e g2 e | f e d c3', 0, 1],
+  ['Der Kuckuck und der Esel', 120, 'g e g e g f f2 | f d f d f e3 | g.5 f.5 e e e e f f2 | f.5 e.5 d d d d e e2 | c c d e f g1.5 a.5 | g f e e d d c4', 0, 4],
+  ['Schlaf, Kindlein, schlaf', 112, 'e2 d d c3 | c.5 e.5 g g f f e3 | e f f d d g g e e | f f d d g g e2 | f2 d d c4', 0, 3],
+  ['Häschen in der Grube', 144, 'c d e f g2 g2 | a f C a g4 | a f C a g4 | g f f f f e e2 | e d e d c e g2 | g g C2 g g C2 | g2 g2 c4', 0, 3],
+  ['Auf der Mauer, auf der Lauer', 144, 'c c c d e e e e | d c d e c2 c2 | e e e f g g g g | f e f g e2 e2 | g g g g a a a2 | f f f f g g g2 | c c c d e e e e | d c d e c2 c2', 0, 4],
+  ['Backe, backe Kuchen', 126, 'g g a a g2 e c | g g a a g2 e2 | g g a a g g e c | g g a a g g e e | g.5 g.5 g e2 g.5 g.5 g e2 | g g e2 g g a a | g g e2 | C2 g f e d c2', 0, 4],
+  ['Guten Abend, gut’ Nacht', 92, 'e.5 e.5 g1.5 e.5 e g2 | e.5 g.5 C h1.5 a.5 a g | d.5 e.5 f d d.5 e.5 f2 | d.5 f.5 h.5 a.5 g h C2 | c.5 c.5 C2 a.5 f.5 g2 | e.5 c.5 f g a g2 | c.5 c.5 C2 a.5 f.5 g2 | e.5 c.5 f e d c3', 0, 5],
+  ['Weißt du, wie viel Sternlein stehen', 92, 'c.5 d.5 e e f.5 d.5 a.5 g.5 g | e.5 g.5 g.5 f.5 f g.5 f.5 e2 | g.5 e.5 e.5 d.5 d a.5 f.5 f.5 e.5 e | c.5 d.5 e e f.5 d.5 a g | e.5 g.5 g.5 f.5 f g.5 f.5 e3', 0, 5],
+  ['Die Vogelhochzeit', 152, 'e g e g e f d f d | e c g e d g2 | g.5 e.5 c c c g.5 e.5 d d d | f.5 d.5 e c d d c3', 0, 5],
+  ['Der Mond ist aufgegangen', 100, 'c d c f e d2 | c e e a g f2 | e e e f e d3 | c d c f e d2 | c e e a g f2 | e e e f e d d c3', 0, 2],
+  ['Wer hat die schönsten Schäfchen', 112, 'c g g f f e2 d | g g c f e d3 | d f f e e a2 g | f e e d d c3', 0, 2],
+  ['Es regnet, es regnet', 160, 'g g2 e g g2 e g | f2 e d e3 | g g2 e g g2 e g | f2 e d c3', 0, 1],
+  ['Spannenlanger Hansel', 144, 'c c c d e2 e2 | d d d e c4 | e e e f g2 g2 | f f f g e4 | g g g g a2 a2 | f f f a g4 | c c c d e2 e2 | d d d e c4', 0, 2],
+  ['Old MacDonald hat ’ne Farm', 132, 'f f f c d d c2 | a a g g f3 | c f f f c d d c2 | a a g g f3 | c.5 c.5 f f f c.5 c.5 f f f2 | f.5 f.5 f f.5 f.5 f f.5 f.5 f.5 f.5 f f | f f f c d d c2 | a a g g f4', 0, 5],
+  ['Mary hat ein kleines Lamm', 126, 'e d c d e e e2 | d d d2 e g g2 | e d c d e e e e | d d e d c4', 0, 1],
+  ['London Bridge', 120, 'g1.5 a.5 g f e f g2 | d e f2 e f g2 | g1.5 a.5 g f e f g2 | d2 g2 e c3', 0, 2],
+  ['Row, row, row your boat', 84, 'c1.5 c1.5 c d.5 e1.5 | e d.5 e f.5 g3 | C.5 C.5 C.5 g.5 g.5 g.5 e.5 e.5 e.5 c.5 c.5 c.5 | g f.5 e d.5 c3', 0, 4],
+  ['Freude, schöner Götterfunken', 116, 'e e f g g f e d | c c d e e1.5 d.5 d2 | e e f g g f e d | c c d e d1.5 c.5 c2', 0, 3],
+  ['Lasst uns froh und munter sein', 112, 'g g g.5 a.5 g.5 f.5 e e e2 | f f f.5 g.5 f.5 e.5 d d d2 | c d e f g.5 a.5 g.5 a.5 g2 | C g g.5 a.5 g.5 f.5 e d g2 | C g g.5 a.5 g.5 f.5 e d c2', 1, 5],
+  ['Schneeflöckchen, Weißröckchen', 104, 'e.5 f.5 g g a d d | d.5 e.5 f f g e2 | e.5 f.5 g g C h a g.5 f.5 | e f d c3', 1, 4],
+  ['Alle Jahre wieder', 96, 'g1.5 a.5 g f e2 d2 | c d.5 e.5 f e d4 | e g a g C2 h a | g f.5 e.5 f g e4', 1, 3],
+  ['Ihr Kinderlein, kommet', 152, 'g g2 e g g2 e g | f2 d f e3 | g g2 e g g2 e g | f2 d f e3 | e d2 d d f2 f f | e2 e e a3 | a g2 g g C2 g e | f2 d d c3', 1, 4],
+  ['Jingle Bells', 126, 'e e e2 e e e2 | e g c d e4 | f f f f f e e e | e d d e d2 g2 | e e e2 e e e2 | e g c d e4 | f f f f f e e e | g g f d c4', 1, 3],
+  ['Morgen kommt der Weihnachtsmann', 108, 'c c g g a a g2 | f f e e d d c2 | g g f f e e d2 | g g f f e e d2 | c c g g a a g2 | f f e e d d c2', 1, 2],
+  // Ab Level 5: aus den Notensätzen der Wikipedia übertragen (Quelle jeweils dahinter), in die Tonart der Harfe versetzt. Ab Level 6 auch obere Saiten C bis H und CC.
+  ['Heidenröslein', 100, 'e e.5 g.75 f.25 e.5 d d.5 d1.5 | e e.5 f.5 g.5 a.5 a1.5 g1.5 | g f.5 e e.5 e d.5 c1.5 | c c.5 c.5 d.5 e.5 f e.5 d1.5 | e e.5 g.75 f.25 e.5 e1.5 d1.5 | e g.5 a a.5 g.5 a.5 h.5 C1.5 C | a.5 g e.5 d.75 e.25 d.5 c1.5', 0, 5], // H. Werner 1829, de.wikipedia „Heidenröslein“, D-Dur nach C-Dur
+  ['O wie wohl ist mir am Abend', 144, 'c2 d e2 c f2 e e d c f2 e e d c | e2 f g2 e a2 g g f e a2 g g f e | c3 c3 c3 c3 c3 c3', 0, 5], // Kanon, Volkslied aus dem 19. Jh., ältester Nachweis 1812 bei K. F. Schulz († 1850), ihm zugeschrieben, aber nicht gesichert; de.wikipedia
+  ['Ode an die Freude – ganz', 116, 'h h C D D C h a g g a h h1.5 a.5 a2 | h h C D D C h a g g a h a1.5 g.5 g2 | a a h g a h.5 C.5 h g a h.5 C.5 h a g a d h2 | h C D D C h a g g a h a1.5 g.5 g2', 0, 6], // Beethoven 1824, en.wikipedia „Ode to Joy“ (G-Dur)
+  ['Die Gedanken sind frei', 132, 'g.5 g.5 C C E.5 C.5 g2 g f d g e c | g C C E.5 C.5 g2 g f d g e c | C h D D C E E h D D C E | C a a C.5 a.5 g2 g.5 E.5 E.5 D.5 C h C2', 0, 6], // Volkslied um 1800, de.wikipedia
+  ['Im Märzen der Bauer', 132, 'g C C E D D F h h D C2 | g C C E D D F h h D C2 | G D D G E E G F F G E2 | g C C E D D F h h D C2', 0, 6], // Volkslied, de.wikipedia, B-Dur nach C-Dur
+  ['Stille Nacht', 78, 'g.75 a.25 g.5 e1.5 g.75 a.25 g.5 e1.5 | D D.5 h1.5 C C.5 g1.5 | a a.5 C.75 h.25 a.5 g.75 a.25 g.5 e1.5 | a a.5 C.75 h.25 a.5 g.75 a.25 g.5 e1.5 | D D.5 F.75 D.25 h.5 C1.5 E1.5 | C.75 g.25 e.5 g.75 f.25 d.5 c3', 1, 6], // F. X. Gruber 1818, gängige Singweise (Wikipedia zeigt die Urfassung, Takt 3 und 9 etwas anders)
+  ['Kein schöner Land', 90, 'g.5 g.5 g.5 C E D.5 C.5 D1.5 | g.5 g.5 g.5 C E D.5 C.5 D1.5 | E.5 C.5 D.5 E.5 G.5 F.5 E.5 D.5 C.5 D.5 F.5 E.5 D.5 C.5 D.5 E1.5 | E.5 C.5 D.5 E.5 G.5 F.5 E.5 D.5 C.5 D.5 F.5 E.5 D.5 C.5 h.5 C1.5', 0, 7], // A. W. v. Zuccalmaglio 1840, de.wikipedia, A-Dur nach C-Dur
+  ['Hejo, spann den Wagen an', 108, 'a2 g2 a.5 a.5 a.5 a.5 e2 | a a h h C.5 C.5 C.5 C.5 h2 | E.5 E.5 E.5 E.5 E E E.5 E.5 E.5 E.5 E.5 D.5 C.5 h.5', 0, 7], // Kanon, Melodie seit dem 16. Jh., de.wikipedia, g-Moll nach a-Moll
+  ['O wie wohl – Kanon zu zweit', 144, 'c2 d e2 c f2 e e d c f2 e e d c | e2 f g2 e a2 g g f e a2 g g f e | c3 c3 c3 c3 c3 c3', 0, 7, { k: 18, n: 2, w: 2 }],
+  ['C-a-f-f-e-e', 120, 'G E C C h h h D h C.5 h.5 C.5 D.5 C | E.5 E.5 G.5 G.5 E.5 E.5 F.5 E.5 F.5 G.5 F D.5 D.5 F.5 F.5 D.5 D.5 E.5 D.5 E.5 F.5 E | C C C D D D g g G G g C', 0, 7], // Kanon von C. G. Hering († 1853), vor 1846; de.wikipedia „C-a-f-f-e-e“, F-Dur nach C-Dur (Notensatz schreibt b, gemeint ist das b der F-Dur-Tonart)
+  ['Es tönen die Lieder', 150, 'g C C C D g g D D D E C | G G E.5 G.5 E.5 G.5 F D F F D.5 F.5 D.5 F.5 E2 | G CC.5 H.5 A.5 G.5 F.5 E.5 G F D h.5 C.5 D.5 E.5 F.5 D.5 C2', 0, 8], // Kanon, überliefert, de.wikipedia, F-Dur nach C-Dur
+  ['Bruder Jakob – Kanon zu zweit', 108, 'c d e c c d e c | e f g2 e f g2 | g.5 a.5 g.5 f.5 e c g.5 a.5 g.5 f.5 e c | c g c2 c g c2', 0, 8, { k: 8, n: 2, w: 2, o: 7 }], // zweite Stimme eine Oktave höher
+  ['Kein schöner Land – zweistimmig', 90, 'g.5 g.5 g.5 C E D.5 C.5 D1.5 | g.5 g.5 g.5 C E D.5 C.5 D1.5 | E.5 C.5 D.5 E.5 G.5 F.5 E.5 D.5 C.5 D.5 F.5 E.5 D.5 C.5 D.5 E1.5 | E.5 C.5 D.5 E.5 G.5 F.5 E.5 D.5 C.5 D.5 F.5 E.5 D.5 C.5 h.5 C1.5', 0, 8, 'g.5 g.5 g.5 e C h.5 a.5 h1.5 | g.5 g.5 g.5 e C h.5 a.5 h1.5 | C.5 C.5 h.5 C.5 E.5 D.5 C.5 h.5 C.5 h.5 D.5 C.5 h.5 C.5 h.5 g1.5 | C.5 C.5 h.5 C.5 E.5 D.5 C.5 h.5 C.5 h.5 D.5 C.5 h.5 C.5 g.5 e1.5'], // Unterstimme ebenfalls aus de.wikipedia
+  ['Menuett in G', 126, 'G C.5 D.5 E.5 F.5 G C C A F.5 G.5 A.5 H.5 CC C C | F G.5 F.5 E.5 D.5 E F.5 E.5 D.5 C.5 h C.5 D.5 E.5 C.5 D3 | G C.5 D.5 E.5 F.5 G C C A F.5 G.5 A.5 H.5 CC C C | F G.5 F.5 E.5 D.5 E F.5 E.5 D.5 C.5 D E.5 D.5 C.5 h.5 C3', 0, 9], // C. Petzold um 1725, Takt 1–8 aus en.wikipedia „Minuets in G major and G minor“, Takt 9–16 Wiederholung mit Schluss, G-Dur nach C-Dur
+  ['Hejo – Kanon zu zweit', 108, 'a2 g2 a.5 a.5 a.5 a.5 e2 | a a h h C.5 C.5 C.5 C.5 h2 | E.5 E.5 E.5 E.5 E E E.5 E.5 E.5 E.5 E.5 D.5 C.5 h.5', 0, 9, { k: 8, n: 2, w: 4 }],
+  ['C-a-f-f-e-e – Kanon zu zweit', 120, 'G E C C h h h D h C.5 h.5 C.5 D.5 C | E.5 E.5 G.5 G.5 E.5 E.5 F.5 E.5 F.5 G.5 F D.5 D.5 F.5 F.5 D.5 D.5 E.5 D.5 E.5 F.5 E | C C C D D D g g G G g C', 0, 9, { k: 12, n: 2, w: 3 }],
+  ['Es tönen die Lieder – Kanon zu zweit', 150, 'g C C C D g g D D D E C | G G E.5 G.5 E.5 G.5 F D F F D.5 F.5 D.5 F.5 E2 | G CC.5 H.5 A.5 G.5 F.5 E.5 G F D h.5 C.5 D.5 E.5 F.5 D.5 C2', 0, 10, { k: 12, n: 2, w: 3 }],
+  ['O wie wohl – Kanon zu dritt', 144, 'c2 d e2 c f2 e e d c f2 e e d c | e2 f g2 e a2 g g f e a2 g g f e | c3 c3 c3 c3 c3 c3', 0, 10, { k: 18, n: 3, w: 2 }],
+  ['Es tönen die Lieder + C-a-f-f-e-e', 140, 'g C C C D g g D D D E C | G G E.5 G.5 E.5 G.5 F D F F D.5 F.5 D.5 F.5 E2 | G CC.5 H.5 A.5 G.5 F.5 E.5 G F D h.5 C.5 D.5 E.5 F.5 D.5 C2 | g C C C D g g D D D E C | G G E.5 G.5 E.5 G.5 F D F F D.5 F.5 D.5 F.5 E2 | G CC.5 H.5 A.5 G.5 F.5 E.5 G F D h.5 C.5 D.5 E.5 F.5 D.5 C2', 0, 10, 'p1 G E C C h h h D h C.5 h.5 C.5 D.5 C | E.5 E.5 G.5 G.5 E.5 E.5 F.5 E.5 F.5 G.5 F D.5 D.5 F.5 F.5 D.5 D.5 E.5 D.5 E.5 F.5 E | C C C D D D g g G G g C | G E C C h h h D h C.5 h.5 C.5 D.5 C | E.5 E.5 G.5 G.5 E.5 E.5 F.5 E.5 F.5 G.5 F D.5 D.5 F.5 F.5 D.5 D.5 E.5 D.5 E.5 F.5 E | C C C D D D g g G G g C'], // zwei verschiedene Lieder zugleich (Quodlibet, laut de.wikipedia „Himmel und Erde müssen vergehn“ zusammen singbar); C-a-f-f-e-e setzt nach dem Auftakt ein, beide zweimal
 ];
 // Anrufe von Onkel Lars. ab = Gesamtfortschritt in Prozent. a = [Antwort, Reaktion, Punkte 0 bis 2]
 const ANRUFE = [

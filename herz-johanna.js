@@ -19,18 +19,26 @@ const HerzJohanna = (() => {
   const posiere = (f, art, t) => { try { f?.userData?.pose?.(art, t); } catch {} };
 
   // ---------- Privater Speicher nur auf diesem Gerät ----------
-  const PK = k => `flucht-hj-${S.wer}-${k}`;
+  const PK = k => `${SPK}hj-${S.wer}-${k}`;
   const privat = {
     lies(k) { try { return JSON.parse(localStorage.getItem(PK(k)) || '[]'); } catch { return []; } },
     dazu(k, e) { const l = privat.lies(k); l.push(e); while (l.length > 500) l.shift(); try { localStorage.setItem(PK(k), JSON.stringify(l)); } catch {} },
   };
-  // Reihum: erst kommt alles einmal dran, dann wieder von vorn (gemerkt je Spielerin in Herz.daten)
-  function reihum(id, liste, n = 1) {
-    const d = Herz.daten(id), w = d.weg ||= [], alle = liste.map((_, i) => i); let frei = alle.filter(i => !w.includes(i));
-    if (frei.length < n) { const zuletzt = w.slice(-3); d.weg = []; frei = alle.filter(i => !zuletzt.includes(i)); if (frei.length < n) frei = alle; }
-    return misch(frei).slice(0, n);
+  // Reihum (Vielfalt): erst kommt alles Ungesehene gemischt dran, dann beginnt eine neue Runde. Die zuletzt gezeigten
+  // kommen am Anfang der neuen Runde nicht gleich wieder (Abstand bis 3). Gemerkt je Spielerin in Herz.daten(id)[schl].
+  // nur: erlaubte Nummern (z. B. nur die großen Sorgen). Nummern bleiben gültig, solange Listen nur hinten wachsen.
+  function reihum(id, liste, n = 1, schl = 'weg', nur) {
+    const d = Herz.daten(id), alle = nur || liste.map((_, i) => i), ab = Math.min(3, Math.floor(alle.length / 2)), w = Array.isArray(d[schl]) ? d[schl] : (d[schl] = []);
+    const frei = misch(alle.filter(i => !w.includes(i)));
+    if (frei.length >= n) { const alt = (d[schl + 'Alt'] || []).filter(i => alle.includes(i)), neu = w.filter(i => alle.includes(i)).length, lieber = frei.filter(i => !alt.includes(i)); return (neu < (d[schl + 'Bis'] || ab) ? [...lieber, ...frei.filter(i => alt.includes(i))] : frei).slice(0, n); }
+    // Neue Runde: Reste der alten Runde zuerst, die zuletzt gezeigten bleiben noch eine Weile hinten
+    const alt = [...w.filter(i => alle.includes(i)).slice(-ab), ...frei]; d[schl] = w.filter(i => !alle.includes(i)); d[schl + 'Alt'] = alt; d[schl + 'Bis'] = n + ab;
+    const ort = new Map(w.map((x, k) => [x, k])), rest = misch(alle.filter(i => !alt.includes(i))); if (frei.length) rest.sort((a, b) => (ort.get(a) ?? -1) - (ort.get(b) ?? -1)); /* Reste auffüllen mit dem, was am längsten her ist */
+    return [...frei, ...rest, ...misch(alt.filter(i => !frei.includes(i)))].slice(0, n);
   }
-  const gesehen = (id, i) => { const d = Herz.daten(id); (d.weg ||= []).push(i); if (d.weg.length > 300) d.weg.shift(); speichern(); };
+  const gesehen = (id, i, schl = 'weg') => { const d = Herz.daten(id); (Array.isArray(d[schl]) ? d[schl] : (d[schl] = [])).push(i); if (d[schl].length > 300) d[schl].shift(); speichern(); };
+  // Ein Satz aus einer Liste, ohne Wiederholung bis alle einmal dran waren
+  const zieh = (id, schl, liste) => { const [i] = reihum(id, liste, 1, schl); gesehen(id, i, schl); return liste[i]; };
 
   // ---------- Licht, Glanz und Schilder ----------
   function licht(g, f, farbe) { g.licht = []; const c = farbe && new T.Color(farbe); Spiel.sc.traverse(o => { if (o.isLight) { g.licht.push([o, o.intensity, o.color.clone()]); o.intensity *= f; if (c) o.color.lerp(c, .45); } }); }
@@ -53,7 +61,10 @@ const HerzJohanna = (() => {
 
   // Mutaufgaben fürs echte Leben (03.3): erst die zehn aus dem Auftrag, dann eigene
   const MUT = ['Sage heute einmal deine eigene Meinung.', 'Entscheide selbst, welches Spiel du spielen möchtest.', 'Sage freundlich Nein, wenn du etwas nicht möchtest.', 'Erzähle jemandem, was du besonders gut kannst.', 'Bitte jemanden um Hilfe.', 'Probiere etwas Neues aus.', 'Sage laut einen eigenen Wunsch.', 'Triff selbst eine Entscheidung.', 'Erzähle jemandem, worauf du stolz bist.', 'Sage jemandem, wenn dich etwas stört.',
-    'Sage jemandem, was du an dir magst.', 'Melde dich einmal im Unterricht, auch wenn du dir nicht ganz sicher bist.', 'Sage „Danke“ statt „Entschuldigung“, wenn dir jemand hilft.', 'Frage selbst im Laden oder beim Bäcker nach etwas.', 'Nimm dir Zeit für etwas, das nur dir Spaß macht.', 'Sage, was du dir zum Abendessen wünschst.', 'Lass einen kleinen Fehler einfach stehen und sage dir: Das ist okay.', 'Nimm ein Lob an und sage nur „Danke!“', 'Frag jemanden etwas, das du schon lange wissen wolltest.', 'Sage „Ich brauche eine Pause“, wenn du eine brauchst.', 'Schlage deiner Familie einen Ausflug vor, der dir gefällt.', 'Erzähle beim Essen von etwas, das dir heute gut gelungen ist.'];
+    'Sage jemandem, was du an dir magst.', 'Melde dich einmal im Unterricht, auch wenn du dir nicht ganz sicher bist.', 'Sage „Danke“ statt „Entschuldigung“, wenn dir jemand hilft.', 'Frage selbst im Laden oder beim Bäcker nach etwas.', 'Nimm dir Zeit für etwas, das nur dir Spaß macht.', 'Sage, was du dir zum Abendessen wünschst.', 'Lass einen kleinen Fehler einfach stehen und sage dir: Das ist okay.', 'Nimm ein Lob an und sage nur „Danke!“', 'Frag jemanden etwas, das du schon lange wissen wolltest.', 'Sage „Ich brauche eine Pause“, wenn du eine brauchst.', 'Schlage deiner Familie einen Ausflug vor, der dir gefällt.', 'Erzähle beim Essen von etwas, das dir heute gut gelungen ist.',
+    // Vielfalt: weitere Mutaufgaben (klein bis mittel)
+    'Frag im Unterricht nach, wenn du etwas nicht verstanden hast.', 'Sag einer Freundin, was du dir zum Spielen wünschst.', 'Ruf selbst bei Oma oder Opa an und erzähl etwas.', 'Bestell dein Eis oder dein Getränk heute selbst.', 'Zeig jemandem ein Bild oder etwas, das du gemacht hast.', 'Sag „Stopp“, wenn dir ein Spiel zu wild wird.', 'Probier ein Essen, das du noch nicht kennst. Ein kleiner Bissen reicht.', 'Sprich ein Kind an, mit dem du noch nie gespielt hast.', 'Sag deine Meinung, auch wenn die anderen etwas anderes denken.', 'Sag jemandem, dass du ihn magst.', 'Bitte um eine Pause, wenn dir etwas zu viel wird.',
+    'Frag eine Erwachsene nach der Uhrzeit oder nach dem Weg.', 'Mach heute etwas zum ersten Mal, auch wenn es nur etwas Kleines ist.', 'Sag „Das möchte ich nicht“, wenn dich jemand drängelt.', 'Erzähl von etwas, das nicht so gut lief, und was du dann gemacht hast.', 'Lies jemandem etwas laut vor.', 'Sag „Das weiß ich nicht“, wenn du etwas nicht weißt. Das ist mutig.', 'Lade jemanden zum Mitspielen ein.', 'Sag einem Erwachsenen, wenn dich etwas beschäftigt.', 'Such dir heute ganz allein aus, was du anziehst, und bleib dabei.', 'Mach jemandem ein ehrliches Kompliment.', 'Sag Tyson laut fünf Dinge, die du an dir magst.'];
 
   // ========== 03.1 Der magische Spiegel ==========
   const FRAGEN = `Was findest du heute toll an dir?|Mein Lachen|Dass ich lieb war|Meine Ideen
@@ -100,10 +111,59 @@ Wer ist für dich da, wenn es dir nicht gut geht?|Mama|Meine Familie|Eine Freund
 Was ist das Netteste, was du heute zu dir sagen kannst?|Ich bin gut so|Ich mag mich|Ich bin stark
 Welche Farbe hat deine Laune heute?|Sonnengelb|Himmelblau|Ein bisschen grau
 Was hast du dich heute getraut zu sagen?|Meine Meinung|Einen Wunsch|Nein
-Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen sein|Nichts müssen`.split('\n').map(z => z.split('|'));
-  const WARM = ['Wie schön, dass du das mit mir teilst.', 'Das klingt ganz nach dir. Ich mag das.', 'Das ist ein kostbarer Gedanke. Ich hebe ihn gut auf.', 'Danke. Du bist wertvoll, genau so, wie du bist.', 'Da leuchtet etwas in dir. Merkst du es?', 'Das darfst du ruhig öfter über dich denken.', 'Ich sehe jemanden, der viel mehr kann, als er manchmal glaubt.', 'Schön. Davon wird dein Himmel heller.', 'Was für eine gute Antwort. Es gibt hier keine falschen.', 'Ich spiegele dir zurück: Du bist toll.'];
-  const GEDACHT = ['Du musst es mir nicht sagen. Der Gedanke gehört dir. Und der Stern leuchtet trotzdem.', 'Ein Gedanke, nur für dich. Das ist schön so.', 'Manche Antworten sind am schönsten im eigenen Herzen. Dein Stern leuchtet.'];
-  const NICHT = ['Das ist völlig in Ordnung. Ich freue mich einfach, dass du da bist.', 'Manche Tage sind zum Ausruhen. Ich bin auch morgen noch da.', 'Kein Problem. Du entscheidest, wann du reden magst.'];
+Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen sein|Nichts müssen
+Wofür hat dich heute jemand gebraucht?|Zum Helfen|Zum Zuhören|Zum Lachen
+Was würdest du einer Freundin sagen, die einen Fehler gemacht hat?|Das passiert jedem|Ich mag dich trotzdem|Wir schaffen das zusammen
+Was würdest du einer Freundin sagen, die sich nicht traut?|Du kannst das|Ich komme mit|Fang ganz klein an
+Ich bin stolz auf mich, weil …|ich etwas geübt habe|ich ehrlich war|ich nett zu jemandem war
+Ich mag an mir, dass …|ich gut zuhöre|ich lustig bin|ich nicht aufgebe
+Ich habe mich schon einmal getraut, …|etwas zu fragen|Nein zu sagen|etwas Neues zu essen
+Wenn du eine Heldin wärst, welche Kraft hättest du?|Fliegen|Mit Tieren reden|Gute Laune zaubern
+Wenn du eine Farbe wärst, welche wärst du?|Sonnengelb|Meerblau|Erdbeerrot
+Wenn du ein Wetter wärst, welches wärst du?|Sonnenschein|Ein Regenbogen|Ein warmer Sommerregen
+Was kannst du, das Tyson nicht kann?|Lesen|Fahrrad fahren|Hüpfekästchen spielen
+Was machst du gern langsam und gründlich?|Malen|Basteln|Aufgaben lösen
+Bei wem fühlst du dich ganz wie du selbst?|Bei Mama|Bei meiner Schwester|Bei meiner Freundin
+Was ist ein kleiner Wunsch für morgen?|Ausschlafen|Draußen spielen|Mein Lieblingsessen
+Welcher Moment heute war ruhig und schön?|Am Morgen|Nach der Schule|Gerade jetzt
+Was würdest du gern können, einfach weil es Spaß macht?|Tanzen|Zeichnen|Singen
+Was hilft dir, wenn du aufgeregt bist?|Tief atmen|Jemandem davon erzählen|An etwas Schönes denken
+Was machst du, wenn jemand traurig ist?|Ich frage, was los ist|Ich bleibe da|Ich bringe ihn zum Lachen
+Welche Frage würdest du gern einmal stellen?|Wie funktionieren Sterne?|Wie war Mama als Kind?|Warum schnarcht Tyson?
+Was war heute leichter als gedacht?|Eine Aufgabe|Ein Gespräch|Das Aufstehen
+Was ist dein liebstes Geräusch?|Regen am Fenster|Lachen|Tyson beim Schnarchen
+Was hast du dir heute selbst erlaubt?|Eine Pause|Einen Fehler|Nein zu sagen
+Worin bist du eine richtig gute Freundin?|Ich halte zu anderen|Ich verrate keine Geheimnisse|Ich habe gute Ideen
+Was machst du, wenn etwas beim ersten Mal schiefgeht?|Nochmal probieren|Um Hilfe bitten|Kurz Pause machen
+Welche Entscheidung hast du heute selbst getroffen?|Was ich anziehe|Was ich spiele|Was ich esse
+Was würdest du deinem jüngeren Ich sagen?|Du bist gut, wie du bist|Hab keine Angst|Es wird alles gut
+Welche schöne Eigenschaft hast du von deiner Familie?|Das Lachen|Die Neugier|Die Hilfsbereitschaft
+Wo kannst du am besten nachdenken?|In meinem Bett|Am Fenster|Draußen auf einer Bank
+Wofür bist du heute dankbar?|Für meine Familie|Für etwas Leckeres|Für einen schönen Moment
+Was würdest du tun, wenn du einen Tag lang die Chefin wärst?|Ein Fest feiern|Allen frei geben|Eis für alle
+Was machst du richtig gern mit deiner Schwester?|Quatsch machen|Spielen|Kuscheln
+Welche Idee hattest du zuletzt ganz allein?|Ein neues Spiel|Einen Bastelplan|Eine Geschichte
+Welches Kompliment machst du dir heute selbst?|Du bist mutig|Du bist klug|Du bist freundlich
+Wann hast du zuletzt deine Meinung gesagt?|Heute|In der Schule|Zu Hause
+Was möchtest du nächste Woche ausprobieren?|Ein neues Rezept|Ein neues Spiel|Etwas Sportliches
+Was macht dich stark?|Mein Herz|Meine Ideen|Meine Familie
+Welcher Satz macht dir Mut?|Ich schaffe das|Ich darf üben|Fehler sind erlaubt
+Wenn dein Mut ein Tier wäre, welches wäre er?|Ein Löwe|Ein kleiner Igel|Ein Adler
+Was kannst du richtig gut erklären?|Ein Spiel|Wie man etwas bastelt|Etwas über Tiere
+Wem würdest du gern einmal Danke sagen?|Mama|Meiner Lehrerin|Einer Freundin
+Was machst du, wenn du dir etwas wünschst?|Ich sage es laut|Ich schreibe es auf|Ich frage nach
+Was war dein mutigster Moment bisher?|Beim Schwimmen|Vor vielen Leuten|Am ersten Schultag
+Welche kleine Sache macht deinen Tag besser?|Ein Lächeln|Ein Lied|Eine Umarmung
+Wie klingt dein Lachen?|Laut|Ansteckend|Kichernd
+Worauf kannst du dich bei dir verlassen?|Ich bin ehrlich|Ich gebe nicht auf|Ich bin für andere da
+Was möchtest du heute Abend noch Schönes machen?|Lesen|Kuscheln|Mit der Familie spielen`.split('\n').map(z => z.split('|'));
+  const WARM = ['Wie schön, dass du das mit mir teilst.', 'Das klingt ganz nach dir. Ich mag das.', 'Das ist ein kostbarer Gedanke. Ich hebe ihn gut auf.', 'Danke. Du bist wertvoll, genau so, wie du bist.', 'Da leuchtet etwas in dir. Merkst du es?', 'Das darfst du ruhig öfter über dich denken.', 'Ich sehe jemanden, der viel mehr kann, als er manchmal glaubt.', 'Schön. Davon wird dein Himmel heller.', 'Was für eine gute Antwort. Es gibt hier keine falschen.', 'Ich spiegele dir zurück: Du bist toll.',
+    'Das merke ich mir. Es passt so gut zu dir.', 'Was für ein schöner Gedanke. Mein Glas glitzert gerade richtig.', 'Danke. Jede Antwort von dir macht den Himmel ein Stück heller.', 'Das hast du schön gesagt. Ich glaube dir.', 'Hör mal, wie gut das klingt. Das bist du.', 'Ich sehe da ein ganz besonderes Mädchen. Ja, genau dich.', 'Das ist ehrlich und klug. Beides steht dir gut.', 'Daran darfst du denken, wenn ein Tag mal grau ist.', 'Weißt du was? Genau das macht dich einzigartig.', 'Mein Rahmen wackelt vor Freude. Spiegel können sich nämlich auch freuen.',
+    'So eine Antwort gibt es nur einmal. Schön, dass es dich gibt.', 'Das klingt nach einem großen Herzen.', 'Ein guter Gedanke ist wie ein Stern: Er leuchtet weiter.', 'Wie schön. Davon darf es ruhig mehr geben.', 'Das ist ein Schatz. Den nimmt dir keiner weg.', 'Danke fürs Erzählen. Ich hebe es ganz vorsichtig auf.', 'Das zeigt, wie viel in dir steckt.', 'Siehst du? Du weißt schon ganz viel über dich.', 'Hm, das gefällt mir. Tyson wedelt auch gerade mit dem Po.', 'Das klingt richtig nach dir. Bleib genau so.'];
+  const GEDACHT = ['Du musst es mir nicht sagen. Der Gedanke gehört dir. Und der Stern leuchtet trotzdem.', 'Ein Gedanke, nur für dich. Das ist schön so.', 'Manche Antworten sind am schönsten im eigenen Herzen. Dein Stern leuchtet.',
+    'Gedanken dürfen auch geheim bleiben. Dein Stern leuchtet trotzdem.', 'Ich muss es nicht wissen. Hauptsache, du weißt es.', 'Ein stiller Gedanke ist genauso viel wert wie ein laut gesagter.', 'Psst … ich verrate es keinem. Ich weiß ja nicht einmal, was es ist.', 'Du hast nachgedacht. Das ist schon schön.', 'Manche Antworten wohnen lieber im Herzen. Das ist ein guter Ort.', 'Dein Gedanke gehört ganz dir. Der Stern freut sich trotzdem.'];
+  const NICHT = ['Das ist völlig in Ordnung. Ich freue mich einfach, dass du da bist.', 'Manche Tage sind zum Ausruhen. Ich bin auch morgen noch da.', 'Kein Problem. Du entscheidest, wann du reden magst.',
+    '„Heute nicht“ ist eine gute Antwort. Ich bin trotzdem froh, dich zu sehen.', 'Du musst gar nichts. Wir können auch einfach still zusammen sein.', 'Alles gut. Fragen laufen nicht weg.', 'Ausruhen ist auch wichtig. Ich warte gern.', 'Du darfst Nein sagen, auch zu einem Zauberspiegel.', 'Danke, dass du ehrlich bist. Das ist ganz in Ordnung.', 'Dann leuchte ich heute einfach nur für dich.'];
   // Sternbilder: [Name, Punkte, Linien]. Neue Sterne füllen sie der Reihe nach, danach wird der Himmel frei weiter voller.
   const ring = n => Array.from({ length: n }, (_, i) => [i, (i + 1) % n]), kette = n => Array.from({ length: n - 1 }, (_, i) => [i, i + 1]);
   const BILDER = [
@@ -173,7 +233,7 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
   {
     function frage(g) {
       const [i] = reihum('spiegel', FRAGEN); gesehen('spiegel', i); g.f = FRAGEN[i]; g.phase = 'frage';
-      zeig(`<div class="pult hj-pult hj-spiegel"><p class="hj-klein">Der Spiegel fragt dich:</p><h2 class="hj-frage">${esc(g.f[0])}</h2><div class="hj-chips">${g.f.slice(1).map((v, k) => `<button class="hj-chip" data-g="v${k}">${esc(v)}</button>`).join('')}</div><div class="hj-frei"><input id="hj-ein" type="text" maxlength="140" autocomplete="off" enterkeyhint="send" placeholder="Oder schreib es selbst …" aria-label="Deine Antwort"><button class="knopf gelb" data-g="senden">Sagen</button></div><div class="reihe">${kn('gedacht', 'Nur gedacht')}${kn('nicht', 'Heute nicht')}</div><button class="hj-link" data-g="andere">Andere Frage, bitte</button></div>`, g);
+      zeig(`<div class="pult hj-pult hj-spiegel"><p class="hj-klein">Der Spiegel fragt dich:</p><h2 class="hj-frage">${esc(g.f[0])}</h2><div class="hj-chips">${misch(g.f.slice(1).map((v, k) => [v, k])).map(([v, k]) => `<button class="hj-chip" data-g="v${k}">${esc(v)}</button>`).join('')}</div><div class="hj-frei"><input id="hj-ein" type="text" maxlength="140" autocomplete="off" enterkeyhint="send" placeholder="Oder schreib es selbst …" aria-label="Deine Antwort"><button class="knopf gelb" data-g="senden">Sagen</button></div><div class="reihe">${kn('gedacht', 'Nur gedacht')}${kn('nicht', 'Heute nicht')}</div><button class="hj-link" data-g="andere">Andere Frage, bitte</button></div>`, g);
     }
     function nachher(g, satz, stern) {
       g.phase = 'antwort';
@@ -183,7 +243,7 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
       privat.dazu('spiegel', { f: g.f[0], a: text, t: Date.now() });
       const d = Herz.daten('spiegel'), n = d.sterne = (d.sterne || 0) + 1; speichern(); Herz.erinnere('spiegel', 'Eine Frage vom Zauberspiegel beantwortet'); g.antw++;
       const s = sternMesh(g.smat, n - 1 < PLAETZE.length ? .075 : .05); s.position.set(0, 1.8, .4); s.scale.setScalar(.01); g.himmel.add(s); g.flug = { s, i: n - 1, t: 0, ziel: sternOrt(n - 1) }; g.jubel = 2.4; Snd.wusch?.();
-      nachher(g, text ? eins(WARM) : eins(GEDACHT), 1);
+      nachher(g, text ? zieh('spiegel', 'warm', WARM) : zieh('spiegel', 'gedacht', GEDACHT), 1);
     }
     function gelandet(g) {
       const { s, i } = g.flug; g.flug = null; g.sterne.push(s); Snd.gut(i % 9); Snd.buzz(20);
@@ -222,7 +282,7 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
         if (w[0] === 'v') return antworte(g, g.f[1 + +w.slice(1)]);
         if (w === 'senden') { const e = $('hj-ein'), t = (e?.value || '').trim(); if (!t) { e?.focus(); return toast('Schreib etwas hinein, oder tipp auf einen Vorschlag.'); } e.blur(); return antworte(g, t.slice(0, 140)); }
         if (w === 'gedacht') return antworte(g, '');
-        if (w === 'nicht') return nachher(g, eins(NICHT), 0);
+        if (w === 'nicht') return nachher(g, zieh('spiegel', 'nicht', NICHT), 0);
         if (w === 'andere' || w === 'noch') { if (g.flug) return; return frage(g); }
         if (w === 'buch') return buch(g);
         if (w === 'zurueck') return g.zurueck === 'frage' ? frage(g) : nachher(g, 'Schön, dass du hier bist.', 0);
@@ -317,8 +377,91 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
       ['„Entschuldigung, haben Sie auch Brötchen ohne Körner?“', 1, 'Prima! Hier ist „Entschuldigung“ einfach eine höfliche Art, jemanden anzusprechen. Das passt.'],
       ['„Es tut mir so leid, dass ich störe, aber …“', 0, 'Du störst nicht, du bist Kundin! Noch leichter: „Hallo, haben Sie auch …?“'],
       ['Lieber nichts fragen und irgendwas nehmen.', 0, 'Fragen ist manchmal aufregend. Aber deine Wünsche zählen. Probier es aus, du schaffst das!']] },
+    // Vielfalt: weitere Szenen (nutzen nur vorhandene Leute und Requisiten). „Danke statt Entschuldigung“, Nein sagen, Lob annehmen, für sich einstehen
+    { o: 'drinnen', wer: 'schwester', p: '', a: 'warten', t: '§ wartet schon eine Weile, weil du noch deine Schuhe zubindest.', k: 'Statt „Entschuldigung, dass du warten musstest“ kannst du „Danke fürs Warten“ sagen. Das klingt froh statt schuldig.', w: [
+      ['„Entschuldigung, Entschuldigung, ich bin so langsam!“', 0, 'Du bist nicht zu langsam. Schuhe binden dauert eben. Noch leichter: „Danke fürs Warten!“'],
+      ['„Danke, dass du auf mich wartest!“', 1, 'Wunderbar! Aus einer Entschuldigung ist ein Danke geworden. Darüber freut ihr euch beide.'],
+      ['Ganz schnell und schlampig binden, damit es schneller geht.', 0, 'Dann stolperst du vielleicht. Du darfst dir die Zeit nehmen, die du brauchst.']] },
+    { o: 'drinnen', wer: 'lehrerin', p: 'tafel', a: 'frage', t: 'Deine Lösung ist anders als die der anderen. Die Lehrerin fragt, wie du darauf gekommen bist.', k: 'Eine andere Idee ist kein Fehler. Du darfst sie erklären.', w: [
+      ['„Sorry, ich hab es bestimmt falsch gemacht.“', 0, 'Vielleicht ist deine Idee sogar richtig gut! Erst mal erklären, dann seht ihr weiter.'],
+      ['„Ich habe es so gerechnet: …“', 1, 'Prima! Du erklärst deinen Weg. So lernen alle etwas dazu.'],
+      ['Schnell die Lösung der anderen abschreiben.', 0, 'Das kennt man. Aber dein eigener Weg ist wertvoll. Du darfst dazu stehen.']] },
+    { o: 'drinnen', wer: 'oma', p: 'becher', a: 'satt', t: 'Oma fragt: „Möchtest du noch ein Stück Kuchen?“ Du bist aber schon richtig satt.', k: 'Ein freundliches „Nein, danke“ ist höflich. Dafür musst du dich nicht entschuldigen.', w: [
+      ['„Nein, danke! Ich bin satt. Er war lecker!“', 1, 'Toll! Ehrlich, freundlich und mit einem Lob für Oma.'],
+      ['„Entschuldigung, Oma, tut mir so leid, aber …“', 0, 'Du musst dich nicht entschuldigen, wenn du satt bist. „Nein, danke“ reicht völlig.'],
+      ['Das Stück trotzdem essen, obwohl dir schon fast schlecht ist.', 0, 'Das ist lieb gemeint. Aber dein Bauch darf mitentscheiden. Oma freut sich auch über ein ehrliches Nein.']] },
+    { o: 'drinnen', wer: 'opa', p: 'buch', a: 'fleck', t: 'Opa hat dein Lieblingsbuch ausgeliehen. Jetzt ist ein Kaffeefleck darauf.', k: 'Wenn jemand anderes etwas kaputt macht, musst du dich nicht entschuldigen. Du darfst sagen, dass es dich ärgert.', w: [
+      ['„Ach, egal. Entschuldigung, dass ich so ein altes Buch habe.“', 0, 'Dein Buch ist wichtig, und der Fleck ist nicht deine Schuld. Du darfst sagen, dass es dich ärgert.'],
+      ['„Oh, das ärgert mich. Das ist mein Lieblingsbuch.“', 1, 'Stark! Du sagst ehrlich, wie es dir geht. Opa versteht das bestimmt.'],
+      ['„Schade, Opa. Können wir den Fleck zusammen trocken tupfen?“', 1, 'Schön! Du bleibst freundlich und findest eine Lösung. Ärgern darfst du dich trotzdem.']] },
+    { o: 'draussen', wer: 'nachbar', p: '', a: 'katze', t: 'Herr Wendt von nebenan fragt, ob du seine Katze füttern kannst. Du hast aber ein bisschen Angst vor Katzen.', k: 'Du darfst Nein sagen, auch zu Erwachsenen. Ein ehrlicher Grund reicht.', w: [
+      ['„Nein, das möchte ich lieber nicht. Ich habe ein bisschen Angst vor Katzen.“', 1, 'Mutig und ehrlich! Herr Wendt findet dann jemand anderen.'],
+      ['„Ja … okay“, obwohl du gar nicht willst.', 0, 'Manchmal sagt man schnell Ja. Du darfst aber Nein sagen, wenn dir etwas Angst macht.'],
+      ['„Entschuldigung, ich bin so ein Feigling.“', 0, 'Du bist kein Feigling. Angst ist ein Gefühl, und Nein sagen braucht sogar Mut.']] },
+    { o: 'draussen', wer: 'mia', p: 'ball', a: 'zurueck', t: 'Mia hat sich deinen Ball ausgeliehen. Seit zwei Wochen hat sie ihn nicht zurückgebracht.', k: 'Du darfst nach deinen Sachen fragen. Das ist nicht unhöflich.', w: [
+      ['„Entschuldigung, dass ich frage … aber hast du vielleicht …?“', 0, 'Du darfst ruhig direkt fragen. Es ist dein Ball. Noch leichter: „Bringst du mir morgen meinen Ball mit?“'],
+      ['„Bringst du mir bitte morgen meinen Ball mit?“', 1, 'Klar und freundlich. Genau so!'],
+      ['Nichts sagen und hoffen, dass sie von allein daran denkt.', 0, 'Das kennt jeder. Aber Mia freut sich bestimmt über eine kurze Erinnerung.']] },
+    { o: 'draussen', wer: 'emma', p: '', a: 'nein2', t: 'Emma möchte, dass du ihrer Mama sagst, sie war bei dir. Dabei stimmt das gar nicht.', k: 'Du darfst Nein sagen, wenn sich etwas nicht richtig anfühlt. Auch bei Freundinnen.', w: [
+      ['„Das möchte ich nicht. Aber ich helfe dir gern anders.“', 1, 'Stark! Du bleibst ehrlich und bist trotzdem für Emma da.'],
+      ['„Na gut, wenn du unbedingt willst …“', 0, 'Manchmal will man einer Freundin nichts abschlagen. Aber du darfst Nein sagen, wenn es sich falsch anfühlt.'],
+      ['„Entschuldigung, ich bin so eine schlechte Freundin.“', 0, 'Du bist eine gute Freundin, auch wenn du Nein sagst. Gute Freundinnen sind ehrlich.']] },
+    { o: 'drinnen', wer: 'lio', p: 'becher', a: 'fehler', t: 'Lio wackelt am Tisch. Dein Becher kippt um.', k: 'Wenn jemand anderes etwas umwirft, ist es nicht deine Schuld. Ihr könnt zusammen aufwischen.', w: [
+      ['„Oh, Entschuldigung, ich hätte den Becher woanders hinstellen sollen!“', 0, 'Du hast nichts falsch gemacht. Becher stehen nun mal auf Tischen. Noch leichter: „Hoppla! Hilfst du mir wischen?“'],
+      ['„Hoppla! Hilfst du mir beim Aufwischen?“', 1, 'Super! Freundlich und mit einer Lösung.'],
+      ['„Mann, Lio! Immer du!“', 0, 'Ärgern darfst du dich. Aber „immer“ stimmt meistens nicht. „Hoppla, pass auf!“ klingt freundlicher.']] },
+    { o: 'drinnen', wer: 'mama', p: 'becher', a: 'essen', t: 'Mama hat etwas Neues gekocht. Es schmeckt dir gar nicht.', k: 'Du darfst ehrlich sein. Freundlich und ehrlich ist am schönsten.', w: [
+      ['„Entschuldigung, Mama, ich bin so schwierig.“', 0, 'Du bist nicht schwierig! Jeder mag etwas anderes. Noch leichter: „Das schmeckt mir nicht so, aber danke fürs Kochen.“'],
+      ['„Danke fürs Kochen! Das schmeckt mir nicht so. Darf ich etwas Brot dazu?“', 1, 'Wunderbar! Ehrlich, freundlich und mit einem Danke.'],
+      ['Alles aufessen und nichts sagen.', 0, 'Das ist lieb gemeint. Aber Mama möchte bestimmt wissen, was dir schmeckt.'],
+      ['„Igitt!“', 0, 'Ehrlich ist gut. Mit freundlichen Worten tut es Mama aber nicht weh.']] },
+    { o: 'drinnen', wer: 'lars', p: 'kiste', a: 'spaeter', t: 'Onkel Lars fragt, ob du ihm beim Kistentragen hilfst. Du bist gerade mitten in deinem Lieblingsspiel.', k: 'Helfen ist schön. Du darfst aber sagen, wann es dir gut passt.', w: [
+      ['„Klar! Ich spiele noch fertig und komme in zehn Minuten.“', 1, 'Toll! Du hilfst gern und achtest trotzdem auf dich.'],
+      ['„Tut mir leid, tut mir leid, ich bin so faul!“', 0, 'Du bist nicht faul, nur weil du gerade etwas anderes machst. Du darfst sagen, wann es passt.'],
+      ['Sofort alles liegen lassen, obwohl du gerade so schön spielst.', 0, 'Das ist sehr hilfsbereit. Du darfst aber auch fragen: „Geht es in zehn Minuten?“']] },
+    { o: 'draussen', wer: 'ben', p: '', a: 'frisur', t: 'Ben lacht über deine neue Frisur.', k: 'Wenn jemand über dich lacht, musst du dich nicht entschuldigen. Du darfst sagen, dass es dich stört.', w: [
+      ['„Entschuldigung, ich weiß, sie sieht doof aus.“', 0, 'Deine Frisur ist deine Sache, und dafür entschuldigt man sich nicht. Noch leichter: „Mir gefällt sie.“'],
+      ['„Mir gefällt sie. Hör bitte auf zu lachen.“', 1, 'Stark! Klar und ruhig. Du stehst zu dir.'],
+      ['Ganz still werden und den Rest des Tages eine Mütze tragen.', 0, 'Das kennt jeder, der sich schämt. Aber du darfst so aussehen, wie du magst. Wenn es nicht aufhört, sag es einer Erwachsenen.']] },
+    { o: 'drinnen', wer: 'verkaeuferin', p: 'theke', a: 'falsch', t: 'Beim Bäcker bekommst du ein Brötchen mit Körnern. Du hattest aber eins ohne Körner bestellt.', k: 'Du darfst freundlich sagen, wenn etwas nicht stimmt. Das ist kein Meckern.', w: [
+      ['„Entschuldigung, dass ich so kompliziert bin …“', 0, 'Du bist nicht kompliziert. Du hast etwas bestellt, und das darfst du auch bekommen.'],
+      ['„Ich hatte eins ohne Körner bestellt. Können Sie es bitte tauschen?“', 1, 'Prima! Freundlich und klar. Die Verkäuferin tauscht es bestimmt gern.'],
+      ['Es einfach nehmen und die Körner zu Hause herauspulen.', 0, 'Das geht auch, ist aber viel Arbeit. Fragen ist erlaubt. Du schaffst das!']] },
+    { o: 'drinnen', wer: 'schwester', p: 'bild', a: 'gemalt', t: '§ hat ohne zu fragen in deinem Bild weitergemalt.', k: 'Du darfst sagen, wenn dir etwas nicht gefällt. Auch zu deiner Schwester.', w: [
+      ['„Hey, das ist mein Bild. Frag mich bitte vorher.“', 1, 'Genau! Freundlich und klar. So weiß § Bescheid.'],
+      ['„Ach, egal. Entschuldigung, dass ich mich ärgere.“', 0, 'Für Ärger musst du dich nicht entschuldigen. Gefühle sind erlaubt.'],
+      ['„Hm, das sieht eigentlich witzig aus. Malen wir zusammen weiter?“', 1, 'Schön! Wenn es dir wirklich gefällt, ist das eine tolle Idee. Wenn nicht, darfst du das auch sagen.']] },
+    { o: 'draussen', wer: 'mia', p: '', a: 'plakat', t: 'Mia sagt: „Du malst so toll. Mach du doch das ganze Plakat allein!“', k: 'Ein Lob ist schön. Trotzdem musst du nicht alles allein machen.', w: [
+      ['„Danke! Aber wir machen es zusammen. Malst du die Sonne?“', 1, 'Super! Du nimmst das Lob an und teilst die Arbeit fair.'],
+      ['„Okay … dann mache ich eben alles.“', 0, 'Das ist großzügig. Aber du darfst sagen, dass ihr euch die Arbeit teilt.'],
+      ['„Entschuldigung, aber ich habe keine Lust.“', 0, 'Gut, dass du ehrlich bist! Das „Entschuldigung“ brauchst du nicht. Noch leichter: „Lass es uns zusammen machen.“']] },
+    { o: 'drinnen', wer: 'lehrerin', p: 'tafel', a: 'vorlesen', t: 'Beim Vorlesen verhaspelst du dich. Ein paar Kinder kichern.', k: 'Verhaspeln passiert allen. Du darfst einfach weiterlesen.', w: [
+      ['„Entschuldigung, ich kann das einfach nicht.“', 0, 'Doch, du kannst das! Ein kleiner Stolperer gehört dazu. Lies den Satz einfach noch einmal.'],
+      ['Kurz lächeln, den Satz noch einmal lesen und weitermachen.', 1, 'Klasse! So machen es auch Erwachsene. Ein Stolperer ist schnell vergessen.'],
+      ['Das Buch zuklappen und nicht mehr weiterlesen.', 0, 'Das ist verständlich, wenn es peinlich ist. Aber du bist mutig genug für den nächsten Satz. Probier es!']] },
+    { o: 'draussen', wer: 'schwester', p: '', a: 'pfuetze', t: 'Ihr geht mit Tyson spazieren. Er zieht dich mitten durch eine Pfütze. Deine Hose ist nass!', k: 'Wenn etwas aus Versehen passiert, muss sich niemand lange entschuldigen. Ein Lachen hilft oft.', w: [
+      ['„Tut mir leid, ich hab nicht aufgepasst, ich bin so ungeschickt!“', 0, 'Du bist nicht ungeschickt. Tyson hat gezogen! Ein „Hoppla!“ reicht.'],
+      ['„Hoppla! Tyson, du kleiner Matschmonster-Hund!“', 1, 'Herrlich! Mit Humor ist es gleich halb so schlimm. Zu Hause gibt es eine trockene Hose.'],
+      ['„Blöder Hund!“', 0, 'Ärgern ist okay. Aber Tyson wollte nur in die Pfütze, nicht dich ärgern. Ein liebes „Hoppla“ ist netter.']] },
+    { o: 'drinnen', wer: 'opa', p: 'kiste', a: 'lob', t: 'Opa sagt: „Du hast mir heute richtig toll geholfen!“', k: 'Ein Lob darfst du einfach annehmen und dich darüber freuen.', w: [
+      ['„Ach, das war doch gar nichts.“', 0, 'Doch, das war etwas! Du darfst dich über das Lob freuen. Ein „Danke“ reicht.'],
+      ['„Danke, Opa! Das hat mir Spaß gemacht.“', 1, 'Wunderbar. So nimmt man ein Lob an.'],
+      ['„Entschuldigung, dass ich so lange gebraucht habe.“', 0, 'Du musst dich nicht entschuldigen. Opa freut sich über deine Hilfe, egal wie lange es gedauert hat.']] },
+    { o: 'drinnen', wer: 'mama', p: '', a: 'absagen', t: 'Du bist mit Emma verabredet. Aber du hast Fieber und musst absagen. Mama hilft dir beim Schreiben.', k: 'Krank sein ist keine Schuld. Eine kurze, ehrliche Nachricht reicht.', w: [
+      ['„Ich bin krank und kann leider nicht kommen. Treffen wir uns nächste Woche?“', 1, 'Perfekt. Kurz, ehrlich und mit einem neuen Vorschlag.'],
+      ['„Es tut mir so, so leid, ich mache immer alles kaputt!“', 0, 'Du machst nichts kaputt. Krank werden passiert einfach. Ein „leider“ reicht.'],
+      ['Gar nichts schreiben und einfach nicht hingehen.', 0, 'Dann wartet Emma vielleicht. Eine kurze Nachricht hilft euch beiden.']] },
+    { o: 'draussen', wer: 'ben', p: '', a: 'brot', t: 'Ben will unbedingt dein Pausenbrot haben. Du möchtest es aber selbst essen.', k: 'Deine Sachen gehören dir. Du darfst Nein sagen.', w: [
+      ['„Nein, das esse ich selbst. Aber magst du einen Apfelschnitz?“', 1, 'Super! Ein klares Nein und trotzdem nett.'],
+      ['„Nein, das möchte ich selbst essen.“', 1, 'Klar und freundlich. Mehr musst du gar nicht sagen.'],
+      ['„Tut mir leid, tut mir leid … na gut, nimm es.“', 0, 'Du darfst Nein sagen. Dein Pausenbrot ist für deinen Bauch da.']] },
+    { o: 'draussen', wer: 'lio', p: 'ball', a: 'schummeln', t: 'Beim Spielen ruft Lio: „Du hast geschummelt!“ Dabei hast du dich genau an die Regeln gehalten.', k: 'Du darfst sagen, wie es wirklich war. Ruhig und klar.', w: [
+      ['„Entschuldigung, vielleicht habe ich mich ja geirrt.“', 0, 'Wenn du dir sicher bist, darfst du dazu stehen. Noch leichter: „Ich habe nicht geschummelt.“'],
+      ['„Ich habe nicht geschummelt. Wollen wir die Regel noch einmal zusammen anschauen?“', 1, 'Stark! Du bleibst ruhig und findest eine Lösung.'],
+      ['„Du Lügner!“', 0, 'Ärgern ist verständlich. Mit ruhiger Stimme hört Lio dir aber eher zu.']] },
   ];
-  const ENDE_ENT = ['Für eigene Fehler reicht eine kurze Entschuldigung. Für die Laune von anderen musst du dich nicht entschuldigen.', 'Deine Wünsche und dein Nein sind erlaubt.', 'Um Hilfe bitten ist keine Last. Ein „Danke“ passt da am besten.', 'Deine Meinung zählt genauso wie die von anderen.'];
+  const ENDE_ENT = ['Für eigene Fehler reicht eine kurze Entschuldigung. Für die Laune von anderen musst du dich nicht entschuldigen.', 'Deine Wünsche und dein Nein sind erlaubt.', 'Um Hilfe bitten ist keine Last. Ein „Danke“ passt da am besten.', 'Deine Meinung zählt genauso wie die von anderen.',
+    'Ein „Danke“ statt „Entschuldigung“ macht beide froh.', 'Für Gefühle musst du dich nicht entschuldigen.', 'Ein freundliches Nein ist auch höflich.', 'Ein Lob darfst du einfach annehmen.', 'Du darfst nach deinen Sachen fragen und sagen, was du bestellt hast.', 'Wenn andere einen Fehler machen, ist das nicht deine Schuld.', 'Hast du wirklich etwas falsch gemacht, reicht eine Entschuldigung. Einmal genügt.', 'Krank sein, langsam sein, anders denken: Das sind keine Fehler.'];
   Herz.neu({ id: 'entschuldigen', name: 'Wann entschuldige ich mich?', kurz: 'Kleine Alltagsszenen: Was möchtest du sagen?', fuer: 'johanna', feld: 'mut', bild: () => World.foto(`hj-ent-${S.wer}`, () => { const q = new T.Group(), a = Fig.mensch(S.wer), b = person('mia'); a.position.set(-.45, 0, 0); a.rotation.y = .5; b.position.set(.45, 0, 0); b.rotation.y = -.5; posiere(b, 'plaudern', 1); q.add(a, b); const w = new T.Group(); for (const [x, y, r] of [[0, 0, .22], [.2, .05, .17], [-.2, .03, .16]]) sp(w, M('#ffffff', { roughness: .9 }), r, [x, y, 0]); w.position.set(0, 2.0, 0); q.add(w); return q; }, { px: 320 }) });
   {
     const holz = M('#b98a55'), A = (s, x) => s.replace(/§/g, x);
@@ -385,7 +528,7 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
         if (w === 'andere') return karte(g);
         if (/^a\d+$/.test(w)) return rueck(g, +w.slice(1));
         if (w === 'weiter') {
-          g.nr++; if (g.nr >= g.runde.length) { g.fakt = eins(ENDE_ENT); return Spiel.ende(1, 'Gut nachgedacht!'); }
+          g.nr++; if (g.nr >= g.runde.length) { g.fakt = zieh('entschuldigen', 'ende', ENDE_ENT); return Spiel.ende(1, 'Gut nachgedacht!'); }
           gesehen('entschuldigen', g.runde[g.nr]); g.rums = 0; szene(g, SIT[g.runde[g.nr]]); karte(g);
         }
       },
@@ -397,20 +540,46 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
   const BOT = ['Ich darf anderen helfen.', 'Ich muss nicht alle Probleme lösen.', 'Ich bin nicht für jede schlechte Laune verantwortlich.', 'Ich darf auch auf mich selbst achten.', 'Ich darf meine eigenen Bedürfnisse wichtig nehmen.', 'Ich kann mir Unterstützung von Erwachsenen holen.'];
   // Stein: [Aufschrift, Gewicht 1 bis 3, wo er am leichtesten hingehört, Botschaft]
   const GAESTE = [
-    { k: 'mia', n: 'Mia', s: [['Ist aufgeregt wegen dem Mathetest', 1, 'tragen', 0], ['Ist sauer, weil sie verloren hat', 2, 'bleiben', 2]] },
-    { k: 'ben', n: 'Ben', s: [['Hat richtig schlechte Laune', 2, 'bleiben', 2], ['Will, dass du seine Hausaufgaben machst', 3, 'bleiben', 4]] },
-    { k: 'nachbar', n: 'Herr Wendt', s: [['Findet seine Brille nicht', 1, 'tragen', 0], ['Ärgert sich über das Wetter', 2, 'bleiben', 2]] },
-    { k: 'tyson', n: 'Tyson', s: [['Sein Ball liegt unter dem Busch', 1, 'tragen', 0], ['Will schon wieder Futter, obwohl er gefressen hat', 2, 'bleiben', 1]] },
-    { k: 'wolki', n: 'Wolki', s: [['Ist traurig, weil sie heute regnen muss', 2, 'bleiben', 1], ['Hat ein bisschen Angst vor dem Donner', 1, 'tragen', 0]] },
-    { k: 'schwester', n: '§', s: [['Ist wütend, weil ihr Turm umgefallen ist', 2, 'bleiben', 2], ['Will sofort spielen, obwohl du müde bist', 2, 'bleiben', 3]] },
-    { k: 'emma', n: 'Emma', s: [['Zu Hause streiten alle ganz laut, sie kann nicht schlafen', 3, 'erwachsen', 5], ['Braucht einen Stift', 1, 'tragen', 0]] },
-    { k: 'lio', n: 'Lio', s: [['Wird in der Pause immer wieder geärgert', 3, 'erwachsen', 5], ['Ist müde und quengelig', 1, 'bleiben', 2]] },
+    { k: 'mia', n: 'Mia', s: [['Ist aufgeregt wegen dem Mathetest', 1, 'tragen', 0], ['Ist sauer, weil sie verloren hat', 2, 'bleiben', 2], ['Hat ihre Trinkflasche vergessen', 1, 'tragen', 0], ['Ist neidisch auf deine neuen Schuhe', 2, 'bleiben', 2], ['Will, dass du nur noch mit ihr spielst', 2, 'bleiben', 4]] },
+    { k: 'ben', n: 'Ben', s: [['Hat richtig schlechte Laune', 2, 'bleiben', 2], ['Will, dass du seine Hausaufgaben machst', 3, 'bleiben', 4], ['Kriegt seinen Ranzen nicht zu', 1, 'tragen', 0], ['Hat Angst vor dem Vorlesen morgen', 2, 'bleiben', 1], ['Ist beleidigt, weil er nicht gewonnen hat', 2, 'bleiben', 2]] },
+    { k: 'nachbar', n: 'Herr Wendt', s: [['Findet seine Brille nicht', 1, 'tragen', 0], ['Ärgert sich über das Wetter', 2, 'bleiben', 2], ['Seine Einkaufstüte ist so schwer', 1, 'tragen', 0], ['Schimpft, weil die Mülltonne voll ist', 2, 'bleiben', 2], ['Möchte, dass du jeden Tag sein Auto wäschst', 3, 'bleiben', 4]] },
+    { k: 'tyson', n: 'Tyson', s: [['Sein Ball liegt unter dem Busch', 1, 'tragen', 0], ['Will schon wieder Futter, obwohl er gefressen hat', 2, 'bleiben', 1], ['Seine Windel ist verrutscht, und er braucht Hilfe', 1, 'tragen', 0], ['Ist beleidigt, weil die Katze ihn angefaucht hat', 1, 'bleiben', 2], ['Will auf dein Bett, obwohl er nicht darf', 2, 'bleiben', 3]] },
+    { k: 'wolki', n: 'Wolki', s: [['Ist traurig, weil sie heute regnen muss', 2, 'bleiben', 1], ['Hat ein bisschen Angst vor dem Donner', 1, 'tragen', 0], ['Findet ihre Schäfchenwolken-Freunde nicht', 1, 'tragen', 0], ['Ist sauer, weil der Wind sie dauernd schubst', 2, 'bleiben', 2], ['Möchte, dass du den ganzen Tag mit ihr fliegst', 2, 'bleiben', 3]] },
+    { k: 'schwester', n: '§', s: [['Ist wütend, weil ihr Turm umgefallen ist', 2, 'bleiben', 2], ['Will sofort spielen, obwohl du müde bist', 2, 'bleiben', 3], ['Braucht Hilfe beim Schuhe-Zubinden', 1, 'tragen', 0], ['Ist traurig, weil ihre Freundin keine Zeit hat', 2, 'bleiben', 1], ['Will, dass du für sie aufräumst', 2, 'bleiben', 4]] },
+    { k: 'emma', n: 'Emma', s: [['Zu Hause streiten alle ganz laut, sie kann nicht schlafen', 3, 'erwachsen', 5], ['Braucht einen Stift', 1, 'tragen', 0], ['Ein großes Kind nimmt ihr jeden Tag das Pausengeld weg', 3, 'erwachsen', 5], ['Ihr Opa ist sehr krank, sie macht sich große Sorgen', 3, 'erwachsen', 5], ['Hat ihr Lieblingshaargummi verloren', 1, 'tragen', 0], ['Ist enttäuscht, weil das Eis alle ist', 1, 'bleiben', 2]] },
+    { k: 'lio', n: 'Lio', s: [['Wird in der Pause immer wieder geärgert', 3, 'erwachsen', 5], ['Ist müde und quengelig', 1, 'bleiben', 2], ['Jemand schreibt ihm gemeine Nachrichten aufs Handy', 3, 'erwachsen', 5], ['Hat sich verlaufen und findet nicht nach Hause', 3, 'erwachsen', 5], ['Sein Schnürsenkel ist offen', 1, 'tragen', 0], ['Ärgert sich, weil sein Stift leer ist', 1, 'bleiben', 2]] },
+    // Vielfalt: weitere Gäste (nur Leute, die es schon als Figur gibt)
+    { k: 'lehrerin', n: 'Frau Sommer', s: [['Hat ihre Kreide fallen lassen', 1, 'tragen', 0], ['Ist genervt, weil die Klasse so laut ist', 2, 'bleiben', 2], ['Hat einen riesigen Stapel Hefte zum Korrigieren', 2, 'bleiben', 1], ['Sucht jemanden, der die Blumen gießt', 1, 'tragen', 0]] },
+    { k: 'verkaeuferin', n: 'Frau Becker', s: [['Ihr ist eine Tüte Brötchen heruntergefallen', 1, 'tragen', 0], ['Ist gestresst, weil die Schlange so lang ist', 2, 'bleiben', 2], ['Ärgert sich, weil der Ofen streikt', 2, 'bleiben', 1]] },
+    { k: 'lars', n: 'Onkel Lars', s: [['Findet seinen Autoschlüssel nicht', 1, 'tragen', 0], ['Hat die Würstchen anbrennen lassen', 2, 'bleiben', 1], ['Hat einen Termin vergessen und ist brummig', 2, 'bleiben', 2], ['Will, dass du ganz allein den Garten umgräbst', 3, 'bleiben', 4]] },
+    { k: 'opa', n: 'Opa', s: [['Kann die kleine Schrift in der Zeitung nicht lesen', 1, 'tragen', 0], ['Ist traurig, weil sein Fußballverein verloren hat', 2, 'bleiben', 2], ['Ärgert sich über sein neues Handy', 2, 'bleiben', 1]] },
+    { k: 'mama', n: 'Mama', s: [['Braucht Hilfe beim Tischdecken', 1, 'tragen', 0], ['Ist müde nach einem langen Arbeitstag', 2, 'bleiben', 2], ['Überlegt, wie sie alles schaffen soll', 2, 'bleiben', 1]] },
   ];
+  // Große Sorgen (zu Oma) haben eigene Gäste. Je Besuch zwei Steine, ohne Wiederholung je Gast; bei großen Sorgen ist genau ein großer Stein dabei.
+  const istGross = gast => gast.s.some(t => t[2] === 'erwachsen'), GROSS = GAESTE.map((x, i) => istGross(x) ? i : -1).filter(i => i >= 0), KLEIN = GAESTE.map((_, i) => i).filter(i => !GROSS.includes(i));
+  function steineFuer(i) {
+    const s = GAESTE[i].s, gr = s.map((t, k) => t[2] === 'erwachsen' ? k : -1).filter(k => k >= 0), kl = s.map((_, k) => k).filter(k => !gr.includes(k)), sg = 'g' + i + 'gross', sk = 'g' + i;
+    const w = gr.length ? [...reihum('rucksack', s, 1, sg, gr), ...reihum('rucksack', s, 1, sk, kl)] : reihum('rucksack', s, 2, sk, kl);
+    for (const k of w) gesehen('rucksack', k, gr.includes(k) ? sg : sk);
+    return misch(w).map(k => s[k]);
+  }
+  // Rückmeldungen je Steinart und Ort, mehrere Fassungen, die reihum kommen
   const RE = {
-    tragen: { rucksack: 'Das kannst du gut tragen. Helfen fühlt sich schön an.', bleiben: 'Das darf auch bei $ bleiben. Du hättest hier leicht helfen können, aber du musst nicht.', oma: 'Oma hilft gern. Das hier könntest du sogar selbst schaffen, wenn du magst.' },
-    bleiben: { rucksack: 'Das ist lieb von dir. Aber dieser Stein darf bei $ bleiben. Helfen kannst du trotzdem: einfach zuhören.', bleiben: 'Genau. Der darf bei $ bleiben. Zuhören kannst du trotzdem.', oma: 'Oma hört auch gern zu. Aber dieser Stein darf ruhig bei $ bleiben.' },
-    erwachsen: { rucksack: 'Du hast ein großes Herz. Aber dieser Stein ist zu schwer für ein Kind. Gib ihn lieber Oma, sie kann wirklich helfen.', bleiben: 'Das ist eine große Sorge. Da ist es gut, wenn ein Erwachsener Bescheid weiß. Sag zu $: Komm, wir fragen Oma.', oma: 'Genau richtig. Große Sorgen gehören zu Erwachsenen. Die können wirklich helfen.' },
+    tragen: {
+      rucksack: ['Das kannst du gut tragen. Helfen fühlt sich schön an.', 'Ein kleiner Stein, ganz leicht für dich. Schön, dass du hilfst.', 'Das schaffst du locker. Kleine Hilfe, große Freude.', 'Helfen darfst du, wenn es leicht ist. Und das hier ist leicht.'],
+      bleiben: ['Das darf auch bei $ bleiben. Du hättest hier leicht helfen können, aber du musst nicht.', 'Auch okay. $ schafft das bestimmt. Helfen wäre hier aber ganz leicht gewesen.', 'Du musst nicht. Wenn du magst, könntest du hier aber ganz leicht helfen.'],
+      oma: ['Oma hilft gern. Das hier könntest du sogar selbst schaffen, wenn du magst.', 'Oma nimmt ihn gern. Kleine Steine schaffst du aber auch allein.', 'Fragen ist nie falsch. Das hier ist aber so leicht, das kannst du auch selbst.'] },
+    bleiben: {
+      rucksack: ['Das ist lieb von dir. Aber dieser Stein darf bei $ bleiben. Helfen kannst du trotzdem: einfach zuhören.', 'Du hast ein großes Herz. Aber das musst du nicht für $ tragen. Zuhören reicht.', 'Lieb gemeint! Dieser Stein gehört aber zu $. Du darfst ihn wieder herausnehmen.', 'Das musst du nicht für $ lösen. Du darfst den Stein zurücklegen.'],
+      bleiben: ['Genau. Der darf bei $ bleiben. Zuhören kannst du trotzdem.', 'Richtig gut. Das kann $ selbst tragen. Freundlich sein kannst du trotzdem.', 'Ja. Nicht jeder Stein ist deine Aufgabe. Nett sein darfst du trotzdem.', 'Prima. $ darf auch mal schlechte Laune haben, und du darfst trotzdem fröhlich sein.'],
+      oma: ['Oma hört auch gern zu. Aber dieser Stein darf ruhig bei $ bleiben.', 'Oma ist lieb. Für diesen Stein braucht es sie aber gar nicht. Der darf bei $ bleiben.', 'Das geht. Aber dieser Stein ist gar nicht so schwer. $ schafft das selbst.'] },
+    erwachsen: {
+      rucksack: ['Du hast ein großes Herz. Aber dieser Stein ist zu schwer für ein Kind. Gib ihn lieber Oma, sie kann wirklich helfen.', 'Puh, der ist zu schwer für dich. Große Sorgen gehören zu Erwachsenen. Bring ihn lieber zu Oma.', 'So lieb von dir! Aber so eine große Sorge musst du nicht allein tragen. Oma kann helfen.'],
+      bleiben: ['Das ist eine große Sorge. Da ist es gut, wenn ein Erwachsener Bescheid weiß. Sag zu $: Komm, wir fragen Oma.', 'Das ist zu schwer für $ allein. Gut wäre: zusammen zu einem Erwachsenen gehen.', 'Bei so einer großen Sorge sollte ein Erwachsener Bescheid wissen. Ihr könnt zusammen zu Oma gehen.'],
+      oma: ['Genau richtig. Große Sorgen gehören zu Erwachsenen. Die können wirklich helfen.', 'Super! Oma weiß jetzt Bescheid und kann helfen. Das ist kein Petzen, das ist Hilfe holen.', 'Richtig! Hilfe holen ist stark. Oma kümmert sich darum.'] },
   };
+  const TSCHUESS = ['Danke, dass du da warst!', 'Bis bald!', 'Schön, dass du zugehört hast!', 'Das hat gutgetan. Tschüss!', 'Mit dir ist es immer schön.', 'Bis zum nächsten Mal!', 'Danke für deine Zeit!', 'Du bist eine gute Zuhörerin!'];
+  const HOER = ['Danke, dass du mir zuhörst. Das hilft mir schon.', 'Schön, dass du da bist. Jetzt fühlt es sich leichter an.', 'Es tut gut, das mal zu erzählen.', 'Danke fürs Zuhören. Du musst gar nichts lösen.', 'Puh, jetzt ist mir schon wohler.', 'Wie lieb, dass du dir Zeit für mich nimmst.'];
   function wolkeFigur() {
     const q = new T.Group(), k = new T.Group(), w = M('#ffffff', { roughness: .85, e: '#dfe9ff', emissiveIntensity: .25 }); q.add(k); k.position.y = 1.05;
     for (const [x, y, z, r] of [[0, 0, 0, .32], [.28, -.05, 0, .24], [-.28, -.04, 0, .25], [.13, .18, -.04, .22], [-.15, .16, -.03, .2], [0, -.12, .08, .24]]) sp(k, w, r, [x, y, z]);
@@ -446,18 +615,18 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
     function zonenSchilder(g) { for (const k in Z) { const d = document.createElement('div'); d.className = 'hj-zl ' + k; Spiel.gui.append(d); g.zl[k] = d; } g.zl.oma.textContent = 'Zu Oma: Erwachsene helfen'; g.zl.rucksack.textContent = 'Mein Rucksack'; }
     function pult(g, h) { g.pult?.remove(); const d = document.createElement('div'); d.className = 'pult hj-pult hj-ruck'; d.innerHTML = h; Spiel.gui.append(d); g.pult = d; messe(g, d); }
     function besuch(g) {
-      const gast = GAESTE[g.runde[g.nr]]; g.gast = gast; g.zl.bleiben.textContent = `Darf bei ${name(gast)} bleiben`; gesehen('rucksack', g.runde[g.nr]);
+      const gast = GAESTE[g.runde[g.nr]]; g.gast = gast; g.zl.bleiben.textContent = `Darf bei ${name(gast)} bleiben`; gesehen('rucksack', g.runde[g.nr], istGross(gast) ? 'gross' : 'weg'); g.gs = steineFuer(g.runde[g.nr]);
       const f = gast.k === 'wolki' ? wolkeFigur() : person(gast.k); f.position.set(3.2, 0, .45); f.rotation.y = -1.2; if (gast.k === 'tyson') f.scale.setScalar(.62); g.root.add(f); g.fig = f; g.ankunft = 0; g.gehoert = 0; g.phase = 'kommt';
       pult(g, `<p class="hj-ruck-text"><b>${esc(name(gast))}</b> kommt vorbei …</p>`);
     }
     function steineAus(g) {
-      const gast = g.gast; gast.s.forEach(([text, w, soll, b], i) => { const m = steinMesh(w); m.position.set(1.2, 1.1, .2); g.root.add(m); const s = { m, w, text, soll, b, gast, i, zone: null, art: 'flug', von: m.position.clone(), nach: v3(-.8 + i * 1.55, m.userData.r, .9), t: -i * .35, v: v3(0, 0, 0), dreh: v3(0, 0, 0) }; s.el = label(s); g.steine.push(s); });
+      const gast = g.gast; g.gs.forEach(([text, w, soll, b], i) => { const m = steinMesh(w); m.position.set(1.2, 1.1, .2); g.root.add(m); const s = { m, w, text, soll, b, gast, i, zone: null, art: 'flug', von: m.position.clone(), nach: v3(-.8 + i * 1.55, m.userData.r, .9), t: -i * .35, v: v3(0, 0, 0), dreh: v3(0, 0, 0) }; s.el = label(s); g.steine.push(s); });
       g.phase = 'sortieren'; Snd.blub?.();
-      pult(g, `<p class="hj-ruck-text"><b>${esc(name(gast))}</b> hat ${gast.s.length === 1 ? 'einen Sorgenstein' : 'Sorgensteine'} dabei. Zieh jeden Stein dorthin, wo er für dich passt.</p>${kn('hoeren', 'Erst mal zuhören', 'hell', 'breit')}`);
+      pult(g, `<p class="hj-ruck-text"><b>${esc(name(gast))}</b> hat ${g.gs.length === 1 ? 'einen Sorgenstein' : 'Sorgensteine'} dabei. Zieh jeden Stein dorthin, wo er für dich passt.</p>${kn('hoeren', 'Erst mal zuhören', 'hell', 'breit')}`);
     }
     function gelandet(g, s) {
       Snd.klack(); Snd.buzz(15); if (s.zone === 'rucksack') g.quetsch = .25;
-      const gast = s.gast, re = RE[s.soll][s.zone === 'bleiben' ? 'bleiben' : s.zone].replace(/\$/g, name(gast)), passt = (s.soll === 'tragen' && s.zone === 'rucksack') || (s.soll === 'bleiben' && s.zone === 'bleiben') || (s.soll === 'erwachsen' && s.zone === 'oma');
+      const gast = s.gast, re = zieh('rucksack', 're-' + s.soll + '-' + s.zone, RE[s.soll][s.zone]).replace(/\$/g, name(gast)), passt = (s.soll === 'tragen' && s.zone === 'rucksack') || (s.soll === 'bleiben' && s.zone === 'bleiben') || (s.soll === 'erwachsen' && s.zone === 'oma');
       g.gezeigt.add(s.b); if (s.zone === 'oma') g.gezeigt.add(5); const offen = g.steine.filter(t => t.gast === gast && !t.zone).length, schwer = gewicht(g) >= 5;
       let h = `<div class="hj-rueck ${passt ? 'gut' : 'auch'}"><p class="hj-erkl">${esc(re)}</p><p class="hj-kern">${esc(BOT[s.b])}</p>`;
       if (schwer && !g.schwerGesagt) { g.schwerGesagt = 1; g.gezeigt.add(3); h += `<p class="hj-kern">Puh, dein Rucksack wird schwer! ${s.b === 3 ? '' : esc(BOT[3]) + ' '}Du darfst Steine wieder herausnehmen.</p>`; }
@@ -470,7 +639,7 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
       const gast = g.gast, f = g.fig, mit = g.steine.filter(s => s.gast === gast && (s.zone === 'bleiben' || !s.zone));
       g.geht = { f, t: 0, mit }; for (const s of mit) { s.art = 'mit'; s.el.remove(); }
       for (const s of g.steine.filter(t => t.zone === 'oma' && !t.weg)) { s.weg = 1; s.art = 'oma'; s.t = 0; s.el.remove(); }
-      g.steine = g.steine.filter(s => !mit.includes(s)); g.fig = null; g.nr++; g.weiterIn = 1.6; pult(g, `<p class="hj-ruck-text">${esc(name(gast))} winkt dir zu. ${eins(['Danke, dass du da warst!', 'Bis bald!', 'Schön, dass du zugehört hast!'])}</p>`);
+      g.steine = g.steine.filter(s => !mit.includes(s)); g.fig = null; g.nr++; g.weiterIn = 1.6; pult(g, `<p class="hj-ruck-text">${esc(name(gast))} winkt dir zu. ${zieh('rucksack', 'tschuess', TSCHUESS)}</p>`);
     }
     function schluss(g) {
       g.phase = 'ende'; for (let i = 0; i < 6; i++) g.gezeigt.add(i); const w = gewicht(g);
@@ -485,8 +654,8 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
         g.ruck = rucksackModell(); g.ruck.position.set(Z.rucksack[0], 0, Z.rucksack[1]); g.ruck.rotation.y = .3; g.root.add(g.ruck);
         g.oma = person('oma'); g.oma.position.set(0, 0, -.95); g.root.add(g.oma);
         const korb = new T.Group(); cy(korb, M('#c9965a', { roughness: .95 }), [.34, .26, .34, 20], [0, .17, 0]); to(korb, M('#a8743f'), [.34, .035], [0, .34, 0], [PI / 2, 0, 0]); to(korb, M('#a8743f'), [.3, .025, PI], [0, .34, 0]); korb.position.set(Z.oma[0], 0, Z.oma[1]); g.root.add(korb);
-        g.ringe = {}; for (const [k, c] of [['rucksack', '#ff8fb0'], ['bleiben', '#7fc3ff'], ['oma', '#8fe07a']]) { const r = new T.Mesh(new T.RingGeometry(RZ * .82, RZ, 48), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .35, depthWrite: false })); r.geometry.userData.own = true; r.rotation.x = -PI / 2; r.position.set(Z[k][0], .02, Z[k][1]); g.root.add(r); g.ringe[k] = r; }
-        zonenSchilder(g); const erw = misch([6, 7])[0], rest = reihum('rucksack', GAESTE.slice(0, 6), 3); g.runde = [rest[0], rest[1], erw, rest[2]]; g.nr = 0; besuch(g);
+        g.ringe = {}; for (const [k, c] of [['rucksack', '#ff8fb0'], ['bleiben', '#7fc3ff'], ['oma', '#8fe07a']]) { const r = new T.Mesh(new T.RingGeometry(RZ * .82, RZ, 48), new T.MeshBasicMaterial({ color: c, transparent: true, opacity: .9, depthWrite: false, toneMapped: false })); r.geometry.userData.own = true; r.rotation.x = -PI / 2; r.position.set(Z[k][0], .02, Z[k][1]); for (const [i, j] of [[.77, .82], [1, 1.05]]) { const h = new T.Mesh(new T.RingGeometry(RZ * i, RZ * j, 48), new T.MeshBasicMaterial({ color: 0x14224b, transparent: true, opacity: .8, depthWrite: false })); h.geometry.userData.own = true; r.add(h); } g.root.add(r); g.ringe[k] = r; }
+        zonenSchilder(g); const erw = reihum('rucksack', GAESTE, 1, 'gross', GROSS)[0], rest = reihum('rucksack', GAESTE, 3, 'weg', KLEIN); g.runde = [rest[0], rest[1], erw, rest[2]]; g.nr = 0; besuch(g);
         const l = begleiter(); if (l) { l.position.set(-.75, 0, -.55); l.rotation.y = .3; l.scale.multiplyScalar(.8); g.root.add(l); g.loewe = l; }
       },
       step(g, dt) {
@@ -501,7 +670,11 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
         if (g.geht) { const G = g.geht; G.t += dt / 1.6; const k = sanft(G.t); G.f.position.x = 1.15 + k * 2.2; G.f.rotation.y = .4 + k * .8; posiere(G.f, 'gehen', t); for (const s of G.mit) s.m.position.lerp(v3(G.f.position.x, .2, G.f.position.z + .4), Math.min(1, dt * 6)); if (G.t >= 1) { g.root.remove(G.f); for (const s of G.mit) { g.root.remove(s.m); s.m.geometry.dispose(); } g.geht = null; } }
         if (g.weiterIn > 0 && (g.weiterIn -= dt) <= 0) { if (g.nr < g.runde.length) besuch(g); else schluss(g); }
         messeRand(g);
-        for (const k in g.ringe) { const an = g.halt && zoneBei(g.halt.m.position.x, g.halt.m.position.z) === k; g.ringe[k].material.opacity = an ? .75 + Math.sin(t * 10) * .15 : .32; const [x, z] = Z[k], [sx, sy] = Spiel.ort(k === 'oma' ? v3(x, .66, z) : v3(x, 0, z + RZ * .9)); const d = g.zl[k]; d.style.transform = `translate(${randX(sx, d)}px,${sy}px) translate(-50%,${k === 'oma' ? '-100%' : '0'})`; d.classList.toggle('an', !!an); }
+        const zp = {}; for (const k in g.ringe) { const an = g.halt && zoneBei(g.halt.m.position.x, g.halt.m.position.z) === k; g.ringe[k].material.opacity = an ? .8 + Math.sin(t * 10) * .2 : .9; const [x, z] = Z[k], [sx, sy] = Spiel.ort(k === 'oma' ? v3(x, .66, z) : v3(x, 0, z + RZ * .9)); zp[k] = [randX(sx, g.zl[k]), sy]; g.zl[k].classList.toggle('an', !!an); }
+        // Die zwei Schilder unten dürfen sich nicht überdecken (quer liegen die Ringe eng): auseinanderschieben, sonst das rechte eine Zeile tiefer
+        { const a = g.zl.rucksack, b = g.zl.bleiben, pa = zp.rucksack, pb = zp.bleiben, ab = (a.offsetWidth + b.offsetWidth) / 2 + 8; if (pb[0] - pa[0] < ab && Math.abs(pa[1] - pb[1]) < 30) { pa[0] = randX((pa[0] + pb[0]) / 2 - ab / 2, a); pb[0] = randX(pa[0] + ab, b); if (pb[0] - pa[0] < ab - 1) { const [x, z] = Z.bleiben, [sx, sy] = Spiel.ort(v3(x, 0, z - RZ * 1.05)); zp.bleiben = [randX(sx, b), sy, 1]; } } }
+        // Passt es trotzdem nicht nebeneinander, steht das rechte Schild über seinem Ring
+        for (const k in zp) g.zl[k].style.transform = `translate(${zp[k][0]}px,${zp[k][1]}px) translate(-50%,${k === 'oma' || zp[k][2] ? '-100%' : '0'})`;
         for (const s of g.steine) {
           const m = s.m;
           if (s.art === 'flug') { s.t += dt / .55; const k = klemm(s.t, 0, 1); if (s.t > 0) { m.position.lerpVectors(s.von, s.nach, k); m.position.y += Math.sin(PI * k) * .6; m.rotation.x += dt * 6; } if (s.t >= 1) { m.position.copy(s.nach); s.art = 'ruht'; if (s.zone) gelandet(g, s); } }
@@ -525,7 +698,7 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
         else { s.art = 'fall'; s.v.y = .5; s.dreh.set(s.v.z * 2, 0, -s.v.x * 2); if (s.vorher) pult(g, `<p class="hj-ruck-text">Der Stein liegt jetzt neben dir. Zieh ihn dorthin, wo er für dich passt.</p>`); }
       },
       knopf(g, w) {
-        if (w === 'hoeren') { g.gehoert = 1; const m = herz3d(g.root, '#ff6f9a', .12, [g.fig ? g.fig.position.x : 1.3, 1.9, .2], [0, 0, 0], .6); m.material = m.material.clone(); m.material.transparent = true; g.herz = { m, t: 0 }; Snd.gut(4); g.gezeigt.add(0); Spiel.wort('Zuhören hilft!', v3(1.2, 2.1, .2)); const b = Spiel.gui.querySelector('[data-g="hoeren"]'); b?.remove(); if (g.pult && !g.pult.querySelector('.hj-dank')) { const p = document.createElement('p'); p.className = 'hj-kern hj-dank'; p.textContent = `${name(g.gast)}: „Danke, dass du mir zuhörst. Das hilft mir schon.“`; g.pult.prepend(p); messe(g, g.pult); } return; }
+        if (w === 'hoeren') { g.gehoert = 1; const m = herz3d(g.root, '#ff6f9a', .12, [g.fig ? g.fig.position.x : 1.3, 1.9, .2], [0, 0, 0], .6); m.material = m.material.clone(); m.material.transparent = true; g.herz = { m, t: 0 }; Snd.gut(4); g.gezeigt.add(0); Spiel.wort('Zuhören hilft!', v3(1.2, 2.1, .2)); const b = Spiel.gui.querySelector('[data-g="hoeren"]'); b?.remove(); if (g.pult && !g.pult.querySelector('.hj-dank')) { const p = document.createElement('p'); p.className = 'hj-kern hj-dank'; p.textContent = `${name(g.gast)}: „${zieh('rucksack', 'dank', HOER)}“`; g.pult.prepend(p); messe(g, g.pult); } return; }
         if (w === 'weiter') { if (g.steine.some(s => s.gast === g.gast && !s.zone)) return toast('Ein Stein liegt noch. Zieh ihn dorthin, wo er für dich passt.'); return abschied(g); }
         if (w === 'leeren') { for (const s of g.steine.filter(t => t.zone === 'rucksack')) { s.zone = null; s.art = 'fall'; s.v.set(zuf(-1.5, .5), 3.5, zuf(-.5, 1)); s.dreh.set(zuf(-6, 6), 0, zuf(-6, 6)); s.el?.remove(); s.el = null; } Snd.wusch?.(); g.fakt = 'Du darfst helfen. Aber du musst nicht alles tragen.'; return Spiel.ende(1, 'Federleicht!'); }
       },
@@ -594,11 +767,13 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
   const schlossBild = () => { const n = Herz.daten('schloss').steine || 0; return World.foto(`hj-schloss-${S.wer}-${n}`, () => SCH.bau(n), { px: 320, dy: .3 }); };
   Herz.neu({ id: 'schloss', name: 'Das Schloss des Mutes', kurz: 'Mutaufgaben im echten Leben lassen dein Schloss wachsen.', fuer: 'johanna', feld: 'mut', bild: schlossBild });
   {
-    const LOB = ['Mut heißt nicht, keine Angst zu haben. Mut heißt, es trotzdem zu probieren. Genau das hast du gemacht.', 'Es zählt, dass du dich getraut hast. Wie es ausgegangen ist, ist gar nicht so wichtig.', 'Dein Schloss wächst mit jedem mutigen Schritt. Und du wächst mit.', 'Du darfst richtig stolz auf dich sein.', 'Das war ein echter Schritt. Ich freu mich mit dir.'];
-    const VERSUCHT = ['Versuchen ist schon mutig! Dafür gibt es genauso einen neuen Baustein.', 'Du hast es probiert. Das ist der mutigste Teil.', 'Nicht jedes Mal klappt alles. Mutig warst du trotzdem.'];
+    const LOB = ['Mut heißt nicht, keine Angst zu haben. Mut heißt, es trotzdem zu probieren. Genau das hast du gemacht.', 'Es zählt, dass du dich getraut hast. Wie es ausgegangen ist, ist gar nicht so wichtig.', 'Dein Schloss wächst mit jedem mutigen Schritt. Und du wächst mit.', 'Du darfst richtig stolz auf dich sein.', 'Das war ein echter Schritt. Ich freu mich mit dir.',
+      'Wow! Ein neuer Baustein, weil du dich getraut hast.', 'Mutig sein kann man üben. Und du übst richtig gut.', 'Das war ein großer Schritt, auch wenn er sich klein angefühlt hat.', 'Dein Herz hat bestimmt ein bisschen geklopft. Und du hast es trotzdem gemacht.', 'Tyson macht vor Freude einen Hüpfer. Wuff!', 'Jeder mutige Schritt macht den nächsten leichter.', 'Du hast auf deine eigene Stimme gehört. Toll!', 'Das merkt sich dein Schloss für immer.', 'Siehst du? Du kannst mehr, als du manchmal denkst.', 'Mutig sein heißt auch: sich selbst wichtig nehmen. Genau das hast du gemacht.', 'Ich bin so stolz auf dich. Und du darfst es auch sein.'];
+    const VERSUCHT = ['Versuchen ist schon mutig! Dafür gibt es genauso einen neuen Baustein.', 'Du hast es probiert. Das ist der mutigste Teil.', 'Nicht jedes Mal klappt alles. Mutig warst du trotzdem.',
+      'Probieren ist der Anfang von allem. Gut gemacht!', 'Es hat noch nicht ganz geklappt? Egal. Du warst mutig.', 'Auch halbe Schritte bringen dich weiter.', 'Du hast dich getraut anzufangen. Das ist das Schwerste.', 'Nächstes Mal geht es vielleicht schon leichter. Heute warst du mutig.', 'Versuchen zählt genauso. Dein Schloss wächst trotzdem.'];
     const D = () => { const d = Herz.daten('schloss'); d.steine ||= 0; d.liste ||= []; if (d.aktiv === undefined) d.aktiv = -1; return d; };
     function wahl(g) {
-      g.phase = 'wahl'; g.zeigt = reihum('schloss', MUT, 3);
+      g.phase = 'wahl'; g.zeigt = reihum('schloss', MUT, 3, 'zeig'); for (const i of g.zeigt) gesehen('schloss', i, 'zeig'); /* Gezeigtes merken: „Andere zeigen“ bringt wirklich andere */
       zeig(`<div class="pult hj-pult hj-mut"><h2>Welche Mutaufgabe möchtest du ausprobieren?</h2><p class="hj-klein">Du machst sie im echten Leben. Ohne Zeitdruck.</p><div class="hj-karten">${g.zeigt.map(i => `<button class="hj-karte" data-g="w${i}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.4l-6.1 3.4 1.4-6.8-5.1-4.7 6.9-.8z"/></svg><span>${esc(MUT[i])}</span></button>`).join('')}</div><div class="reihe">${kn('mehr', 'Andere zeigen')}${kn('spaeter', 'Später')}</div>${D().liste.length ? '<button class="hj-link" data-g="buch">Mein Mutbuch</button>' : ''}</div>`, g);
     }
     function aktiv(g) {
@@ -614,7 +789,7 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
       const n = d.steine; d.steine++; d.aktiv = -1; speichern(); Herz.erinnere('schloss', 'Mutaufgabe: ' + (MUT[i] || ''));
       const p = SCH.teil(n); g.schloss.add(p); g.neu = { p, t: 0, n }; g.fahnen.push(...p.userData.fahnen); Snd.wusch?.();
       g.phase = 'lob';
-      zeig(`<div class="pult hj-pult hj-mut hj-lob"><div class="hj-band">${g.art === 'versucht' ? 'Du hast dich getraut!' : 'Das war mutig!'}</div><p>${esc(g.art === 'versucht' ? eins(VERSUCHT) : eins(LOB))}</p><p class="hj-neu">Neu in deinem Schloss: <b>${esc(SCH.name(n))}</b></p><div class="reihe">${kn('wahl', 'Neue Mutaufgabe', 'gelb')}${kn('buch', 'Mein Mutbuch')}</div>${kn('fertig', 'Fertig für heute', 'gruen', 'breit')}</div>`, g);
+      zeig(`<div class="pult hj-pult hj-mut hj-lob"><div class="hj-band">${g.art === 'versucht' ? 'Du hast dich getraut!' : 'Das war mutig!'}</div><p>${esc(g.art === 'versucht' ? zieh('schloss', 'versucht', VERSUCHT) : zieh('schloss', 'lob', LOB))}</p><p class="hj-neu">Neu in deinem Schloss: <b>${esc(SCH.name(n))}</b></p><div class="reihe">${kn('wahl', 'Neue Mutaufgabe', 'gelb')}${kn('buch', 'Mein Mutbuch')}</div>${kn('fertig', 'Fertig für heute', 'gruen', 'breit')}</div>`, g);
     }
     function buch(g) {
       g.zurueck = g.phase; g.phase = 'buch'; const l = privat.lies('schloss').slice().reverse();
@@ -663,6 +838,10 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
   // ========== 03.5 Die Fehlerwerkstatt ==========
   // Fips, ein tollpatschiger Erfinder-Kobold, macht Missgeschicke. Mit Malen, Tippen und Ziehen wird daraus etwas Neues.
   const PERFEKT = 'Ich muss nicht perfekt sein, um wertvoll zu sein.';
+  // Merksätze zum Schluss jeder Station, reihum ohne Wiederholung
+  const MERKS = [PERFEKT, 'Fehler sind Türen zu neuen Ideen.', 'Aus Versehen entstehen manchmal die schönsten Dinge.', 'Ich darf Fehler machen und trotzdem stolz auf mich sein.', 'Schief ist auch schön.', 'Wer etwas ausprobiert, macht auch mal Fehler. Das gehört dazu.', 'Ein Fehler sagt nichts darüber, wie toll ich bin.', 'Ich darf es nochmal versuchen. So oft ich will.', 'Fertig ist besser als perfekt.', 'Auch Erfinder und Künstlerinnen machen ständig Fehler.'];
+  // Schildtext auf höchstens zwei Zeilen: an Leerzeichen oder Bindestrich nahe der Mitte trennen
+  const zeilen = t => { if (t.length <= 13) return [t]; const m = t.length / 2; let b = -1; for (let i = 0; i < t.length; i++) if ((t[i] === ' ' || t[i] === '-') && (b < 0 || Math.abs(i - m) < Math.abs(b - m))) b = i; return b < 0 ? [t] : [t.slice(0, b + (t[b] === '-' ? 1 : 0)), t.slice(b + 1)]; };
   function kobold() {
     const f = new T.Group(), k = new T.Group(); f.add(k);
     const haut = M('#8fd36f', { roughness: .6 }), hose = M('#3f7fc4', { roughness: .85, art: 'stoff' }), schuh = M('#8a5a32'), dunkel = M('#1d2340', { roughness: .3 }), messing = M('#d9a441', { roughness: .3, metalness: .7 });
@@ -691,11 +870,11 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
     const holz = M('#b98a55'), TOPP = { sahne: ['Sahne', '#ffffff'], erdbeere: ['Erdbeere', '#e8394f'], streusel: ['Streusel', '#ff9fd0'], schoko: ['Schoko', '#6b3a1e'], kerze: ['Kerze', '#ffd84a'], blaubeere: ['Blaubeeren', '#4f5fd1'] };
     const FARBEN = ['#e8394f', '#ff9a3c', '#ffd84a', '#4fbf5a', '#3f8fe0', '#9a63e0', '#ffffff'];
     const ST = {
-      bild: { n: 'Das schiefe Bild', a: 'Ich wollte ein Pferd malen. Jetzt sieht es aus wie eine Kartoffel mit Beinen!', h: 'Mal mit dem Finger einfach dazu, was dir einfällt!', z: ['Wow! Daraus ist ein echtes Kunstwerk geworden!', 'Das hänge ich in mein Museum!'], titel: ['Kunstwerk:', 'Das Kartoffelpferd'] },
-      haus: { n: 'Das schiefe Haus', a: 'Mein Haus ist ganz schief geworden. Gleich kippt es um!', h: 'Tipp auf die Funkelsterne!', z: ['Ein Zauberschloss! Schief ist ja viel magischer!', 'Schloss Schiefenstein, wie wunderschön!'] },
-      farbe: { n: 'Die verschüttete Farbe', a: 'Hoppla! Ich bin gestolpert. Jetzt ist überall Farbe!', h: 'Zieh mit dem Finger durch die Farbe!', z: ['Was für ein buntes Muster! Das hängen wir auf!', 'Aus Klecksen ist ein Kunstwerk geworden!'] },
-      spielzeug: { n: 'Das verdrehte Spielzeug', a: 'Ich habe mein Auto falsch zusammengebaut. Die Räder sind oben!', h: 'Zieh die leuchtenden Teile zum Auto. Tippen geht auch.', z: ['Es fliegt! Eine ganz neue Erfindung!', 'Der Wolkenflitzer! So etwas gab es noch nie!'] },
-      kuchen: { n: 'Der platte Kuchen', a: 'Mein Kuchen ist zusammengefallen. Ganz platt!', h: 'Wähle etwas Leckeres und tipp auf den Kuchen.', z: ['Das Kuddelmuddel-Dessert! Sieht das lecker aus!', 'Mmmh! Der beste platte Kuchen der Welt!'] },
+      bild: { n: 'Das schiefe Bild', a: ['Ich wollte ein Pferd malen. Jetzt sieht es aus wie eine Kartoffel mit Beinen!', 'Hilfe! Mein Pferd sieht aus wie eine Kartoffel auf Stelzen!', 'Ich wollte ein Pony malen. Rausgekommen ist … ich weiß auch nicht genau.'], h: 'Mal mit dem Finger einfach dazu, was dir einfällt!', z: ['Wow! Daraus ist ein echtes Kunstwerk geworden!', 'Das hänge ich in mein Museum!', '„$“! So etwas Schönes hätte ich allein nie hinbekommen.', 'Aus meinem Fehler ist dein Kunstwerk geworden. Danke!', 'Ich gucke es mir jeden Tag an. Versprochen!', 'Ein Pferd? Eine Kartoffel? Egal, es ist wunderschön!'], t: ['Das Kartoffelpferd', 'Das Galoppel-Pferd', 'Pferd mit Fantasie', 'Das Knollen-Pony'] },
+      haus: { n: 'Das schiefe Haus', a: ['Mein Haus ist ganz schief geworden. Gleich kippt es um!', 'Ich habe ein Haus gebaut. Leider ist es ein bisschen … schräg.', 'Oh je, mein Haus lehnt sich zur Seite, als wäre es müde!'], h: 'Tipp auf die Funkelsterne!', z: ['Ein Zauberschloss! Schief ist ja viel magischer!', '$, wie wunderschön!', 'Da wohnen bestimmt Feen, die gern schräg tanzen.', 'Gerade Häuser gibt es viele. So eins gibt es nur einmal!', 'Wenn es wackelt, ist es eben ein Schaukelschloss!', 'Da ziehe ich sofort ein. Mit Tyson als Wachhund!'], t: ['Schloss Schiefenstein', 'Burg Wackelzahn', 'Turm Kippelig', 'Palast Schräghausen'] },
+      farbe: { n: 'Die verschüttete Farbe', a: ['Hoppla! Ich bin gestolpert. Jetzt ist überall Farbe!', 'Uiii! Ich bin über meine eigenen Füße gestolpert. Alles voller Farbe!', 'Oh nein, die Farbeimer sind umgekippt! Überall Kleckse!'], h: 'Zieh mit dem Finger durch die Farbe!', z: ['Was für ein buntes Muster! Das hängen wir auf!', 'Aus Klecksen ist ein Kunstwerk geworden!', 'Ich hab gekleckert, und du hast gezaubert!', 'So schöne Farben! Ein Glück, dass ich gestolpert bin.', 'Das sieht aus wie ein Regenbogen, der Purzelbäume schlägt.', 'Das nenne ich mal einen gelungenen Unfall!'] },
+      spielzeug: { n: 'Das verdrehte Spielzeug', a: ['Ich habe mein Auto falsch zusammengebaut. Die Räder sind oben!', 'Ups! Ich habe die Räder oben angeschraubt statt unten!', 'Mein Auto steht auf dem Kopf. Irgendwas habe ich falsch gebaut.'], h: 'Zieh die leuchtenden Teile zum Auto. Tippen geht auch.', z: ['Es fliegt! Eine ganz neue Erfindung!', '$! So etwas gab es noch nie!', 'Räder oben? Dann fliegt es eben. Genial!', 'Erfinder machen ständig Fehler. Daraus werden die besten Ideen.', 'Damit fliegen wir zum Mond. Na gut, bis zum Gartenzaun.', 'Ich wollte ein Auto. Jetzt habe ich etwas viel Besseres!'], t: ['Der Wolkenflitzer', 'Der Himmelsrutscher', 'Das Flug-Mobil', 'Der Sausewind'] },
+      kuchen: { n: 'Der platte Kuchen', a: ['Mein Kuchen ist zusammengefallen. Ganz platt!', 'Mein Kuchen sollte hoch werden. Jetzt ist er platt wie ein Pfannkuchen!', 'Pfffft! Da ist die ganze Luft aus meinem Kuchen raus.'], h: 'Wähle etwas Leckeres und tipp auf den Kuchen.', z: ['$! Sieht das lecker aus!', 'Mmmh! Der beste platte Kuchen der Welt!', 'Platt ist das neue Hoch!', 'Mir läuft schon das Wasser im Mund zusammen.', 'Sieht anders aus als geplant. Schmeckt bestimmt noch besser!', 'Den backe ich jetzt immer extra platt!'], t: ['Das Kuddelmuddel-Dessert', 'Plattkuchen deluxe', 'Die Krümelkrone', 'Der Schlemmerfladen'] },
     };
     const IDS = Object.keys(ST);
     const BLICK = { bild: { von: [0, .28, 1], auf: [-.05, 1.2, .2], w: 3.3, h: 2.75 }, haus: { von: [0, .35, 1], auf: [-.05, 1.15, .2], w: 3.3, h: 2.7 }, farbe: { von: [0, .75, 1], auf: [0, .85, .2], w: 3.3, h: 2.9 }, spielzeug: { von: [0, .5, 1], auf: [0, 1.0, .3], w: 3.1, h: 2.5 }, kuchen: { von: [0, .75, 1], auf: [0, .9, .2], w: 3.0, h: 2.4 } };
@@ -766,7 +945,7 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
       const id = g.reihe[g.nr], d = ST[id]; g.id2 = id; g.phase = 'hoppla'; g.ts = 0; gesehen('fehlerwerkstatt', IDS.indexOf(id));
       ({ bild: bauBild, haus: bauHaus, farbe: bauFarbe, spielzeug: bauSpielzeug, kuchen: bauKuchen })[id](g, g.st);
       g.fips.position.set(-1.2, 0, .5); g.fips.rotation.y = .5;
-      pult(g, `<div class="hj-fsagt"><img alt="" src="${fipsBild()}"><p><b>Fips:</b> „${esc(d.a)}“</p></div>`);
+      pult(g, `<div class="hj-fsagt"><img alt="" src="${fipsBild()}"><p><b>Fips:</b> „${esc(zieh('fehlerwerkstatt', 'a-' + id, d.a))}“</p></div>`);
     }
     function pult(g, h) { zeig(`<div class="pult hj-pult hj-werk">${h}</div>`, g); }
     function steuer(g) {
@@ -777,14 +956,14 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
       pult(g, `<p class="hj-anl">${esc(d.h)}</p>${k}${fertigKnopf}`);
     }
     function geschafft(g) {
-      if (g.phase === 'wow') return; const id = g.id2, d = ST[id]; g.phase = 'wow'; g.fertigT = 0; Snd.fanfare(); Snd.buzz(40); konfetti(40); Herz.erinnere('fehlerwerkstatt', d.n + ' verwandelt');
-      if (id === 'bild') { const r = new T.Group(); const gm = K.GOLD; for (const [b, h, x, y] of [[1.36, .08, 0, .515], [1.36, .08, 0, -.515], [.08, 1.1, .64, 0], [.08, 1.1, -.64, 0]]) bx(r, gm, [b, h, .06], [x, y, 0], undefined, .02); r.position.copy(g.lw.mesh.position); r.position.z += .02; r.rotation.x = -.12; g.st.add(r); g.rahmen = r; r.scale.setScalar(.01); tafel(g.st, d.titel, .9, .28, [.25, .38, .1], { fs: 54, w: 512, h: 160 }); }
+      if (g.phase === 'wow') return; const id = g.id2, d = ST[id]; g.phase = 'wow'; g.fertigT = 0; g.titel = d.t ? zieh('fehlerwerkstatt', 't-' + id, d.t) : ''; Snd.fanfare(); Snd.buzz(40); konfetti(40); Herz.erinnere('fehlerwerkstatt', d.n + ' verwandelt');
+      if (id === 'bild') { const r = new T.Group(); const gm = K.GOLD; for (const [b, h, x, y] of [[1.36, .08, 0, .515], [1.36, .08, 0, -.515], [.08, 1.1, .64, 0], [.08, 1.1, -.64, 0]]) bx(r, gm, [b, h, .06], [x, y, 0], undefined, .02); r.position.copy(g.lw.mesh.position); r.position.z += .02; r.rotation.x = -.12; g.st.add(r); g.rahmen = r; r.scale.setScalar(.01); tafel(g.st, ['Kunstwerk:', g.titel], .9, .28, [.25, .38, .1], { fs: 54, w: 512, h: 160 }); }
       if (id === 'farbe') { g.hebe = 0; const r = new T.Group(), gm = K.GOLD; for (const [b, h, x, y] of [[2.2, .1, 0, .68], [2.2, .1, 0, -.68], [.1, 1.46, 1.08, 0], [.1, 1.46, -1.08, 0]]) bx(r, gm, [b, h, .06], [x, y, 0], undefined, .02); g.lw.mesh.add(r); r.position.z = .02; g.rahmen = r; r.scale.setScalar(.01); }
-      if (id === 'kuchen') tafel(g.st, ['Das Kuddelmuddel-', 'Dessert'], .9, .3, [.2, .42, .62], { fs: 50, w: 512, h: 170 });
-      if (id === 'haus') tafel(g.st, ['Schloss', 'Schiefenstein'], .9, .3, [.2, .42, .62], { fs: 54, w: 512, h: 170 });
-      if (id === 'spielzeug') { g.fliegt = .001; tafel(g.st, ['Der Wolken-', 'flitzer'], .9, .3, [.2, .42, .62], { fs: 54, w: 512, h: 170 }); }
+      if (id === 'kuchen') tafel(g.st, zeilen(g.titel), .9, .3, [.2, .42, .62], { fs: 50, w: 512, h: 170 });
+      if (id === 'haus') tafel(g.st, zeilen(g.titel), .9, .3, [.2, .42, .62], { fs: 54, w: 512, h: 170 });
+      if (id === 'spielzeug') { g.fliegt = .001; tafel(g.st, zeilen(g.titel), .9, .3, [.2, .42, .62], { fs: 54, w: 512, h: 170 }); }
       const mehr = g.nr < g.reihe.length - 1;
-      pult(g, `<div class="hj-fsagt"><img alt="" src="${fipsBild()}"><p><b>Fips:</b> „${esc(eins(d.z))}“</p></div><p class="hj-perfekt">${PERFEKT}</p><div class="reihe">${mehr ? kn('weiter', 'Nächstes Missgeschick', 'gelb') : ''}${kn('ende', 'Fertig für heute', mehr ? 'hell' : 'gruen')}</div>`);
+      pult(g, `<div class="hj-fsagt"><img alt="" src="${fipsBild()}"><p><b>Fips:</b> „${esc(zieh('fehlerwerkstatt', 'z-' + id, d.z).replace('$', g.titel))}“</p></div><p class="hj-perfekt">${esc(g.merk = zieh('fehlerwerkstatt', 'merk', MERKS))}</p><div class="reihe">${mehr ? kn('weiter', 'Nächstes Missgeschick', 'gelb') : ''}${kn('ende', 'Fertig für heute', mehr ? 'hell' : 'gruen')}</div>`);
     }
     function malen(g, p, neu) {
       const h = Spiel.triff(p, [g.lw.mesh]); if (!h || !h.uv) { g.letzt = null; return; } const c = g.lw.ctx, W = g.lw.W, H = g.lw.H, x = h.uv.x * W, y = (1 - h.uv.y) * H, l = g.letzt;
@@ -810,7 +989,7 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
         bx(g.root, M('#d9b98a'), [1.1, .8, .03], [1.9, 1.55, -2.36], undefined, .02); for (let i = 0; i < 5; i++) bx(g.root, K.STEEL, [.04, .35, .03], [1.5 + i * .2, 1.55, -2.32], [0, 0, (i - 2) * .1], .01);
         g.fips = kobold(); g.fips.scale.setScalar(.95); g.root.add(g.fips);
         g.du = Fig.mensch(S.wer); g.du.position.set(1.2, 0, -.75); g.du.rotation.y = -.4; g.du.scale.setScalar(.85); g.root.add(g.du);
-        g.reihe = reihum('fehlerwerkstatt', IDS, 5).map(i => IDS[i]); g.nr = 0; station(g);
+        g.reihe = reihum('fehlerwerkstatt', IDS, 3).map(i => IDS[i]); /* je Besuch drei, beim nächsten Mal zuerst die anderen */ g.nr = 0; station(g);
       },
       step(g, dt) {
         g.u += (g.uZ - g.u) * Math.min(1, dt * 5); g.ts += dt; const t = g.ts, id = g.id2;
@@ -859,11 +1038,12 @@ Was macht einen richtig schönen Tag für dich aus?|Zeit mit Freunden|Draußen s
         if (w[0] === 't' && TOPP[w.slice(1)]) { g.wahl = w.slice(1); return steuer(g); }
         if (w === 'fertig') { if (g.id2 === 'kuchen' && g.belag.length < 4) return toast('Noch ein bisschen mehr Leckeres!'); if (g.id2 !== 'kuchen' && g.mal < 120) return toast('Mal noch ein bisschen weiter!'); return geschafft(g); }
         if (w === 'weiter') { g.nr++; g.rahmen = null; g.kreisel = null; g.belag = null; g.fliegt = 0; g.prop = null; g.teile = null; g.hebe = undefined; station(g); return; }
-        if (w === 'ende') { g.fakt = PERFEKT; Spiel.ende(1, 'Was für eine Werkstatt!'); }
+        if (w === 'ende') { g.fakt = g.merk || PERFEKT; Spiel.ende(1, 'Was für eine Werkstatt!'); }
       },
     });
   }
 
   // Für Anrufe und die tägliche Mission: eine zufällige Mutaufgabe
-  return { mission: () => eins(MUT), person };
+  // vielfalt: nur zum Nachzählen und für test/vielfalt.js (liest nichts, ändert nichts)
+  return { mission: () => eins(MUT), person, vielfalt: { reihum, gesehen, zieh, FRAGEN, WARM, GEDACHT, NICHT, SIT, ENDE_ENT, GAESTE, RE, TSCHUESS, HOER, MUT, LEUTE, MERKS } };
 })();

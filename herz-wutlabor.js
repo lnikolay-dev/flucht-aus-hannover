@@ -78,20 +78,95 @@ const Wutlabor = (() => {
   };
   const FERTIG = '<button class="wl-fertig" data-g="fertig">Fertig</button>';
   const ANTW = [['gut', 'Ja, gut', 'gelb'], ['etwas', 'Ein bisschen', 'hell'], ['nicht', 'Heute nicht', 'hell']];
-  const DANKE = {
-    gut: ['Schön! Ich merke mir: {x} tut dir gut.', 'Wie schön, dass dir {x} gutgetan hat. Das kannst du dir merken.', 'Toll, dass du das für dich entdeckt hast.'],
-    etwas: ['Ein bisschen ist auch schön. Jedes Ausprobieren hilft dir, dich besser kennenzulernen.', 'Danke, dass du es ehrlich sagst. Manchmal hilft etwas ein bisschen, und das zählt auch.'],
-    nicht: ['Danke, dass du ehrlich bist. Heute passt vielleicht etwas anderes besser. Das ist völlig in Ordnung.', 'Gut, dass du das spürst. Nicht alles hilft jeden Tag. Du darfst einfach etwas anderes probieren.'],
+  // Abwechslung: Tyson fragt jedes Mal ein bisschen anders. Die drei Antworten bleiben gut/etwas/nicht (für „Was dir guttut“), nur die Worte wechseln.
+  const TYP = {
+    gut: ['Ja, gut', 'Ein bisschen', 'Heute nicht'], wetter: ['Sonnig', 'Ein paar Wolken', 'Noch grau'], bauch: ['Ganz locker', 'Etwas lockerer', 'Noch fest'],
+    koerper: ['Ganz entspannt', 'Etwas entspannter', 'Noch angespannt'], wieder: ['Ja, bestimmt', 'Vielleicht', 'Lieber was anderes'], laune: ['Besser', 'Etwas besser', 'Wie vorher'],
+    thermo: ['Ganz kühl', 'Lauwarm', 'Noch heiß'], kraft: ['Ja, ganz viel', 'Ein bisschen', 'Kaum'], wut: ['Viel kleiner', 'Etwas kleiner', 'Noch gleich groß'],
+    leicht: ['Ja, viel leichter', 'Etwas leichter', 'Noch schwer'], ruhe: ['Ja, viel ruhiger', 'Ein bisschen', 'Noch nicht'], atem: ['Ja, ganz ruhig', 'Etwas langsamer', 'Noch schnell'],
   };
+  // [Frage, Antwort-Art, für: '' = alle, 'kraft'/'ruhig' oder eine Aktivität]
+  const FRAGEN = [
+    ['Hat dir das gutgetan?', 'gut', ''], ['Wie ist dein Gefühlswetter jetzt?', 'wetter', ''], ['Wie fühlt sich dein Bauch jetzt an?', 'bauch', ''],
+    ['Spür mal in deine Schultern. Wie fühlen sie sich jetzt an?', 'koerper', ''], ['Würdest du das wieder machen, wenn du dich ärgerst?', 'wieder', ''],
+    ['Wie ist deine Laune jetzt, verglichen mit vorher?', 'laune', ''], ['Stell dir ein Wut-Thermometer vor. Wie warm ist es jetzt?', 'thermo', ''],
+    ['Spür mal in deine Hände. Wie fühlen sie sich jetzt an?', 'koerper', ''], ['Ich schnuppere an dir: Riecht da jemand nach guter Laune? Hat es dir gutgetan?', 'gut', ''],
+    ['Wenn dein Gefühl jetzt ein Wetter wäre, welches wäre es?', 'wetter', ''], ['Wie fühlt sich dein Körper jetzt an, nach dem Spielen?', 'koerper', ''],
+    ['Passt das zu dir, wenn du mal wieder wütend bist?', 'wieder', ''],
+    ['Ist ein bisschen Wut rausgeflogen?', 'kraft', 'kraft'], ['Hast du deine Kraft gut rauslassen können?', 'kraft', 'kraft'], ['Wie heiß ist deine Wut jetzt noch?', 'thermo', 'kraft'],
+    ['Ist deine Wut jetzt kleiner geworden?', 'wut', 'kraft'], ['Fühlt sich dein Körper jetzt leichter an?', 'leicht', 'kraft'],
+    ['Bist du jetzt ein bisschen ruhiger?', 'ruhe', 'ruhig'], ['Ist dein Atem jetzt langsamer geworden?', 'atem', 'ruhig'], ['Ist es in deinem Kopf jetzt etwas stiller?', 'ruhe', 'ruhig'],
+    ['Wie weich fühlt sich dein Körper jetzt an?', 'koerper', 'ruhig'], ['Leg eine Hand aufs Herz. Klopft es jetzt ruhiger?', 'ruhe', 'ruhig'],
+    ['Haben die Schneebälle ein bisschen Wut mitgenommen?', 'kraft', 'schnee'], ['Hat der Boxsack deine Wut gut aufgefangen?', 'kraft', 'box'], ['Ist mit den Steinen ein bisschen Ärger weggehüpft?', 'kraft', 'steine'],
+    ['Hat das langsame Pusten dich ruhiger gemacht?', 'ruhe', 'blasen'], ['Wie ist dein Atem nach dem Ballon-Aufblasen?', 'atem', 'ballon'], ['Hat das sanfte Streichen im Garten gutgetan?', 'gut', 'garten'],
+    ['Ist das Feuer in dir jetzt auch gemütlicher geworden?', 'thermo', 'feuer'], ['Ist es in dir jetzt so still wie auf dem See?', 'ruhe', 'see'], ['Hat das Ausmalen deinen Kopf ein bisschen sortiert?', 'gut', 'mandala'],
+    ['Haben dich die Töne ein bisschen sanfter gemacht?', 'ruhe', 'musik'], ['Leuchtet es in dir jetzt auch ein bisschen?', 'gut', 'stern'], ['Sind ein paar graue Wolken in dir weitergezogen?', 'wetter', 'wolken'],
+  ];
+  const DANKE = {
+    gut: ['Schön! Ich merke mir: {x} tut dir gut.', 'Wie schön, dass dir {x} gutgetan hat. Das kannst du dir merken.', 'Toll, dass du das für dich entdeckt hast.', 'Juhu! Jetzt weißt du etwas Wichtiges über dich: {x} hilft dir.', 'Mein Schwanzstummel wackelt vor Freude. Schön, dass es dir hilft!', 'Super! {x} kommt auf deine Liste mit Sachen, die dir guttun.', 'Wie gut, dass du so genau in dich hineinspürst.', 'Das freut mich. Beim nächsten großen Gefühl weißt du schon, was du machen kannst.'],
+    etwas: ['Ein bisschen ist auch schön. Jedes Ausprobieren hilft dir, dich besser kennenzulernen.', 'Danke, dass du es ehrlich sagst. Manchmal hilft etwas ein bisschen, und das zählt auch.', 'Ein bisschen ist schon richtig viel. Jeder kleine Schritt zählt.', 'Gut gespürt! Manchmal braucht es zwei Sachen hintereinander.', 'Danke, dass du so genau hinspürst. Vielleicht probierst du noch etwas anderes dazu.', 'Ein bisschen besser ist auch besser. Ich bin bei dir.', 'Wie eine Welle, die kleiner wird. Das hast du gut gemacht.', 'Prima, dass du das merkst. So lernst du dich immer besser kennen.'],
+    nicht: ['Danke, dass du ehrlich bist. Heute passt vielleicht etwas anderes besser. Das ist völlig in Ordnung.', 'Gut, dass du das spürst. Nicht alles hilft jeden Tag. Du darfst einfach etwas anderes probieren.', 'Danke, dass du es mir sagst. Große Gefühle brauchen manchmal etwas mehr Zeit.', 'Alles gut. Heute war vielleicht nicht der richtige Tag dafür. Das ist ganz normal.', 'Gut, dass du ehrlich bist. Du kannst gern noch etwas anderes ausprobieren oder einfach eine Pause machen.', 'Danke für deine ehrliche Antwort. Jeder Mensch ist anders, und das ist gut so.', 'Okay! Dann ist {x} eben nicht dein Ding. Gut zu wissen. Ich hab dich lieb.', 'Danke! Wenn dich etwas sehr lange ärgert, darfst du immer mit Mama, Papa oder einem anderen Erwachsenen reden.'],
+  };
+  // Kleine Wut-Tipps und Wissenshäppchen von Tyson: kommen nach jeder Antwort, ohne Wiederholung, bis alle einmal dran waren
+  const TIPPS = [
+    'Wut ist wie eine Welle: Sie wird groß, und dann geht sie wieder vorbei.', 'Alle Gefühle sind erlaubt. Nur wehtun darf man niemandem, auch nicht sich selbst.',
+    'Wut zeigt oft: Hier ist dir etwas wichtig. Das ist eigentlich eine gute Nachricht.', 'Wenn du wütend bist, wird dein Atem schnell. Langsames Ausatmen ist wie eine Bremse für die Wut.',
+    'Zähl langsam bis zehn, bevor du etwas sagst. So hat dein Kopf Zeit zum Nachdenken.', 'Wut spürt man im Körper: heißes Gesicht, feste Fäuste, schnelles Herz. Wer das merkt, kann früh etwas tun.',
+    'Hinter Wut versteckt sich manchmal ein anderes Gefühl, zum Beispiel Traurigkeit oder Enttäuschung.', 'Mit Worten sagen hilft: „Ich bin wütend, weil …“ So verstehen dich andere besser.',
+    'Bewegung hilft gegen Wut: rennen, hüpfen, tanzen oder sich kräftig ausschütteln.', 'Kaltes Wasser über die Hände oder ins Gesicht kann helfen, wieder ruhig zu werden.',
+    'Ein Ruheort hilft: eine Kuschelecke, dein Bett oder ein Platz draußen, nur für dich.', 'Auch Erwachsene werden wütend. Das ist ganz normal.',
+    'Nach einem Streit darf man sich wieder vertragen. Das macht beide stark.', 'Wenn jemand anders wütend ist, helfen oft ein bisschen Abstand und Zeit.',
+    'Hunde schütteln sich nach Aufregung einmal kräftig. Probier das auch: Ausschütteln von Kopf bis Fuß!', 'Ein Wut-Plan hilft: Überleg dir vorher, was du tun kannst, wenn die Wut kommt.',
+    'Hunger und Müdigkeit machen Wut größer. Ein Snack oder eine Pause können viel helfen.', 'Mal deine Wut auf ein Papier. Danach darfst du es zerknüllen.',
+    'Mach die Fäuste ganz fest, zähl bis fünf und lass dann locker. So lässt dein Körper Spannung los.', 'Du bist nicht deine Wut. Du hast gerade ein Gefühl, und es geht wieder vorbei.',
+    'Musik kann Gefühle verändern. Ein Lieblingslied ist wie eine kleine Pause für den Kopf.', 'Sag „Stopp!“, wenn dir etwas zu viel wird. Das ist erlaubt und klug.',
+    'Kuscheln kann helfen. Auch ein Kuscheltier zählt. Oder ein Hund mit Windel.', 'Wenn du wütend bist, musst du nicht sofort etwas entscheiden. Erst ruhig werden, dann reden.',
+    'Gefühle haben Namen: sauer, genervt, enttäuscht, eifersüchtig. Je genauer du es weißt, desto leichter wird es.', 'Lachen und Wut passen schlecht zusammen. Manchmal hilft eine Grimasse im Spiegel.',
+    'Viereck-Atmen: vier Sekunden einatmen, vier halten, vier ausatmen, vier warten. Wie ein Quadrat in die Luft malen.', 'Draußen sein hilft vielen: frische Luft, in den Himmel schauen, Vögel hören.',
+    'Wenn dir etwas Gemeines rausgerutscht ist: Eine Entschuldigung kann vieles wieder heil machen.', 'Such fünf Dinge, die du siehst, vier, die du hörst, und drei, die du fühlst. Das bringt den Kopf zur Ruhe.',
+    'Wenn dich etwas immer wieder sehr wütend oder traurig macht, erzähl es Mama, Papa oder einem anderen Erwachsenen, dem du vertraust.', 'Mein Trick: einmal richtig gähnen! Das lockert das Gesicht. Hunde gähnen auch, wenn sie sich beruhigen.',
+    'Wut ist Kraft. Du kannst sie in etwas Gutes stecken: Sport, Bauen oder Malen.', 'Es ist okay, wenn etwas nicht beim ersten Mal hilft. Manchmal muss man verschiedene Sachen ausprobieren.',
+    'Stell dir vor, deine Wut ist eine Pusteblume. Puste sie ganz langsam weg.', 'Eine Hand aufs Herz, eine auf den Bauch, langsam atmen. Spürst du, wie sich dein Bauch hebt?',
+  ];
+  // Tysons Vorschlag oben im Labor. {x} = Name, {k} = kurze Beschreibung.
+  const KOPF = {
+    alle: ['Ich hab eine Idee: Wie wäre es mit {x}?', 'Mein Hundenäschen sagt: {x} könnte heute schön sein.', 'Wenn du magst, probier mal {x}. Nur, wenn du Lust hast.', 'Ich glaube, heute passt {x} richtig gut. Oder was meinst du?', 'Wuff! {x} mag ich hier besonders gern.', 'Schau mal, {x}: {k}. Klingt gut, oder?', 'Ich würde ja {x} machen, aber meine Pfoten sind zu klein. Machst du es für mich?', 'Du entscheidest. Ich schlage nur vor: {x}.', 'Alles hier ist erlaubt. Mein Tipp für heute: {x}.', 'Kraft rauslassen oder ruhig werden? Ich denke gerade an {x}.', 'Ohne Plan hier? Such dir einfach was aus. Oder nimm {x}.', 'Ich setz mich daneben und schau zu. Wie wär’s mit {x}?'],
+    kraft: ['Viel Wut im Bauch? Bei {x} darf alles raus.', 'Lust auf Kraft? {x} wartet schon auf dich.', 'Manchmal muss Wut einfach raus. {x} ist dafür super.'],
+    ruhig: ['Lust auf Ruhe? {x} ist schön gemütlich.', 'Ganz leise und sanft: {x}. Ich kuschel mich daneben.', 'Wenn alles zu viel ist, hilft vielleicht {x}.'],
+    neu: ['{x} hast du noch gar nicht ausprobiert. Neugierig?', 'Hier gibt es noch etwas Neues für dich: {x}.', 'Wollen wir zusammen etwas entdecken? {x} kennst du noch nicht.'],
+  };
+  // Ziehen ohne Wiederholung: erst kommt alles einmal dran (gemischt), dann geht es von vorn los, nie direkt dasselbe wie zuletzt.
+  const kenn = t => { let h = 5381; for (const c of String(t)) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+  // ohne: Kennungen, die gerade erst dran waren und lieber noch warten sollen (wenn es noch anderes gibt)
+  function ziehe(topf, liste, ohne = []) {
+    const d = daten(), zg = d.zg ||= {}, l = zg[topf] ||= [], ks = liste.map(kenn); let frei = liste.filter((x, i) => !l.includes(ks[i]));
+    if (!frei.length) { const letzt = l.filter(k => ks.includes(k)).pop(); zg[topf] = l.filter(k => !ks.includes(k)); frei = liste.filter((x, i) => ks[i] !== letzt); if (!frei.length) frei = liste; }
+    const ruhig = frei.filter(x => !ohne.includes(kenn(x))), sonst = liste.filter(x => !ohne.includes(kenn(x))); if (ruhig.length) frei = ruhig; else if (ohne.length && sonst.length) frei = sonst;
+    const x = frei[Math.floor(Math.random() * frei.length)]; zg[topf].push(kenn(x)); if (zg[topf].length > 300) zg[topf].splice(0, zg[topf].length - 300); speichern(); return x;
+  }
+  // Die letzten vier Fragen (egal bei welcher Aktivität) und die letzte dieser Aktivität warten, damit auch beim Wechseln nichts gleich wiederkommt
+  const frageWahl = id => { const d = daten(), z = d.fz ||= [], fl = d.fl ||= {}, f = ziehe('frage', FRAGEN.filter(q => !q[2] || q[2] === id || q[2] === INFO[id]?.art).map(q => q[0]), [...z, fl[id]]); z.push(fl[id] = kenn(f)); if (z.length > 4) z.shift(); return FRAGEN.find(q => q[0] === f); };
+  const dankeWahl = (a, id) => ziehe('danke-' + a, DANKE[a] || DANKE.etwas).replace('{x}', INFO[id]?.name || 'das');
+  const tippWahl = () => ziehe('tipp', TIPPS);
+  // Vorschlag: am liebsten etwas, das noch nie ausprobiert wurde, sonst das, was am längsten her ist. Nie zweimal hintereinander dasselbe.
+  function kopfWahl() {
+    const d = daten(), alle = WL.map(([id]) => INFO[id]).filter(w => w.id !== d.vorschlag), nie = alle.filter(w => !d.a[w.id]);
+    const w = nie.length ? nie[Math.floor(Math.random() * nie.length)] : alle.sort((a, b) => (d.a[a.id].t || 0) - (d.a[b.id].t || 0))[Math.floor(Math.random() * Math.min(3, alle.length))];
+    d.vorschlag = w.id; const t = ziehe('kopf', [...KOPF.alle, ...KOPF[w.art], ...(nie.length ? KOPF.neu : [])]);
+    return { id: w.id, art: w.art, text: t.replace('{x}', w.name).replace('{k}', w.kurz) };
+  }
   const figurHtml = () => typeof Begleiter !== 'undefined' && Begleiter.bildHtml ? Begleiter.bildHtml(S.wer) : Fig.bild(S.wer);
+  // Tyson spricht im Gesprächs-Stil (Gesicht mit Pose und Sprechblase), sonst wie früher
+  const tysonSagt = (t, p) => typeof Begleiter !== 'undefined' && Begleiter.gespraech ? Begleiter.gespraech({ zeilen: [{ t, p }] }) : `<div class="sagt">${figurHtml()}<p>${t}</p></div>`;
   function frage(g) {
     g.frage = 1; Spiel.tipp(''); Spiel.gui.querySelector('.wl-fertig')?.remove();
-    Spiel.gui.insertAdjacentHTML('beforeend', `<div class="pult wl-frage"><div class="sagt">${figurHtml()}<p>Hat dir das gutgetan?</p></div><div class="wl-antw">${ANTW.map(([k, t, f]) => `<button class="knopf ${f}" data-g="a-${k}">${SVG[k]}${t}</button>`).join('')}</div><p class="klein">Jede Antwort ist richtig. Sie bleibt bei dir.</p><button class="wl-noch" data-g="weiter">Noch ein bisschen weitermachen</button></div>`);
+    const q = frageWahl(g.wl), L = TYP[q[1]] || TYP.gut;
+    Spiel.gui.insertAdjacentHTML('beforeend', `<div class="pult wl-frage">${tysonSagt(esc(q[0]), 'nachdenken')}<div class="wl-antw">${ANTW.map(([k, t, f], i) => `<button class="knopf ${f}" data-g="a-${k}">${SVG[k]}${L[i] || t}</button>`).join('')}</div><p class="klein">Jede Antwort ist richtig. Sie bleibt bei dir.</p><button class="wl-noch" data-g="weiter">Noch ein bisschen weitermachen</button></div>`);
   }
   function weiter(g) { g.frage = 0; Spiel.gui.querySelector('.wl-frage')?.remove(); Spiel.gui.insertAdjacentHTML('afterbegin', FERTIG); }
   function antwort(g, a) {
     const d = daten(), e = d.a[g.wl] ||= { gut: 0, etwas: 0, nicht: 0 }; e[a] = (e[a] || 0) + 1; e.t = Date.now(); d.zuletzt = g.wl; speichern();
-    g.fertig = 1; g.fakt = eins(DANKE[a]).replace('{x}', INFO[g.wl].name); Spiel.ende(1, a === 'nicht' ? 'Danke, dass du ehrlich bist.' : 'Danke fürs Ausprobieren!');
+    g.fertig = 1; g.fakt = `${dankeWahl(a, g.wl)} Übrigens: ${tippWahl()}`; Spiel.ende(1, a === 'nicht' ? 'Danke, dass du ehrlich bist.' : 'Danke fürs Ausprobieren!');
   }
   // Jede Aktivität bekommt denselben Rahmen. g.v ist das Fingertempo in Pixeln pro Sekunde.
   function wl(id, d) {
@@ -435,11 +510,13 @@ const Wutlabor = (() => {
     return `<div class="wl-karte ${w.art}"><button class="wl-los" data-wl="los" data-x="${w.id}"><img alt="" src="${bild(w.id)}"><b>${w.name}</b><small>${w.kurz}</small></button><button class="wl-herz ${an ? 'an' : ''}" data-wl="lieb" data-x="${w.id}" aria-pressed="${an}" aria-label="${w.name} als Liebling merken">${SVG.herz}</button></div>`;
   }
   function labor(ansicht = 'alle') {
-    eintragen(); const d = daten(), alle = WL.map(([id]) => INFO[id]), lieb = alle.filter(w => d.lieb[w.id]), rest = alle.filter(w => !d.lieb[w.id]);
+    eintragen(); const schonDa = !$('modal').hidden && $('blatt').classList.contains('wl-blatt'), d = daten(), alle = WL.map(([id]) => INFO[id]), lieb = alle.filter(w => d.lieb[w.id]), rest = alle.filter(w => !d.lieb[w.id]);
     let h = `<div class="kopf wl-kopf"><h2>Das Wutlabor</h2><button class="x" data-a="zu1" aria-label="Schließen">${SVG.x}</button></div>
       <div class="wl-held"><img alt="" src="${hauptbild()}"><p><b>Wut ist in Ordnung.</b> Hier probierst du aus, was dir guttut: richtig Kraft rauslassen oder ganz ruhig werden. Alles ist erlaubt.</p></div>
       <div class="wahl wl-wahl"><button class="${ansicht === 'alle' ? 'an' : ''}" data-wl="tab" data-x="alle">Alle 12</button><button class="${ansicht === 'gut' ? 'an' : ''}" data-wl="tab" data-x="gut">Was dir guttut</button></div>`;
     if (ansicht === 'alle') {
+      if (!schonDa || !kopfJetzt) kopfJetzt = kopfWahl();
+      h += tysonSagt(esc(kopfJetzt.text), kopfJetzt.art === 'kraft' ? 'mutig' : 'ruhig');
       if (lieb.length) h += `<h3 class="wl-h">Deine Lieblinge</h3><div class="wl-gitter">${lieb.map(w => karte(w, d)).join('')}</div>`;
       const kr = rest.filter(w => w.art === 'kraft'), ru = rest.filter(w => w.art === 'ruhig');
       if (kr.length) h += `<h3 class="wl-h">Kraft rauslassen</h3><div class="wl-gitter">${kr.map(w => karte(w, d)).join('')}</div>`;
@@ -447,14 +524,14 @@ const Wutlabor = (() => {
       h += '<p class="leise mitte wl-fuss">Tipp auf das Herz, dann steht eine Aktivität ganz oben.</p>';
     } else {
       const l = alle.map(w => ({ w, e: d.a[w.id] || {} })).filter(x => x.e.gut || x.e.etwas).sort((a, b) => (b.e.gut * 2 + (b.e.etwas || 0)) - (a.e.gut * 2 + (a.e.etwas || 0)) || (b.e.t || 0) - (a.e.t || 0));
-      if (!l.length) h += `<div class="sagt">${figurHtml()}<p>Probier einfach etwas aus. Danach fragt dich das Labor, ob es dir gutgetan hat. Hier entsteht dann deine eigene Liste.</p></div>`;
+      if (!l.length) h += tysonSagt('Probier einfach etwas aus. Danach fragt dich das Labor, ob es dir gutgetan hat. Hier entsteht dann deine eigene Liste.', 'ruhig');
       else h += `<p class="wl-satz">Das hat dir bisher gutgetan. Nur du siehst diese Liste, und sie darf sich jederzeit ändern.</p><div class="wl-liste">${l.map(({ w, e }) => `<button class="wl-zeile" data-wl="los" data-x="${w.id}"><img alt="" src="${bild(w.id)}"><span><b>${w.name}${d.lieb[w.id] ? ' <i class="wl-mini">' + SVG.herz + '</i>' : ''}</b><small>${[e.gut ? `${e.gut}-mal gut` : '', e.etwas ? `${e.etwas}-mal ein bisschen` : ''].filter(Boolean).join(' · ')}</small></span><em>${SVG.play}</em></button>`).join('')}</div>`;
       h += '<p class="leise mitte wl-fuss">Wenn dich etwas sehr lange ärgert oder traurig macht, erzähl es einem Erwachsenen, dem du vertraust.</p>';
     }
     const b = $('blatt'), y = !$('modal').hidden && b.classList.contains('wl-blatt') ? b.scrollTop : 0; blatt(h, 'voll wl-blatt'); b.scrollTop = y; ansichtJetzt = ansicht;
   }
   /* Ansicht nur hier merken, nie als data-wl am #blatt selbst: sonst hielte der Klick-Listener andere Fenster für das Labor. */
-  let ansichtJetzt = 'alle';
+  let ansichtJetzt = 'alle', kopfJetzt = null;
   const WL_AKTION = { los: 1, tab: 1, labor: 1, lieb: 1 };
   $('blatt').addEventListener('click', e => {
     /* Nur eigene Knöpfe im Fenster (nie #blatt selbst) und nur bekannte Aktionen; alles andere bleibt unberührt. */
@@ -468,5 +545,6 @@ const Wutlabor = (() => {
   });
 
   Herz.neu({ id: 'wutlabor', name: 'Das Wutlabor', kurz: 'Kraft rauslassen oder ruhig werden', fuer: 'paulina', feld: 'gefuehl', dom: true, oeffne() { labor(); }, bild: hauptbild });
-  return { oeffne: labor, liste: () => WL.map(([id]) => 'wl-' + id), bild };
+  // _vielfalt: nur zum Prüfen (test/vielfalt.js), ändert nichts am Spiel
+  return { oeffne: labor, liste: () => WL.map(([id]) => 'wl-' + id), bild, _vielfalt: { FRAGEN, TYP, DANKE, TIPPS, KOPF, ids: WL.map(([id]) => id), frageWahl, dankeWahl, tippWahl, kopfWahl } };
 })();

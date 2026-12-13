@@ -31,7 +31,7 @@
   }
   Spiel.neu('schwimmen', {
     tipp: () => 'Finger halten: tauchen. Loslassen: auftauchen und Luft holen.',
-    blick: g => ({ von: [0, .07, 1], auf: [g.sicht, -1.75, 0], w: 5.9, h: 9.6, oben: .12, unten: .03 }),
+    blick: g => { const lb = document.querySelector('#gui .luft')?.getBoundingClientRect(), H = Spiel.host.clientHeight || innerHeight; /* Becken unter dem Luft-Balken, damit Ente und Mama nicht dahinter verschwinden */ return { von: [0, .07, 1], auf: [g.sicht, -1.75, 0], w: 5.9, h: 9.6, oben: lb?.height ? Math.min(.45, Math.max(.12, (lb.bottom + 8) / H)) : .12, unten: .03 }; },
     start(g) {
       g.px = RAND + .3; g.y = -.1; g.vy = 0; g.dir = 1; g.sicht = 1.3; g.bahn = 0; g.halt = false; g.pk = 0; g.wp = 0; g.stoss = 0; g.schub = 0; g.brems = 0; g.kette = 0; g.max = LUFT[g.lv]; g.v0 = TEMPO[g.lv] * (g.gross ? 1.1 : 1); g.tf = Math.pow(g.v0 / 2.7, .9); g.mag = MAGNET[g.lv]; g.luft = g.max; g.not = false; g.fakt = Merk.frisch(REGELN, 1)[0]; Merk.merke(g.fakt); becken(g); g.bahnen = [0, 1, 2].map(i => bahn(g, i)); g.voll = g.bahnen.reduce((a, b) => a + b.ringe.reduce((c, r) => c + (r.gold ? 3 : 1), 0), 0);
       const f = FAMILIE[S.wer], anzug = S.wer === 'johanna' ? ['#22305e', '#e84c97'] : ['#22a39f', '#ffd84a']; g.fig = Fig.mensch(S.wer, { oben: anzug[0], unten: anzug[0], muster: anzug[1], trikot: 0, aermel: 0, kurz: 0, jacke: 0, rock: 0, langarm: 1, schuhe: f.haut, groesse: 1, brille: g.lv > 2 ? '#34507e' : g.lv > 0 ? '#22a39f' : 0 }); g.fig.scale.setScalar(.84); g.fig.position.y = -1.02; g.wer = new T.Group(); g.wer.add(g.fig); g.root.add(g.wer);

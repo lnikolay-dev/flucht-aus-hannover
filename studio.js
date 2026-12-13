@@ -6,6 +6,7 @@ const Studio = (() => {
   const nachhall = (ac, d = 1.4) => { const n = Math.round(ac.sampleRate * d), b = ac.createBuffer(2, n, ac.sampleRate); for (const c of [0, 1]) { const x = b.getChannelData(c); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3) * .5; } const k = ac.createConvolver(); k.buffer = b; return k; };
   // Die Band: Bass, Gitarre, Schlagzeug und auf Wunsch die Harfe mit der Melodie
   async function band(L, harfe = .5) {
+    if (L.mp3) return lade(Snd.ac(), L.mp3.karaoke); // echtes Lied: die aufgenommene Band (ohne Gesang)
     const key = L.id + harfe; if (C[key]) return C[key]; const P = liedplan(L), sr = 32000, ac = new OAC(2, Math.ceil((P.dauer + 1.5) * sr), sr), aus = ac.createDynamicsCompressor(), hall = nachhall(ac), hg = ac.createGain(), s = P.s, rg = L.art === 'reggae', di = L.art === 'disco'; aus.threshold.value = -14; aus.ratio.value = 3; aus.connect(ac.destination); hg.gain.value = .5; hall.connect(hg).connect(aus);
     const nz = ac.createBuffer(1, sr, sr), nx = nz.getChannelData(0); for (let i = 0; i < sr; i++) nx[i] = Math.random() * 2 - 1;
     const ton = (t, f, d, v, ty, pan = 0, tief = 0, h = 0) => { const o = ac.createOscillator(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); if (p.pan) p.pan.value = pan; o.type = ty; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + .008); g.gain.exponentialRampToValueAtTime(.0008, t + d); let x = o; if (tief) { const l = ac.createBiquadFilter(); l.type = 'lowpass'; l.frequency.setValueAtTime(tief * 2.4, t); l.frequency.exponentialRampToValueAtTime(tief, t + d * .6); o.connect(l); x = l; } x.connect(g).connect(p).connect(aus); if (h) p.connect(hall); o.start(t); o.stop(t + d + .02); };
@@ -22,9 +23,15 @@ const Studio = (() => {
     return C[key] = await render(ac);
   }
   const render = ac => new Promise((ok, nein) => { ac.oncomplete = e => ok(e.renderedBuffer); const p = ac.startRendering(); p?.then?.(ok, nein); });
-  const lade = async (ac, u) => { if (C[u]) return C[u]; const b = await (await fetch(u)).arrayBuffer(); return C[u] = await new Promise((ok, nein) => { const p = ac.decodeAudioData(b, ok, nein); p?.then?.(ok, nein); }); }, fanny = (ac, L) => lade(ac, `fanny-${L.id}.mp3`);
+  // MP3s erst laden, wenn das Lied gespielt wird. Entpackt ist ein Lied rund 70 MB groß, darum bleiben nur die letzten 3 Dateien im Speicher.
+  const MP3 = new Map(), lade = (ac, u) => { let p = MP3.get(u); if (p) { MP3.delete(u); MP3.set(u, p); return p; }
+    p = fetch(u).then(r => { if (!r.ok) throw Error(u + ': ' + r.status); return r.arrayBuffer(); }).then(b => new Promise((ok, nein) => { const q = (ac || new OAC(2, 1, 44100)).decodeAudioData(b, ok, nein); q?.then?.(ok, nein); }));
+    p.catch(() => { if (MP3.get(u) === p) MP3.delete(u); }); MP3.set(u, p); while (MP3.size > 3) MP3.delete(MP3.keys().next().value); return p; };
+  // Fannys Gesang allein (ohne Band): zum Vorsingen und als zweite Stimme im Refrain
+  const fanny = (ac, L) => L.mp3 ? lade(ac, L.mp3.stimme) : Promise.reject(Error('Kein Gesang für ' + L.id));
   // Mehrere Spuren auf einmal abspielen. Gibt Startzeit und Stopp zurück.
-  function spiel(ac, spuren) { try { if (navigator.audioSession) navigator.audioSession.type = ac.mikro ? 'play-and-record' : 'playback'; } catch {} const t0 = ac.currentTime + .12, l = spuren.map(([b, v]) => { const o = ac.createBufferSource(), g = ac.createGain(); o.buffer = b; g.gain.value = v; o.connect(g).connect(ac.destination); o.start(t0); return o; }); return { t0, aus() { for (const o of l) try { o.stop(); } catch {} } }; }
+  // vor = Sekunden Stille vor dem Lied (Vorlauf zum Einzählen). t0 ist der Liedanfang, liegt also in der Zukunft.
+  function spiel(ac, spuren, vor = 0) { try { if (navigator.audioSession) navigator.audioSession.type = ac.mikro ? 'play-and-record' : 'playback'; } catch {} const t0 = ac.currentTime + .12 + vor, l = spuren.map(([b, v]) => { const o = ac.createBufferSource(), g = ac.createGain(); o.buffer = b; g.gain.value = v; o.connect(g).connect(ac.destination); o.start(t0); return o; }); return { t0, aus() { for (const o of l) try { o.stop(); } catch {} } }; }
   // ---------- Mikrofon ----------
   const MERK = 'class A extends AudioWorkletProcessor{process(e){const x=e[0][0];if(x)this.port.postMessage([currentTime,x.slice(0)]);return true}}registerProcessor("merk",A)';
   async function mikro(ac, kh) {
@@ -46,10 +53,12 @@ const Studio = (() => {
   const pause = () => new Promise(r => setTimeout(r, 0));
   // Lautsprecher und Mikrofon sind immer ein bisschen zu spät. Wie viel, verrät der Vergleich mit den Silben.
   function verzug(x, sr, P) { const H = .01, N = Math.floor(x.length / sr / H), e = new Float32Array(N); for (let j = 0; j < N; j++) { let s = 0; const o = Math.floor(j * H * sr), n = Math.floor(H * sr); for (let i = 0; i < n; i++) s += (x[o + i] || 0) ** 2; e[j] = Math.log10(1e-5 + s / n); } let best = .1, bw = -1e9; for (let s = 0; s <= .42; s += .01) { let w = 0; for (const n of P.n) { const j = Math.round((n.t + s) / H); for (let k = 1; k < 6; k++) w += (e[j + k] || -5) - (e[j - k - 2] || -5); } w *= 1 - Math.abs(s - .12) * .6; if (w > bw) { bw = w; best = s; } } return best; }
-  async function mische(ac, L, x, t0, sr, weiter = () => {}) {
-    const P = liedplan(L); let sp = 0; for (const v of x) sp = Math.max(sp, Math.abs(v)); if (sp < .004) return { leer: 1 };
+  // bis = vorzeitig „Fertig“ gedrückt (Sekunden im Lied): Der Song endet nach der letzten ganz gesungenen Zeile und wird ausgeblendet
+  async function mische(ac, L, x, t0, sr, weiter = () => {}, bis = 0) {
+    let P = liedplan(L); if (bis) { const zl = P.zeilen.filter(z => z.bis < bis + .3); P = { ...P, zeilen: zl, n: P.n.filter(q => q.z < zl.length), dauer: Math.min(P.dauer, bis + 1.5) }; } if (!P.zeilen.length) return { leer: 1 };
+    let sp = 0; for (const v of x) sp = Math.max(sp, Math.abs(v)); if (sp < .004) return { leer: 1 };
     // x beginnt t0 Sekunden nach dem Liedanfang
-    const n = Math.ceil((P.dauer + 1) * sr), roh = new Float32Array(n), v0 = Math.round(t0 * sr); for (let i = 0; i < x.length; i++) if (i + v0 >= 0 && i + v0 < n) roh[i + v0] = x[i] / sp * .8; const vz = Math.round(verzug(roh, sr, P) * sr), st = new Float32Array(n); for (let i = 0; i < n - vz; i++) st[i] = roh[i + vz];
+    const n = Math.ceil((P.dauer + 1) * sr), v0 = Math.round(t0 * sr); let roh = new Float32Array(n); for (let i = 0; i < x.length; i++) if (i + v0 >= 0 && i + v0 < n) roh[i + v0] = x[i] / sp * .8; const vz = Math.round(verzug(roh, sr, P) * sr), st = new Float32Array(n); for (let i = 0; i < n - vz; i++) st[i] = roh[i + vz]; roh = null; // Speicher sparen (lange Lieder)
     const fein = new Float32Array(n); let da = 0, gut = 0, ges = 0; // Zeile für Zeile auf die Melodie setzen
     for (let z = 0; z < P.zeilen.length; z++) {
       const Z = P.zeilen[z], vor = z ? P.zeilen[z - 1].bis : Z.von - .4, A = Math.max(Z.von - .25, (vor + Z.von) / 2 - .02), E = z < P.zeilen.length - 1 ? (Z.bis + P.zeilen[z + 1].von) / 2 + .02 : Z.bis + .7, a = Math.round(A * sr), e = Math.min(n, Math.round(E * sr)), seg = st.slice(a, e), no = P.n.filter(q => q.z === z);
@@ -59,7 +68,7 @@ const Studio = (() => {
       for (let i = 0; i < y.length; i++) if (a + i >= 0) fein[a + i] += y[i] * Math.min(1, i / r, (y.length - i) / r); weiter((z + 1) / P.zeilen.length * .8); await pause();
     }
     const MR = 44100, oc = new OAC(2, Math.ceil((P.dauer + 1.2) * MR), MR), B = await band(L, .22), F = await fanny(ac, L).catch(() => null), sb = oc.createBuffer(1, n, sr); sb.getChannelData(0).set(fein);
-    const aus = oc.createDynamicsCompressor(), mk = oc.createGain(); aus.threshold.value = -8; aus.ratio.value = 3; aus.attack.value = .01; mk.gain.value = 1; aus.connect(mk).connect(oc.destination); const start = (b, v, t = 0) => { const o = oc.createBufferSource(), g = oc.createGain(); o.buffer = b; g.gain.value = v; o.connect(g); o.start(t); return g; }; start(B, .5).connect(aus);
+    const aus = oc.createDynamicsCompressor(), mk = oc.createGain(); aus.threshold.value = -8; aus.ratio.value = 3; aus.attack.value = .01; mk.gain.value = 1; if (bis) { mk.gain.setValueAtTime(1, P.dauer - 1.5); mk.gain.linearRampToValueAtTime(0, P.dauer + 1); } aus.connect(mk).connect(oc.destination); const start = (b, v, t = 0) => { const o = oc.createBufferSource(), g = oc.createGain(); o.buffer = b; g.gain.value = v; o.connect(g); o.start(t); return g; }; start(B, L.mp3 ? .4 : .5).connect(aus); // die echte Band ist lauter als die alte
     const f1 = oc.createBiquadFilter(), f2 = oc.createBiquadFilter(), k = oc.createDynamicsCompressor(), hall = nachhall(oc, 1.5), hg = oc.createGain(); f1.type = 'highpass'; f1.frequency.value = 90; f2.type = 'peaking'; f2.frequency.value = 3200; f2.gain.value = 2.5; f2.Q.value = .7; k.threshold.value = -24; k.ratio.value = 2.5; k.attack.value = .008; k.release.value = .2; hg.gain.value = .2; const sg = start(sb, 1.35); sg.connect(f1).connect(f2).connect(k).connect(aus); k.connect(hall).connect(hg).connect(aus);
     if (F) { const g = start(F, 0); for (const Z of P.zeilen) if (Z.ref) { g.gain.setValueAtTime(0, Z.von - .05); g.gain.linearRampToValueAtTime(.34, Z.von); g.gain.setValueAtTime(.34, Z.bis); g.gain.linearRampToValueAtTime(0, Z.bis + .04); } g.connect(aus); g.connect(hall); }
     const fertig = await render(oc); weiter(1); return { puffer: fertig, stimme: fein, q: da / ges * .6 + gut / ges * .4, da: da / ges, gut: gut / ges, verzug: vz / sr };
@@ -75,5 +84,7 @@ const Studio = (() => {
     return { alle, leg, hol: async id => blob(await tx('readonly', s => s.get(id))) }; })();
   // Warum gesperrt: 'claude' (eingebettet, Mikrofon verboten) oder 'browser' (z. B. Browser in WhatsApp oder einer App)
   const warum = () => !navigator.mediaDevices?.getUserMedia || !window.isSecureContext ? 'browser' : 'claude';
-  return { gesperrt, warum, band, fanny, spiel, mikro, mische, wav, ablage, ADRESSE: 'https://lnikolay-dev.github.io/flucht-aus-hannover/' };
+  // Echte Lieder, bei denen der Gesang fast sofort losgeht: 3 s Vorlauf, damit man den Countdown sieht
+  const vorlauf = P => P?.echt ? Math.max(0, 3 - (P.n[0]?.t || 0)) : 0;
+  return { gesperrt, warum, band, fanny, spiel, vorlauf, mikro, mische, wav, ablage, ADRESSE: 'https://lnikolay-dev.github.io/flucht-aus-hannover/' };
 })();

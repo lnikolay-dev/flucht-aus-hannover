@@ -16,9 +16,12 @@ const FLIEDER = [
     ['Ma-ma, Ma-ma, ich bin ge-sund,', 'e4 g4 e4 g4 a4.0.5 g4.0.5 f4.0.5 g4.1.5', 'C F/C', 0, 1], ['ge-sund wie un-ser Hund!', 'g4 a4 f4 d4 f4 g4.3', 'Dm G', 1, 1],
     ['Ma-ma, Ma-ma, komm, lach mit mir,', 'e4 g4 e4 g4 a4.0.5 g4.0.5 f4.0.5 g4.1.5', 'C F/C', 0, 1], ['ich bleib doch im-mer hier!', 'g4 a4 f4 d4 h3 c4.3', 'G C', 1, 1]] },
 ];
+// Fannys Lieder im Spiel: die echten Aufnahmen aus lieder-echt.js (Band und Gesang als MP3). Die kurzen Fassungen oben bleiben für test/fanny-singt.js.
+const FANNY_LIEDER = typeof ECHTE_LIEDER !== 'undefined' ? ECHTE_LIEDER.fanny : FLIEDER;
 // Alles in Sekunden: n = [Silbe, Anfang, Dauer, Tonhöhe in Hertz, Zeile, Wortanfang], ak = Akkorde, dauer = ganze Länge
 const VORSPIEL = 8, hertz = t => 440 * Math.pow(2, ({ c: -9, d: -7, e: -5, f: -4, g: -2, a: 0, h: 2 }[t[0]] + (+t[1] - 4) * 12) / 12);
 function liedplan(L) {
+  if (L.mp3 && typeof liedplanEcht === 'function') return liedplanEcht(L); // echtes Lied: Zeiten und Töne sind gemessen
   const s = 60 / L.bpm, n = [], ak = [], zeilen = []; L.z.forEach(([txt, mel, akk, auf, refrain], i) => {
     const silben = txt.split(' ').flatMap(w => w.split('-').map((x, k, a) => ({ x, wa: !k, we: k === a.length - 1 }))), toene = mel.split(' ').map(t => ({ h: hertz(t), d: +(t.slice(3) || 1) })), b0 = VORSPIEL + i * 8; let b = b0 - auf;
     if (silben.length !== toene.length) throw Error(`${L.id}: Zeile ${i + 1} hat ${silben.length} Silben, aber ${toene.length} Noten`); const von = b * s;
@@ -27,4 +30,4 @@ function liedplan(L) {
   });
   return { n, ak, zeilen, s, dauer: (VORSPIEL + L.z.length * 8 + 4) * s };
 }
-if (typeof module !== 'undefined') module.exports = { FLIEDER, liedplan };
+if (typeof module !== 'undefined') module.exports = { FLIEDER, FANNY_LIEDER, liedplan };

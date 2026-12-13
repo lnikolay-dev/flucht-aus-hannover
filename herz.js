@@ -12,8 +12,8 @@ const Herz = {
   anzahl: () => Herz.daten('_').n || 0,
   // Freie Texte der Kinder (Antworten, Gefühle, Erzähltes) nur auf diesem Gerät, nie im Spielstand: der wird online gesichert und auf beiden Handys geladen
   privat: {
-    lies(k, leer = null) { try { const v = JSON.parse(localStorage.getItem(`flucht-priv-${S.wer}-${k}`)); return v ?? leer; } catch { return leer; } },
-    schreib(k, v) { try { localStorage.setItem(`flucht-priv-${S.wer}-${k}`, JSON.stringify(v)); } catch {} },
+    lies(k, leer = null) { try { const v = JSON.parse(localStorage.getItem(`${SPK}priv-${S.wer}-${k}`)); return v ?? leer; } catch { return leer; } },
+    schreib(k, v) { try { localStorage.setItem(`${SPK}priv-${S.wer}-${k}`, JSON.stringify(v)); } catch {} },
   },
   // Reihenfolge für die eigene Ecke: Eigenes zuerst, Rest darunter. Nie als Schwäche benennen.
   fuer(wer = S.wer) { const eigen = HERZ.filter(h => h.fuer === wer || h.fuer === 'beide'), rest = HERZ.filter(h => !eigen.includes(h)); return { eigen, rest }; },
@@ -22,8 +22,10 @@ const Herz = {
   danach(id, text) {
     const h = HERZ.find(x => x.id === id); Herz.erinnere(id, text || h?.name); World.mount($('szene')); zeige();
     const b = typeof Begleiter !== 'undefined' ? Begleiter : null, wer = b ? b.bildHtml(S.wer) : Fig.bild(S.wer), name = b ? b.name(S.wer) : S.name;
-    const lob = eins(['Schön, dass du dir Zeit dafür genommen hast.', 'Ich mag, wie du das gemacht hast.', 'Das war mutig von dir.', 'Danke, dass du das mit mir geteilt hast.', 'Du bist gut, so wie du bist.', 'Ich bin gern bei dir.', 'Ich hab dich lieb, einfach so.', 'Du bist liebenswert, auch an schweren Tagen.']);
-    blatt(`<div class="sagt gross">${wer}<p>„${esc(text || lob)}"${text ? `<small>${esc(lob)}</small>` : ''}</p></div><button class="knopf gruen breit" data-a="zu">Weiter</button><p class="leise mitte">${esc(name)} sammelt das als schöne Erinnerung.</p>`);
+    const lob = b?.lob?.() || eins(['Schön, dass du dir Zeit dafür genommen hast.', 'Ich mag, wie du das gemacht hast.', 'Das war mutig von dir.', 'Danke, dass du das mit mir geteilt hast.', 'Du bist gut, so wie du bist.', 'Ich bin gern bei dir.', 'Ich hab dich lieb, einfach so.', 'Du bist liebenswert, auch an schweren Tagen.']);
+    /* Tyson spricht im Gesprächs-Stil (Begleiter.gespraech): Gesicht mit Freude-Pose und Sprechblasen */
+    const rede = b?.gespraech ? b.gespraech({ gross: 1, zeilen: [{ t: esc(text || lob), p: 'jubel' }, text ? { t: esc(lob), p: 'jubel', klein: 1 } : null] }) : `<div class="sagt gross">${wer}<p>„${esc(text || lob)}"${text ? `<small>${esc(lob)}</small>` : ''}</p></div>`;
+    blatt(`${rede}<button class="knopf gruen breit" data-a="zu">Weiter</button><p class="leise mitte">${esc(name)} sammelt das als schöne Erinnerung.</p>`);
     /* Neuigkeiten vom Begleiter erst nach dem Schließen der Karte, sonst verdecken sie den Text */
     $('blatt').querySelector('[data-a="zu"]')?.addEventListener('click', () => setTimeout(() => b?.nachUebung?.(id), 350), { once: true });
   },

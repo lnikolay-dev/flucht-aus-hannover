@@ -222,12 +222,16 @@ const Stimme = (() => {
   const puffer = {}, lade = u => { const ac = Snd.ac(); if (!u || !ac) return null; return puffer[u] ||= bytes(u).then(b => new Promise((ok, nein) => { const p = ac.decodeAudioData(b, ok, nein); p?.then?.(ok, nein); })).catch(e => { delete puffer[u]; throw e; }); };
   let quelle = null, nr = 0; const halt = () => { nr++; if (quelle) { quelle.onended = null; try { quelle.stop(); } catch {} quelle = null; } };
   const weck = () => { const ac = Snd.ac(); if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }; addEventListener('pointerdown', weck, true); addEventListener('touchend', weck, true);
-  const sprich = (t, ende, frau) => { try { const v = wahl(frau); if (!s || !v) return false; s.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[„“"]/g, '')); u.voice = v; u.lang = v.lang; u.rate = 1.02; u.pitch = frau ? .9 : MA.test(v.name) ? 1 : .85; u.onend = u.onerror = ende; s.speak(u); Stimme.letzte = u; return true; } catch { return false; } };
+  // an(dauer): meldet, dass wirklich etwas zu hören ist. Sagt der Anruf dann false (schon weiter), wird gleich abgebrochen.
+  const sprich = (t, ende, frau, an) => { try { const v = wahl(frau); if (!s || !v) return false; s.cancel(); const u = new SpeechSynthesisUtterance(t.replace(/[„“"]/g, '')); u.voice = v; u.lang = v.lang; u.rate = 1.02; u.pitch = frau ? .9 : MA.test(v.name) ? 1 : .85; u.onend = u.onerror = ende; if (an) u.onstart = () => { if (an(0) === false) try { s.cancel(); } catch {} }; s.speak(u); Stimme.letzte = u; return true; } catch { return false; } };
   return { geht: () => !!s && da().length > 0, lade: u => { lade(u)?.catch(() => {}); }, still() { try { s?.cancel(); } catch {} halt(); },
-    sag(t, ende, frau, datei) { halt(); const ac = datei && Snd.ac(); if (!ac) return sprich(t, ende, frau); try { s?.cancel(); } catch {} const n = nr;
+    sag(t, ende, frau, datei, an) { halt(); const ac = datei && Snd.ac(); if (!ac) return sprich(t, ende, frau, an); try { s?.cancel(); } catch {} const n = nr;
       try { if (navigator.audioSession && !ac.mikro) navigator.audioSession.type = 'playback'; } catch {} if (ac.state !== 'running') ac.resume().catch(() => {});
-      lade(datei).then(b => { if (n !== nr) return; const q = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1.15; q.buffer = b; q.connect(g).connect(ac.destination); q.onended = () => { if (quelle === q) { quelle = null; ende?.(); } }; quelle = q; q.start(); Stimme.letzte = { datei, ac: ac.state }; },
-        e => { console.warn('Stimme', datei, e); if (n === nr && !sprich(t, ende, frau)) ende?.(); }); return true; } };
+      // Im Anruf (an gesetzt) nur abspielen, wenn der Tonmotor wirklich läuft. Gesperrt: nicht heimlich warten, der Anruf geht nach Textlänge weiter.
+      // Alle anderen (Nachrichtenkarten, Flug, Erklärungen) reihen wie bisher ein: der Satz kommt, sobald der Ton frei ist.
+      lade(datei).then(b => { if (n !== nr) return; const go = () => { if (n !== nr) return; if (an && ac.state !== 'running') return void ende?.(); const q = ac.createBufferSource(), g = ac.createGain(); g.gain.value = 1.15; q.buffer = b; q.connect(g).connect(ac.destination); q.onended = () => { if (quelle === q) { quelle = null; ende?.(); } }; quelle = q; q.start(); Stimme.letzte = { datei, ac: ac.state }; if (an && an(b.duration) === false) halt(); };
+        ac.state === 'running' || !an ? go() : Promise.race([ac.resume(), new Promise(r => setTimeout(r, 600))]).then(go, go); },
+        e => { console.warn('Stimme', datei, e); if (n === nr && !sprich(t, ende, frau, an)) ende?.(); }); return true; } };
 })();
 
 // ---------- Anrufe: oben das Videobild, darunter der Chat mit Sprechblasen ----------
@@ -243,19 +247,25 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
   // ---------- Chat ----------
   const unten = g => { g.ch.scrollTo({ top: 1e6, behavior: 'smooth' }); };
   function zeile(g, er, innen, kl = '') { const d = document.createElement('div'); d.className = `bz ${er ? 'er' : 'ich'} ${kl}`; d.innerHTML = Fig.bild(er ? g.wer : S.wer) + innen; g.ch.append(d); const n = d.previousElementSibling; if (n?.classList.contains(er ? 'er' : 'ich')) d.classList.add('folgt'); while (g.ch.children.length > 4) g.ch.firstChild.remove(); unten(g); return d; } // Nur die letzten Blasen, sonst wird es unübersichtlich
-  function knoepfe(g, l) { g.kn = l; g.kb.innerHTML = l.map((k, i) => `<button class="knopf ${k.kl || 'hell'}" data-g="${i}">${k.t}</button>`).join(''); unten(g); }
+  function knoepfe(g, l) { g.kn = l; g.kb.innerHTML = l.map((k, i) => `<button class="knopf ${k.kl || 'hell'}" data-g="${i}">${k.t}</button>`).join(''); anfang(g); }
+  // Kommen die Antwort-Knöpfe, wird der Chat kleiner: dann soll der Anfang von dem zu sehen sein, was Onkel Lars zuletzt gesagt hat (nicht nur das Satzende)
+  function anfang(g) { const ch = g.ch, l = [...ch.children].filter(e => e.classList.contains('bz')); let i = l.length - 1; if (i < 0 || !l[i].classList.contains('er')) return unten(g); const y = e => ch.scrollTop + e.getBoundingClientRect().top - ch.getBoundingClientRect().top - 24; while (i > 0 && l[i - 1].classList.contains('er')) i--; const z = y(l[i]); /* immer ab dem Anfang von dem, was Lars gerade gesagt hat (unter dem oberen Ausblend-Rand), nie mitten im Satz; passt nicht alles, liest man nach unten weiter */ ch.scrollTo({ top: Math.min(ch.scrollHeight - ch.clientHeight, Math.max(0, z)), behavior: 'smooth' }); }
   const ton = g => { const b = g.vb; b.innerHTML = IV(S.vor); b.setAttribute('aria-pressed', !!S.vor); b.setAttribute('aria-label', `Vorlesen ${S.vor ? 'ausschalten' : 'einschalten'}`); };
   // Reiht Blasen auf. Eine Blase ist Text oder { t, kl, f: passiert beim Erscheinen }. Danach kommen die Knöpfe.
-  function sag(g, l, kn, laune) { for (const x of [].concat(l)) if (typeof x === 'string') for (const t of stuecke(x)) g.q.push({ t, h: esc(t) }); else g.q.push(x); g.nach = kn; g.kn = []; g.kb.innerHTML = ''; if (laune) { g.laune = laune; g.lt = g.t; } }
+  // Aufnahmen aller Blasen gleich vorladen, nicht erst kurz vor der Blase (die Pakete sind groß, über Mobilfunk dauert das)
+  function sag(g, l, kn, laune) { for (const x of [].concat(l)) if (typeof x === 'string') for (const t of stuecke(x)) g.q.push({ t, h: esc(t) }); else g.q.push(x); if (S.vor && S.ton) for (const x of g.q) Stimme.lade(echt(g, x.t)); g.nach = kn; g.kn = []; g.kb.innerHTML = ''; if (laune) { g.laune = laune; g.lt = g.t; } }
   const ich = (g, t) => { zeile(g, 0, `<p>${esc(t)}</p>`); (g.vl ||= []).push(['ich', t]); };
   function takt(g) {
-    if (g.ph === 'tippt' && g.t > g.bis) { const b = g.q.shift(); g.tp.remove(); zeile(g, 1, `<p>${b.h || b.t}</p>`, b.kl); (g.vl ||= []).push(['er', b.t]); b.f?.(g); Snd.blub(); g.redet = g.t + .5 + b.t.length * .05; g.ph = 'liest'; g.bis = g.t + .3 + Math.min(2, b.t.length * .028); g.sp = 0; const nr = g.nr = (g.nr || 0) + 1; if (S.vor && S.ton && Stimme.sag(b.t, () => { if (g.nr === nr) { g.sp = 0; g.redet = Math.min(g.redet, g.t); } }, frau(g), echt(g, b.t))) { g.sp = g.t + 3 + b.t.length * .12; g.redet = g.sp; } }
+    if (g.ph === 'tippt' && g.t > g.bis) { const b = g.q.shift(); g.tp.remove(); zeile(g, 1, `<p>${b.h || b.t}</p>`, b.kl); (g.vl ||= []).push(['er', b.t]); b.f?.(g); Snd.blub(); const L = b.t.length; g.redet = g.t + .5 + L * .05; g.ph = 'liest'; g.bis = g.t + .7 + Math.min(4.8, L * .05); g.sp = 0; const nr = g.nr = (g.nr || 0) + 1; let lief = 0;
+      // Lesezeit nach Textlänge. Ist die Stimme wirklich zu hören, gibt sie das Tempo vor (bis zum Ende der Aufnahme). Startet sie nicht binnen 2 s, geht es nach der Lesezeit von selbst weiter.
+      // Kommt sie erst, wenn die Blase schon vorbei ist ('tippt' der nächsten), wird sie verworfen, sonst hört man einen abgehackten Satzanfang.
+      if (S.vor && S.ton && Stimme.sag(b.t, () => { if (g.nr === nr) { if (lief) { g.sp = g.t + .3; g.bis = Math.min(g.bis, g.t + .3); g.redet = g.t; } else g.sp = 0; } }, frau(g), echt(g, b.t), d => { if (g.nr !== nr || g.aus || g.ph !== 'liest') return false; lief = 1; g.sp = g.t + (d ? d + .5 : 2.5 + L * .075); g.bis = g.t + .2; g.redet = g.sp; })) g.sp = g.t + 2; }
     else if (g.ph === 'liest' && g.t > g.bis && !(g.sp > g.t)) g.ph = '';
     if (!g.ph) { if (g.q.length) { Stimme.lade(echt(g, g.q[0].t)); g.ph = 'tippt'; g.bis = g.t + .45 + Math.min(.5, g.q[0].t.length * .008); g.tp = zeile(g, 1, '<p><i></i><i></i><i></i></p>', 'tippt'); } else if (g.nach) { const k = g.nach; g.nach = null; typeof k === 'function' ? k(g) : knoepfe(g, k); } }
   }
   // ---------- Plaudern und Witze ----------
   const W = { t: 'Erzähl mir einen Witz!', kl: 'gelb gross', f: witz }, E = { t: 'Etwas anderes', kl: 'hell halb', f: g => sag(g, 'Na klar! Worüber reden wir?', menue) }, X = { t: 'Tschüss!', kl: 'hell halb', f: tschuess };
-  function menue(g) { knoepfe(g, [W, ...(g.wer === 'lars' && typeof Malle !== 'undefined' && Malle ? [{ t: 'Ab nach Malle!', kl: 'gelb halb', f: g => Malle.frag(g) }] : []), ...neu(PLAUDER, 2).map(x => ({ t: x[0], kl: 'hell halb', f: g => plausch(g, x) })), { t: 'Ich erzähle dir einen!', kl: 'hell halb', f: kindwitz }, ...(KI.ok && (g.frei || 0) < 8 ? [{ ...FREI, t: 'Ich will dir was erzählen …' }] : []), X]); }
+  function menue(g) { knoepfe(g, [W, ...(g.wer === 'lars' && typeof Malle !== 'undefined' && Malle && S.malle?.ein ? [{ t: 'Ab nach Malle!', kl: 'gelb halb', f: g => Malle.frag(g) }] : []), ...neu(PLAUDER, 2).map(x => ({ t: x[0], kl: 'hell halb', f: g => plausch(g, x) })), { t: 'Ich erzähle dir einen!', kl: 'hell halb', f: kindwitz }, ...(KI.ok && (g.frei || 0) < 8 ? [{ ...FREI, t: 'Ich will dir was erzählen …' }] : []), X]); }
   const NACH = [['Ja!', ['Wusste ich es doch!', 'Sehr gut! So mag ich das.']], ['Nein.', ['Oh. Na, dann beim nächsten Mal!', 'Auch gut. Ehrlich ist am besten.']], ['Weiß nicht.', ['Das ist auch eine ehrliche Antwort. Gefällt mir.', 'Macht nichts. Ich weiß auch oft nichts. Frag Tante Fanny!']]];
   // Endet Onkel Lars mit einer Frage, darf man darauf antworten. Mit KI auch frei.
   const antworten = (r, nach) => { const l = nach || (r.trim().endsWith('?') ? NACH.map(([k, a]) => [k, eins(a)]) : null); return l ? g => knoepfe(g, [...misch(l).map(([k, a]) => ({ t: k, kl: 'hell halb', f: g => sag(g, a, menue, 'lach') })), ...(KI.ok ? [FREI] : [])]) : menue; };
@@ -270,28 +280,114 @@ const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
   function witz(g) { const w = g.w = eines(pool()); S.witze = (S.witze || 0) + 1; speichern(); const z = { t: 'Hm, ich überlege …', kl: 'hell halb', f: g => sag(g, eins(['Lass dir Zeit. Ich kraule so lange die Kuh.', 'Kleiner Tipp: Es ist lustig.', 'Na? Na? Na?']), [{ t: 'Jetzt sag es!', kl: 'gelb gross', f: pointe }]) }; sag(g, [eines(VORWITZ), { t: w[0], kl: 'witz' }], [{ t: 'Keine Ahnung! Sag schon!', kl: 'gelb gross', f: pointe }, z]); }
   const mehr = [{ t: 'Noch einen!', kl: 'gelb gross', f: witz }, E, X];
   function knall(g) { Snd.tusch(); Snd.buzz([30, 60, 30, 60, 90]); g.laune = 'witz'; g.lt = g.t; const k = Spiel.v3(0, 2.75, .2); for (const x of [-.45, .45]) Spiel.fx.funken(k.clone().setX(x), 16, ['#ffd84a', '#ef5d60', '#22a39f', '#ffffff'], .5); }
-  function pointe(g) { sag(g, { t: g.w[1], kl: 'pointe', f: knall }, [{ t: 'Noch einen!', kl: 'gelb gross', f: witz }, { t: 'Haha, der war gut!', kl: 'hell halb', f: g => sag(g, eins(GUTW), mehr, 'lach') }, { t: 'Oh nein, so schlecht!', kl: 'hell halb', f: g => sag(g, eins(SCHLECHTW), mehr, 'lach') }, E, X]); }
+  // Die Witzfrage steht klein über der Pointe: auf kleinen Bildschirmen ist sie sonst schon nach oben weggerollt (style.css .bz.pointe small)
+  function pointe(g) { sag(g, { t: g.w[1], h: `<small>${esc(g.w[0])}</small>${esc(g.w[1])}`, kl: 'pointe', f: knall }, [{ t: 'Noch einen!', kl: 'gelb gross', f: witz }, { t: 'Haha, der war gut!', kl: 'hell halb', f: g => sag(g, eins(GUTW), mehr, 'lach') }, { t: 'Oh nein, so schlecht!', kl: 'hell halb', f: g => sag(g, eins(SCHLECHTW), mehr, 'lach') }, E, X]); }
   function kindwitz(g) { sag(g, eins(['Au ja! Schieß los, ich höre zu!', 'Oh, jetzt bin ich gespannt! Erzähl!', 'Moment, ich setze mich lieber hin. So, los!']), [{ t: 'Fertig erzählt!', kl: 'gelb gross', f: g => sag(g, { t: eins(KINDW), f: knall }, [{ t: 'Jetzt du wieder!', kl: 'gelb gross', f: witz }, E, X]) }]); }
   // Kompliment-Anruf: Onkel Lars ruft an, nur um etwas Liebes zu sagen. Danach kann man normal weiterplaudern.
   function lobt(g) { const L = g.o.lob; sag(g, L.l, [...misch(LOB_ANTWORT).slice(0, 3).map(([t, r]) => ({ t, f: g => sag(g, setz(eins(r)), menue, 'lach') })), ...(KI.ok ? [FREI] : [])]); }
   Anruf.sag = (...a) => sag(...a); Anruf.menue = g => menue(g);
   function tschuess(g) { sag(g, setz(eines(TSCHUESS)), g => { g.weg = g.t + 1.6; }, 'wink'); }
+  // Tipp-Anruf: Onkel Lars sagt, was als Nächstes sinnvoll wäre (ausgerechnet in app.js, Tipp). Knopftexte enden ohne Satzzeichen, sonst hält das Sprech-Studio sie für Lars-Sätze.
+  function tippt(g) { const o = g.o.tipp, E = Anruf.TEXT.ende; sag(g, o.l, [...(o.geh ? [{ t: 'Zeig mir das', kl: 'gruen gross', f: g => sag(g, E.zeig, g => { g.weg = g.t + 1.4; g.dann = o.geh; }, 'wink') }] : []), { t: 'Danke, Onkel Lars', kl: o.geh ? 'hell halb' : 'gruen gross', f: g => sag(g, E.danke, g => { g.weg = g.t + 1.4; }, 'wink') }]); }
+  // Führung durch Onkel Lars: Erklärungen beim ersten Besuch, Tipp-Anrufe, Malle-Hinweis. Feste Sätze für das Sprech-Studio (test/sprecher/saetze.mjs liest diesen Bereich):
+  // nur einfache Anführungszeichen, kein Apostroph, kein {n}, jeder Satz unter 130 Zeichen (dann bleibt er eine Blase und passt zu LARS_TON).
+  Anruf.TEXT = {
+    raum: {
+      haus: 'Das ist euer Haus mit Garten. Tipp auf ein Zimmer, dann gehst du hinein. In jedem Zimmer kannst du etwas spielen.',
+      eigen: 'Das ist dein Zimmer! Hier räumst du auf und machst Hausaufgaben. Tipp einfach auf einen gelben Spielen-Knopf.',
+      schwester: 'Das ist das Zimmer deiner Schwester. Hier könnt ihr euch Nachrichten schreiben und etwas in die Schatztruhe legen.',
+      kueche: 'Das ist die Küche. Hier kochst du glutenfrei, denn Paulina verträgt kein Gluten. Tipp auf Spielen und probier es aus!',
+      wohnen: 'Das ist das Wohnzimmer mit der Harfe. Hier spielst du echte Lieder. Tipp auf Spielen und zupf los!',
+      dach: 'Hier oben entsteht das Babyzimmer. Mama sagt dir, was das Baby noch braucht. Beim Spiel Mama helfen holst du ihr Sachen.',
+      tyson: 'Das ist Tyson! Er will gestreichelt, gefüttert und bespielt werden. Ein fröhlicher Tyson hilft dir am Auto.',
+      sport: 'Hier ist der Sport. Paulina spielt Hockey und Johanna schwimmt. Je mehr du übst, desto besser wirst du!',
+      werk: 'Das ist deine Schrottkiste. Hier kaufst du Autoteile und baust sie ein. Dafür brauchst du Geld und einen fröhlichen Tyson.',
+      tel: 'Hier kannst du mich, Tante Fanny und Oma und Opa anrufen. Wir freuen uns immer!',
+      laden: 'Das ist der Laden. Hier kaufst du bessere Ausrüstung. Damit werden die Spiele leichter und du schaffst mehr.',
+      ziel: 'Das ist die Reisekarte. Hier siehst du, wie weit es noch bis zu mir nach Weyarn ist.',
+      spiel: 'Hier siehst du, was deine Ausrüstung kann. Tipp oben auf den gelben Knopf Spielen, dann geht es los!',
+    },
+    hallo: ['Hallo! Ich hab da einen kleinen Tipp für dich.', 'Kurze Idee aus Bayern. Dann bin ich auch schon wieder weg.', 'Ich hab nachgedacht, was du als Nächstes machen könntest.'],
+    tipp: {
+      auftrag: 'Denk an meinen Auftrag! Unten auf dem Bildschirm steht, was du dafür machen musst.',
+      teil: 'Du hast genug Geld für ein neues Autoteil! Geh zu deiner Schrottkiste und bau es ein.',
+      tysonerst: 'Du hast genug Geld für ein Autoteil! Aber Tyson will erst mit dir spielen. Danach hilft er dir beim Schrauben.',
+      geld: 'Für das nächste Autoteil fehlt noch Geld. Spiel ein paar Runden, dann kommt es zusammen.',
+      fanny: 'Und wenn Tante Fanny anruft, geh ran! Bei ihr verdienst du am meisten.',
+      fahren: 'Dein Tank ist voll genug! Fahr ein Stück weiter in Richtung Weyarn.',
+      benzin: 'Dein Tank ist leer. Jedes Spiel bringt neues Benzin, dann fahrt ihr weiter nach Weyarn.',
+      tyson: 'Tyson ist ein bisschen traurig. Er möchte gern mit dir spielen.',
+      tysonneu: 'Hast du Tyson schon besucht? Tipp im Garten auf ihn, dann könnt ihr zusammen spielen.',
+      laden: 'Bei einem Spiel geht es gerade nicht weiter. Im Laden gibt es neue Ausrüstung, damit schaffst du mehr.',
+      baby: 'Mama hat eine Idee fürs Babyzimmer. Hilf ihr doch mal!',
+      sport: 'Warst du schon beim Sport? Da kannst du Hockey spielen und schwimmen.',
+      kueche: 'Schau mal in die Küche! Da findest du heraus, was Paulina essen darf.',
+      wohnen: 'Im Wohnzimmer steht eine Harfe. Probier sie doch mal aus!',
+      eigen: 'Warst du schon in deinem Zimmer? Da kannst du aufräumen und Hausaufgaben machen.',
+      dach: 'Oben unterm Dach entsteht das Babyzimmer. Schau es dir mal an!',
+      werk: 'Warst du schon bei deiner Schrottkiste? Schau sie dir mal an!',
+    },
+    ende: { zeig: 'Super, ich zeig es dir. Bis bald!', danke: 'Gern! Viel Spaß, und bis bald!' },
+    malle1: 'Psst! Ab jetzt findest du den Malle-Trip im Telefon. Tipp mal drauf!',
+    malle2: 'Hier! Wenn du hier draufklickst, kannst du direkt einen Trip mit mir nach Malle machen.',
+    // Flug nach Malle (flug.js): Onkel Lars sitzt mit im Cockpit
+    flug: {
+      hallo: 'Willkommen an Bord von Lars Air! Heute bist du die Pilotin. Ich sitze daneben und passe auf.',
+      start: 'Lars Air ist startklar! Gas geben, Frau Pilotin!',
+      gas: 'Halte den Gas-Knopf gedrückt. Dann wird unser Flieger immer schneller.',
+      hoch: 'Jetzt! Zieh den Flieger hoch!',
+      zufrueh: 'Noch zu langsam! Erst mehr Gas, dann hochziehen.',
+      knapp: 'Puh, das war knapp vor dem Ende der Bahn! Nächstes Mal früher hochziehen.',
+      abheben: ['Wir fliegen! Ganz sanft abgehoben. Super!', 'Abgehoben! Tschüss, Hannover!'],
+      lenken: 'Jetzt lenkst du! Sammle die Sterne und flieg mitten durch die Ringe.',
+      ring: 'Mitten durch! So macht man das!',
+      voegel: 'Achtung, da vorne sind Vögel! Flieg vorsichtig drum herum.',
+      gewitter: 'Oha, ein Gewitter! Da fliegen wir lieber außen herum.',
+      turbulenz: 'Turbulenzen! Das ruckelt ein bisschen. Gut festhalten!',
+      flieger: 'Da kommt uns ein Flieger entgegen! Schnell zur Seite!',
+      treffer: ['Huch! Alles gut, nur ein bisschen gewackelt.', 'Hoppla! Tyson ist kurz aufgewacht.', 'Uiii! Mein Kakao ist übergeschwappt.'],
+      neigen: 'Jetzt lenkst du mit dem ganzen Handy. Kipp es einfach ein bisschen.',
+      neigenNein: 'Neigen klappt gerade nicht. Kein Problem, lenk einfach mit dem Finger.',
+      finger: 'Zum Landen lenkst du wieder mit dem Finger. Das ist genauer.',
+      meer: 'Schau mal nach unten! Jetzt ist da nur noch Meer.',
+      insel: 'Da vorne! Mallorca! Gleich landen wir.',
+      anflug: 'Jetzt kommt die Landung. Flieg durch die pinken Ringe, die führen genau zur Bahn.',
+      langsam: 'Wir sind noch zu schnell. Halte den Knopf Langsamer, bis das Tempo grün ist.',
+      zulangsam: 'Jetzt etwas zu langsam. Gib ein kleines bisschen Gas.',
+      mitte: 'Der Wind schiebt uns zur Seite. Lenk zurück in die Mitte!',
+      zutief: 'Noch nicht runter! Erst kommt die Landebahn.',
+      abfangen: 'Gleich setzen wir auf. Jetzt ganz leicht hochziehen, dann wird es butterweich!',
+      hilfe: 'Diesmal helfe ich dir ein bisschen. Du lenkst, ich mache das Tempo.',
+      sanft: ['Butterweich gelandet! Das hat keiner gemerkt.', 'Was für eine Landung! Applaus für die Pilotin!'],
+      gut: 'Gelandet! Schön gerade und sicher.',
+      rumms: 'Rumms! Ein bisschen hart, aber wir sind sicher unten.',
+      huepfer: 'Huiii, ein Hüpfer! Wir drehen eine Runde und probieren es nochmal.',
+      daneben: 'Ups, die Bahn ist da drüben! Wir starten durch und probieren es nochmal.',
+      zuhoch: 'Zu hoch für die Bahn! Wir drehen eine Runde und versuchen es nochmal.',
+      lob: [['Das war ein Flug wie ein echter Profi! Ich bin stolz auf dich.', 'Flugkapitänin! Ab jetzt nehme ich dich immer mit.'],
+        ['Super geflogen! Sogar Tyson hat geklatscht. Mit der Pfote.', 'Toller Flug! Beim nächsten Mal sammelst du noch mehr Sterne.'],
+        ['Hauptsache, wir sind heil auf Mallorca! Übung macht die Pilotin.', 'Gut gemacht! Fliegen lernt man nicht an einem Tag.']],
+    },
+  };
   // ---------- Gespräch mit festen Fragen (Auftrag von Lars, Oma und Opa überzeugen) ----------
   function frage(g, vor = []) { const o = g.o, z = o.z[g.z]; if (!z) { const e = o.schluss(g.pk); return sag(g, [...vor, ...[].concat(e.l)], [{ t: e.k, kl: 'gruen gross', f: () => { const p = g.pk; Spiel.aus(); e.tu(p); } }], e.froh ? 'lach' : ''); } sag(g, [...vor, z[0]], misch(z[1]).map(a => ({ t: a[0], f: g => { g.pk += a[2]; g.z++; a[2] ? Snd.gut(a[2] * 2) : Snd.schlecht?.(); if (o.ziel) Spiel.stand(Math.min(1, g.pk / o.ziel), g.pk >= o.ziel ? 'Überzeugt!' : `Überzeugt: ${g.pk} von ${o.ziel}`); if (a[2] > 1) { g.laune = 'lach'; g.lt = g.t; } frage(g, [a[1]]); } }))); }
   // ---------- Kulissen ----------
   function berge(g) { const L = K.look(0); K.himmel(L); Spiel.sc.fog.near = 60; g.root.add(K.land(L, 0, 120, -110, 16)); const q = new T.Group(); for (const [x, z, s] of [[-5.5, -9, 1.7], [6, -10, 1.9], [-8.5, -13, 2.1], [3.4, -14, 1.8]]) K.fir(q, x, z, s); for (const [x, z, s, c] of [[-2.4, -3, .8, '#ef5d60'], [2.7, -3.4, .8, '#ffd84a']]) K.busch(q, x, z, s, c); const ho = K.M('#8e5c31', { roughness: .85, art: 'holz' }); for (const y of [1.0, 1.45]) K.bx(q, ho, [9, .14, .07], [0, y, -1.9], undefined, .02); for (let x = -4; x < 5; x += 1.6) K.bx(q, ho, [.14, 1.75, .14], [x, .87, -1.98], undefined, .03); g.root.add(bake(q)); const c = bake(K.cow()); c.position.set(1.05, .22, -3.6); c.rotation.y = -1.25; c.scale.setScalar(1.2); g.root.add(c); g.kuh = c; }
   function stube(g, opa) { Spiel.zimmer(g.root, { wand: opa ? '#a9c4a0' : '#e9b9a6', boden: '#a8743f', w: 9, d: 5, h: 4 }); const q = new T.Group(); Haus.deko.fenster(q, [-1.55, 2.25, -2.36], 1.25, opa ? '#8e5c31' : '#f7f2e8'); Haus.deko.bild(q, [1.2, 2.35, -2.36], 1.5, (a, w, h) => { a.fillStyle = '#bfe2f7'; a.fillRect(0, 0, w, h); a.fillStyle = '#5d9a48'; a.fillRect(0, h * .7, w, h * .3); a.fillStyle = '#8a9cc0'; a.beginPath(); a.moveTo(w * .12, h * .72); a.lineTo(w * .45, h * .2); a.lineTo(w * .85, h * .72); a.fill(); }); Haus.deko.topf(q, [2.3, 0, -1.7], 3, '#f5f0e4'); Haus.deko.lampe(q, [-.1, 3.5, -1.5], 1.3, '#fff3d6'); g.root.add(q); }
-  function ab(g) { g.ab = 1; g.fig.position.y = 0; $('gzahl').textContent = ''; Snd.gut(4); if (g.o?.lob) { g.laune = 'wink'; g.lt = g.t; return lobt(g); } if (g.o) { if (g.o.ziel) Spiel.stand(0, `Überzeugt: 0 von ${g.o.ziel}`); g.laune = 'wink'; g.lt = g.t; return frage(g); } sag(g, setz(eines(HALLO)), menue, 'wink'); }
+  function ab(g) { g.ab = 1; g.fig.position.y = 0; $('gzahl').textContent = ''; Snd.gut(4); if (g.o?.tipp) { g.laune = 'wink'; g.lt = g.t; return tippt(g); } if (g.o?.lob) { g.laune = 'wink'; g.lt = g.t; return lobt(g); } if (g.o) { if (g.o.ziel) Spiel.stand(0, `Überzeugt: 0 von ${g.o.ziel}`); g.laune = 'wink'; g.lt = g.t; return frage(g); } sag(g, setz(eines(HALLO)), menue, 'wink'); }
   Spiel.neu('lars', {
-    tipp: () => '', schatten: 3.6, blick: g => { const b = Spiel.host.clientWidth, h = Spiel.host.clientHeight, y = g.fig.userData.hoehe; return h < 560 && b > h ? { von: [0, .02, 1], auf: [.82, y - .56, 0], w: 1, h: 1.25, oben: .17, unten: .02 } : { von: [0, .02, 1], auf: [0, y - (g.wer === 'lars' ? .44 : .5), 0], w: 1.2, h: g.wer === 'lars' ? .96 : 1.12, oben: .1, unten: .645 }; },
+    tipp: () => '', schatten: 3.6, blick: g => { const b = Spiel.host.clientWidth, h = Spiel.host.clientHeight, y = g.fig.userData.hoehe, tl = g.tel ? (g.tlg === b + 'x' + h ? g.tl : (g.tlg = b + 'x' + h, g.tl = g.tel.getBoundingClientRect().left)) : 0, gr =g.wer === 'lars' ? 1 : 1.18; if (h < 560 && b > h) return { von: [0, .02, 1], auf: [.82 * gr, y - .56 * gr, 0], w: 1, h: 1.25 * gr, oben: .17, unten: .02 }; // Oma, Opa und die anderen haben größere Köpfe: etwas weiter weg
+      // Breites Fenster (Computer, Tablet quer): Chat steht rechts (style.css), die Person mittig in der freien Fläche links, Kopf unter der Titelleiste
+      if (tl > b * .3) { const fr = tl / b, tn = Math.tan(17 * Math.PI / 180), asp = b / h, ob = Math.min(.3, 96 / h), un = .03, w =1.5 * gr / fr, hh = 1.75 * gr, d = Math.max(hh / 2 / tn / (1 - ob - un), w / 2 / (tn * asp)); return { von: [0, .02, 1], auf: [(1 - fr) * d * tn * asp, y - .7 * gr, 0], w, h: hh, oben: ob, unten: un }; }
+      return { von: [0, .02, 1], auf: [0, y - (g.wer === 'lars' ? .44 : .5), 0], w: 1.2, h: g.wer === 'lars' ? .96 : 1.12, oben: .1, unten: .645 }; },
     start(g) {
       const o = g.o = Anruf.o; Anruf.o = null; g.wer = o ? o.w : 'lars'; $('gname').textContent = FAMILIE[g.wer].name; $('game').classList.toggle('ziel', !!o?.ziel); g.q = []; g.ph = ''; g.pk = g.z = 0; if (S.vor === undefined) S.vor = 1;
       g.wer === 'lars' ? berge(g) : stube(g, g.wer === 'ulrich'); g.fig = Fig.mensch(g.wer, { fein: 1, rucksack: 0, tasche: 0 }); for (const a of [2, 3, 0]) g.fig.userData.mimik(a); g.root.add(g.fig); g.hoch = g.fig.userData.hoehe;
-      Spiel.gui.innerHTML = '<div class="tel"><button class="vorl" data-g="ton"></button><div class="tchat" data-g="weiter" role="log" aria-live="polite"></div><div class="tknopf"></div></div>'; const G = Spiel.gui; g.vb = G.querySelector('.vorl'); g.ch = G.querySelector('.tchat'); g.kb = G.querySelector('.tknopf'); ton(g);
+      Spiel.gui.innerHTML = '<div class="tel"><button class="vorl" data-g="ton"></button><div class="tchat" data-g="weiter" role="log" aria-live="polite"></div><div class="tknopf"></div></div>'; const G = Spiel.gui; g.tel = G.querySelector('.tel'); g.vb = G.querySelector('.vorl'); g.ch = G.querySelector('.tchat'); g.kb = G.querySelector('.tknopf'); ton(g);
       if (o?.an) return ab(g); g.fig.position.y = -9; const d = document.createElement('p'); d.className = 'system'; d.textContent = 'Es klingelt …'; g.ch.append(d); Snd.ring(); Snd.buzz([120, 80, 120]);
     },
     step(g) {
-      const u = g.fig.userData, t = g.t; if (!g.ab) { if (t < 2) return; g.ch.innerHTML = ''; ab(g); } if (g.weg && t > g.weg) { Spiel.aus(); return zurueck(); } takt(g);
+      const u = g.fig.userData, t = g.t; if (!g.ab) { if (t < 2) return; g.ch.innerHTML = ''; ab(g); } if (g.weg && t > g.weg) { const d = g.dann; Spiel.aus(); zurueck(); if (d) setTimeout(() => { if ($('modal').hidden && !Spiel.g) d(); }, 300); return; } takt(g);
       const la = g.laune, s = t - (g.lt || 0), lacht = la === 'witz' && s < 4.2 || la === 'lach' && s < 2.2, redet = g.ph === 'liest' && t < g.redet;
       u.mund = lacht ? 2 : redet ? (Math.sin(t * 19) + Math.sin(t * 11.3) * .8 > .1 ? 3 : 0) : null; u.pose(la === 'wink' && s < 2.6 ? 'winken' : 'plaudern', t * 1.6); const k = u.kopf.rotation;
       if (lacht) { const w = Math.abs(Math.sin(t * 15)); u.inn.position.y = w * .022; k.x = -.16 + w * .05; k.z = Math.sin(t * 3) * .07; } else { u.inn.position.y = 0; k.x = redet ? Math.sin(t * 5.2) * .035 : .02; k.y = Math.sin(t * .8) * .09; k.z = Math.sin(t * 1.3) * .035; } if (g.kuh) g.kuh.rotation.x = Math.sin(t * .9) * .015;
@@ -360,7 +456,7 @@ const Lob = {
   // Frühestens 3 Minuten nach dem Start, höchstens zweimal am Tag und mit 4 Stunden Abstand
   plane() { clearTimeout(Lob.t); Lob.t = setTimeout(Lob.versuch, (180 + Math.random() * 300) * 1000); },
   darf() { const l = S.lob ||= {}, h = Tag.heute(); if (l.d !== h) { l.d = h; l.n = 0; } return l.n < 2 && Date.now() - (l.t || 0) > 4 * 36e5 && (S.wer === 'johanna' || S.wer === 'paulina'); },
-  versuch() { if (!Lob.darf()) return; if (Spiel.g || !$('modal').hidden || document.body.classList.contains('titel')) return void (Lob.t = setTimeout(Lob.versuch, 15000)); Lob.klingel(); },
+  versuch() { if (!Lob.darf()) return; if (Spiel.g || !$('modal').hidden || document.body.classList.contains('titel') || typeof larsRuhe === 'function' && !larsRuhe()) return void (Lob.t = setTimeout(Lob.versuch, 15000)); Lob.klingel(); },
   klingel() {
     const l = S.lob ||= {}; l.t = Date.now(); l.n = (l.n || 0) + 1; speichern(); Snd.ring(); Snd.buzz([200, 100, 200]);
     blatt(`<div class="klingelt"><p>Videoanruf aus Bayern</p><h2>Onkel Lars</h2>${Fig.bild('lars')}</div><div class="annehm"><button class="nein" data-a="zu1"><i>${IHOERER}</i>Später</button><button class="ja" id="lobja"><i>${IHOERER}</i>Annehmen</button></div>`, 'handy');

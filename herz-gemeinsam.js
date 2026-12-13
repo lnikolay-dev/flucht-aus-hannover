@@ -36,6 +36,27 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
     { k: 'kr', art: 'gaensebluemchen', p: 'Gänseblümchen', s: 'Kreativität', x: 2.3, z: 1.95, w: 1.9, d: 1.3, satz: 'Die Gänseblümchen stehen für Kreativität: eigene Ideen haben und ausprobieren.', waechst: 'Sie wachsen beim Ausprobieren, zum Beispiel in der Zauberküche oder in der Fehlerwerkstatt.' },
   ];
   const SK = Object.fromEntries(STAERKEN.map(s => [s.k, s]));
+  // Wechselnde kleine Impulse von Tyson je Stärke (nicht direkt wiederholt, Stapel je Stärke in Herz.daten('garten').zg)
+  const IMPULS = {
+    sv: ['Sag mal laut: „Das kann ich gut!“ Und dann nenn eine Sache.', 'Selbstvertrauen heißt nicht, alles zu können. Es heißt: „Ich probier es.“', 'Denk an etwas, das du früher nicht konntest und jetzt schon. Siehst du? Du wächst!', 'Wenn dich jemand lobt, darfst du einfach „Danke“ sagen.', 'Du darfst stolz auf dich sein, auch für kleine Sachen.', 'Ich finde dich toll. Und das Beste: Du darfst das auch selbst finden.', 'Ein Satz zum Nachsprechen: „Ich bin gut, so wie ich bin.“'],
+    fr: ['Ein Lächeln kostet nichts und macht gleich zwei froh.', 'Freundlich zu dir sein heißt: so mit dir reden wie mit einer guten Freundin.', 'Heute schon jemandem etwas Liebes gesagt? Ein „Danke“ zählt auch.', 'Wenn ich mich freue, wackelt mein ganzer Po. Freundlichkeit sieht man auch.', 'Zuhören ist auch Freundlichkeit. Manchmal sogar die größte.', 'Ein Satz zum Nachsprechen: „Ich darf auch lieb zu mir sein.“', 'Freundlich sein heißt nicht, immer Ja zu sagen. Ein freundliches Nein ist auch okay.'],
+    ge: ['Geduld ist wie ein Baum: Man sieht ihn nicht wachsen, aber er wird jeden Tag größer.', 'Warten ist schwer. Ein Trick: langsam bis zehn zählen und dabei atmen.', 'Wenn etwas nicht gleich klappt, ist das kein Fehler. Es braucht nur noch etwas Zeit.', 'Ich warte auch oft geduldig. Auf Leckerlis zum Beispiel. Sehr geduldig. Fast.', 'Große Gefühle gehen vorbei. Geduld mit dir selbst hilft dabei.', 'Ein Satz zum Nachsprechen: „Ich darf mir Zeit lassen.“', 'Geduld heißt auch: noch einmal probieren, wenn es beim ersten Mal nicht geklappt hat.'],
+    mut: ['Mutig sein heißt nicht, keine Angst zu haben. Es heißt, trotzdem einen kleinen Schritt zu machen.', 'Auch kleine Mutproben zählen: eine Frage stellen, etwas Neues probieren, Nein sagen.', 'Wenn dein Herz klopft, ist das okay. Einmal tief atmen, dann los.', 'Ich belle, wenn ich mich was traue. Du darfst auch laut sagen, was du möchtest.', 'Um Hilfe bitten ist auch mutig. Sehr mutig sogar.', 'Ein Satz zum Nachsprechen: „Ich trau mich, Schritt für Schritt.“', 'Deine Meinung ist wichtig. Sie zu sagen, ist Mut.'],
+    sf: ['Gut auf dich aufpassen heißt: genug schlafen, trinken und Pausen machen.', 'Was tut dir gut, wenn du müde bist? Das darfst du dir gönnen.', 'Wenn dir alles zu viel wird, darfst du eine Pause machen. Das ist klug.', 'Ich kuschel mich gern in meine Decke. Was ist dein gemütlicher Ort?', 'Gefühle ernst nehmen ist auch Selbstfürsorge. Alle Gefühle dürfen da sein.', 'Ein Satz zum Nachsprechen: „Ich achte gut auf mich.“', 'Ein Glas Wasser, frische Luft, ein Lieblingslied: Kleine Dinge helfen oft viel.'],
+    zh: ['Zusammen lachen ist doppelt schön.', 'Wenn eine traurig ist, kann die andere einfach da sein. Das hilft schon viel.', 'Ihr zwei seid ein Team. Und ich bin euer Maskottchen.', 'Zusammenhalt heißt auch: sich nach einem Streit wieder vertragen.', 'Etwas zusammen schaffen macht stark. Und oft auch lustiger.', 'Ein Satz zum Nachsprechen: „Gemeinsam schaffen wir das.“', 'Ein liebes Briefchen in der Schatztruhe kann den ganzen Tag schöner machen.'],
+    kr: ['Kreativ sein heißt: Es gibt kein Falsch. Nur deine Ideen.', 'Aus Missgeschicken werden manchmal die besten Erfindungen.', 'Was wäre, wenn Hunde fliegen könnten? Siehst du, schon bist du kreativ!', 'Malen, bauen, kochen, singen: Kreativität hat viele Farben.', 'Eine verrückte Idee ist oft der Anfang von etwas Tollem.', 'Ein Satz zum Nachsprechen: „Meine Ideen sind wertvoll.“', 'Langeweile ist manchmal der Anfang einer guten Idee.'],
+  };
+  const IPOSE = { sv: 'jubel', fr: 'jubel', ge: 'ruhig', mut: 'mutig', sf: 'ruhig', zh: 'jubel', kr: 'nachdenken' };
+  // Ziehen ohne Wiederholung: erst kommt alles einmal dran (gemischt), dann von vorn, nie direkt dasselbe wie zuletzt.
+  const kenn = t => { let h = 5381; for (const c of String(t)) h = (h * 33 ^ c.codePointAt(0)) >>> 0; return h.toString(36); };
+  function ziehe(d, topf, liste) {
+    const zg = d.zg ||= {}, l = zg[topf] ||= [], ks = liste.map(kenn); let frei = liste.filter((x, i) => !l.includes(ks[i]));
+    if (!frei.length) { const letzt = l.filter(k => ks.includes(k)).pop(); zg[topf] = l.filter(k => !ks.includes(k)); frei = liste.filter((x, i) => ks[i] !== letzt); if (!frei.length) frei = liste; }
+    const x = frei[Math.floor(Math.random() * frei.length)]; zg[topf].push(kenn(x)); if (zg[topf].length > 200) zg[topf].splice(0, zg[topf].length - 200); speichern(); return x;
+  }
+  // Tyson spricht im Gesprächs-Stil, sonst ein schlichter Satz
+  const tysonSagt = (t, p, ersatz) => typeof Begleiter !== 'undefined' && Begleiter.gespraech ? Begleiter.gespraech({ zeilen: [{ t: esc(t), p }] }) : (ersatz ? ersatz(esc(t)) : `<p class="hg-stufe">${esc(t)}</p>`);
+  const impuls = k => ziehe(Herz.daten('garten'), 'imp-' + k, IMPULS[k]);
   // Welche Übung welche Pflanze gießt. Unbekanntes lässt die Tulpe (Freundlichkeit) wachsen.
   const ZU = { spiegel: 'sv', schloss: 'mut', entschuldigen: 'sf', rucksack: 'sf', fehlerwerkstatt: 'kr', wutdrache: 'ge', zweitechance: 'ge', gefuehlswetter: 'sf', wutlabor: 'ge', zauberkueche: 'kr', truhe: 'zh', stolz: 'sv', mutprobe: 'mut', nein: 'mut', wunsch: 'sv', meinung: 'mut', ruhe: 'ge', atmen: 'ge', kompliment: 'fr', danke: 'fr', malen: 'kr' };
   const FELD = { mut: 'mut', gefuehl: 'sf', kueche: 'kr', gemeinsam: 'zh', staerke: 'sv' };
@@ -226,7 +247,7 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
   const BLATT = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14zm0 0 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function pflanzKarte(g, P) {
     const d = gd(), ex = exemplare(P.k, d.z[P.k] || 0), top = Math.max(...ex), mem = (d.mem[P.k] || []).slice(-4).reverse();
-    leiste(g, `<div class="hg-karte hg-p" role="dialog" aria-label="${P.p}: ${P.s}"><button class="hg-zu" data-g="zu" aria-label="Schließen">${IX}</button><div class="hg-kk"><img alt="" src="${pflanzBild(P.art)}"><span><small>${P.p}</small><b>${P.s}</b></span></div><p>${P.satz}</p><p class="hg-stufe">${STUFE[top]}${ex.length > 1 ? ' Daneben wachsen schon weitere.' : ''}</p>${mem.length ? `<h4>Gewachsen durch diese schönen Erinnerungen</h4><ul class="hg-erin">${mem.map(m => `<li>${esc(m.x || 'Eine schöne Übung')}<small>${datum(m.t)}</small></li>`).join('')}</ul>` : `<p class="hg-leise">${P.waechst} Ganz ohne Eile.</p>`}</div>`);
+    leiste(g, `<div class="hg-karte hg-p" role="dialog" aria-label="${P.p}: ${P.s}"><button class="hg-zu" data-g="zu" aria-label="Schließen">${IX}</button><div class="hg-kk"><img alt="" src="${pflanzBild(P.art)}"><span><small>${P.p}</small><b>${P.s}</b></span></div><p>${P.satz}</p>${tysonSagt(impuls(P.k), IPOSE[P.k])}<p class="hg-stufe">${STUFE[top]}${ex.length > 1 ? ' Daneben wachsen schon weitere.' : ''}</p>${mem.length ? `<h4>Gewachsen durch diese schönen Erinnerungen</h4><ul class="hg-erin">${mem.map(m => `<li>${esc(m.x || 'Eine schöne Übung')}<small>${datum(m.t)}</small></li>`).join('')}</ul>` : `<p class="hg-leise">${P.waechst} Ganz ohne Eile.</p>`}</div>`);
     Snd.klack?.();
   }
   function infoKarte(g) {
@@ -271,7 +292,10 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
   // =====================================================================
   // 05.2 SCHWESTERN-SCHATZTRUHE
   // =====================================================================
-  const ANFAENGE = ['Das finde ich toll an dir:', 'Danke möchte ich dir sagen für', 'Ein schöner Moment heute mit dir war,', 'Das kannst du besonders gut:', 'Ich bin stolz auf dich, weil', 'Das mache ich besonders gerne mit dir:', 'Ich wünsche dir', 'Du bist eine tolle Schwester, weil', 'Meine schönste Erinnerung mit dir ist'];
+  const ANFAENGE = ['Das finde ich toll an dir:', 'Danke möchte ich dir sagen für', 'Ein schöner Moment heute mit dir war,', 'Das kannst du besonders gut:', 'Ich bin stolz auf dich, weil', 'Das mache ich besonders gerne mit dir:', 'Ich wünsche dir', 'Du bist eine tolle Schwester, weil', 'Meine schönste Erinnerung mit dir ist',
+    'Ich musste lachen, als du', 'Du hast mir geholfen, als', 'Mit dir zusammen macht es Spaß,', 'Ich hab dich lieb, weil', 'Heute denke ich an dich, weil', 'Ich mag, wie du', 'Du bist mutig, weil', 'Das möchte ich bald mit dir machen:', 'Ich bewundere an dir,', 'Weißt du noch, als', 'Du machst mich froh, wenn', 'Ein Witz für dich:', 'Ich bin froh, dass du meine Schwester bist, weil'];
+  // Jedes Mal 6 Anfänge zeigen: die am längsten nicht benutzten zuerst (gemerkt in Herz.daten('truhe').anfL)
+  function anfWahl() { const L = td().anfL || [], r = ANFAENGE.map((a, i) => [L.lastIndexOf(i), Math.random(), i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]); return r.slice(0, 6).map(x => x[2]); }
   // Vorbereitete Grußkarten der Familie: kommen nach und nach in die Truhe (etwa alle drei Tage eine). {name} = die Spielerin.
   // Bewusst allgemein und lieb formuliert, als Gruß erkennbar, ohne erfundene Erlebnisse, Pläne oder Aussagen über echte Personen.
   // Reihenfolge nicht ändern: die Nummer ist die Kennung (fam-<nr>) schon gesammelter Grüße.
@@ -300,9 +324,26 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
     ['mareike', 'beide', 'Liebe Grüße, {name}! Danke, dass es dich gibt.'],
     ['fanny', 'beide', 'Fröhliche Grüße, {name}! Wenn du Lust hast, sing heute mal dein Lieblingslied.'],
     ['ulrich', 'beide', 'Liebe Grüße, {name}! Ich wünsche dir einen schönen Tag.'],
+    ['lars', 'beide', 'Ein Gruß für dich, {name}: Du darfst Fehler machen. Daraus lernt man am meisten.'],
+    ['mareike', 'johanna', 'Liebe Grüße, Johanna! Du darfst auch mal zuerst an dich denken.'],
+    ['mareike', 'paulina', 'Liebe Grüße, Paulina! Auch wenn du wütend bist, hab ich dich genauso lieb.'],
+    ['ulrich', 'beide', 'Ein lieber Gruß, {name}! Neugierig sein ist eine tolle Eigenschaft.'],
+    ['fanny', 'beide', 'Bunte Grüße, {name}! Tanz heute mal, wenn keiner guckt. Oder wenn alle gucken.'],
+    ['dagmar', 'beide', 'Liebe Grüße, {name}! Du bist ein ganz besonderer Mensch.'],
+    ['lars', 'paulina', 'Ein Gruß für dich, Paulina: Durchatmen ist wie ein kleiner Urlaub für den Kopf.'],
+    ['lars', 'johanna', 'Ein Gruß für dich, Johanna: Deine Ideen sind wichtig. Sag sie ruhig laut.'],
+    ['mareike', 'beide', 'Liebe Grüße, {name}! Ich bin stolz auf dich, einfach so.'],
+    ['ulrich', 'beide', 'Liebe Grüße, {name}! Auch kleine Schritte bringen dich ans Ziel.'],
+    ['fanny', 'johanna', 'Liebe Grüße, Johanna! Du hast ein großes Herz. Das darfst du auch für dich benutzen.'],
+    ['dagmar', 'paulina', 'Liebe Grüße, Paulina! Gefühle zeigen ist stark.'],
+    ['lars', 'beide', 'Ein Gruß für dich, {name}: Heute ist ein guter Tag, um ein bisschen albern zu sein.'],
+    ['mareike', 'beide', 'Liebe Grüße, {name}! Wenn dich etwas beschäftigt, darfst du immer damit zu mir kommen.'],
+    ['fanny', 'beide', 'Liebe Grüße, {name}! Du bist wie ein Regenbogen: viele Farben, alle schön.'],
+    ['ulrich', 'beide', 'Liebe Grüße, {name}! Ein bisschen frische Luft macht den Kopf oft wieder frei.'],
+    ['dagmar', 'beide', 'Liebe Grüße, {name}! Ich drück dich ganz fest.'],
   ];
   const PAPIER = { johanna: '#e6f0ff', paulina: '#ffe9f1', mareike: '#fff3d6', papa: '#eaf1e0', dagmar: '#efe6ff', ulrich: '#e4f5e6', lars: '#e6f6ff', fanny: '#ffe6f6' };
-  const POSTKEY = 'flucht-truhe';
+  const POSTKEY = SPK + 'truhe';
   const lokalPost = () => { try { return JSON.parse(localStorage.getItem(POSTKEY) || '[]'); } catch { return []; } };
   const lokalLege = m => { try { const l = lokalPost(); if (!l.some(x => x.id === m.id)) l.push(m); localStorage.setItem(POSTKEY, JSON.stringify(l.slice(-400))); } catch {} };
   const online = () => typeof Netz !== 'undefined' && Netz.an && !!Netz.truheSende;
@@ -370,11 +411,12 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
     const karte = (b, i, mein) => `<button class="hg-zettel ${b.neu ? 'neu' : ''}" data-g="${mein ? 'meinbrief' : 'brief'}" data-x="${b.id}" style="--papier:${PAPIER[mein ? S.wer : b.von] || '#fff3d6'};--dreh:${(zz(i, 2) - .5) * 3}deg">${pbild(mein ? b.an === 'beide' ? schwester() : b.an : b.von)}<span><small>${mein ? 'An ' + esc(name(b.an)) + ' · ' + st(b) : (istGruss(b) ? 'Gruß von ' : 'Von ') + esc(name(b.von))} · ${datum(b.t)}</small>${esc(b.txt)}</span></button>`;
     truheLeiste(g, `<div class="hg-karte hg-p hg-alle" role="dialog" aria-label="Alle Briefchen"><button class="hg-zu" data-g="zurueck" aria-label="Schließen">${IX}</button><h3>Deine Schatztruhe</h3>${fuer.length ? `<div class="hg-stapel">${fuer.map((b, i) => karte(b, i, 0)).join('')}</div>` : '<p class="hg-leise">Noch leer. Bald kommt das erste Briefchen.</p>'}${von.length ? `<h4>Von dir verschickt</h4><div class="hg-stapel">${von.map((b, i) => karte(b, i + 3, 1)).join('')}</div>` : ''}<button class="hg-eltern" data-g="eltern">${SCHLOSS}<span>Für Eltern und Familie<small>Ein liebes Briefchen in die Truhe legen</small></span></button></div>`);
   }
-  function schreiben(g, anf = g.anf ?? 0) {
+  function schreiben(g, anf = g.anf ?? (g.anfZeig ||= anfWahl())[0]) {
+    const zeig = g.anfZeig ||= anfWahl(); if (anf >= 0 && !zeig.includes(anf)) zeig[0] = anf;
     g.ansicht = 'schreib'; g.anf = anf; const o = schwester(), A = anf >= 0 ? ANFAENGE[anf] : '', alt = $('hg-text')?.value || '', max = 200 - (A ? A.length + 1 : 0);
     truheLeiste(g, `<div class="hg-karte hg-p hg-schreib" role="dialog" aria-label="Briefchen an ${name(o)}"><button class="hg-zu" data-g="zurueck" aria-label="Schließen">${IX}</button><div class="hg-von">${Fig.bild(o)}<span><small>Ein liebes Briefchen</small><b>an ${name(o)}</b></span></div>
-      ${online() ? `<p class="hg-live"><i></i>Kommt gleich in ${name(o)}s Truhe an.</p>` : `<p class="hg-offline">Gerade ist kein Internet da, oder ihr spielt die Version ohne Claude-Link. Dein Briefchen bleibt sicher hier liegen. Spielt ${name(o)} auf diesem Gerät, findet sie es gleich in ihrer Truhe. Sonst fliegt es los, sobald ihr wieder über den Claude-Link spielt.</p>`}
-      <p class="hg-klein">Wähle einen Anfang:</p><div class="hg-anf">${ANFAENGE.map((a, i) => `<button class="hg-chip ${i === anf ? 'an' : ''}" data-g="anf" data-x="${i}" aria-pressed="${i === anf}">${a.replace(/[:,]$/, ' …')}</button>`).join('')}<button class="hg-chip ${anf < 0 ? 'an' : ''}" data-g="anf" data-x="-1" aria-pressed="${anf < 0}">Eigener Anfang</button></div>
+      ${online() ? `<p class="hg-live"><i></i>Kommt gleich in ${name(o)}s Truhe an.</p>` : `<p class="hg-offline">Gerade ohne Internet: Dein Briefchen wartet sicher hier. Auf diesem Gerät findet ${name(o)} es gleich in ihrer Truhe, sonst fliegt es los, sobald ihr wieder über den Claude-Link spielt.</p>`}
+      <p class="hg-klein">Wähle einen Anfang:</p><div class="hg-anf">${zeig.map(i => [ANFAENGE[i], i]).map(([a, i]) => `<button class="hg-chip ${i === anf ? 'an' : ''}" data-g="anf" data-x="${i}" aria-pressed="${i === anf}">${a.replace(/[:,]$/, ' …')}</button>`).join('')}<button class="hg-chip ${anf < 0 ? 'an' : ''}" data-g="anf" data-x="-1" aria-pressed="${anf < 0}">Eigener Anfang</button></div>
       <label class="hg-feld" style="--papier:${PAPIER[S.wer]}">${A ? `<b>${A}</b>` : ''}<textarea id="hg-text" maxlength="${max}" rows="3" placeholder="${A ? '… schreib hier weiter' : 'Schreib hier dein Briefchen'}" aria-label="Dein Briefchen">${esc(alt.slice(0, max))}</textarea><small id="hg-rest"></small></label>
       <div class="hg-zeile"><button class="knopf hell" data-g="zurueck">Abbrechen</button><button class="knopf gruen" data-g="senden">In die Truhe legen</button></div></div>`);
     const t = $('hg-text'), rest = () => { $('hg-rest').textContent = `noch ${max - t.value.length} Zeichen`; }; t.addEventListener('input', rest); rest();
@@ -384,14 +426,14 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
     if (g.sendet) return; g.sendet = true; const txt = ((A ? A + ' ' : '') + rein).slice(0, 200), an = schwester(), id = Date.now() + '-' + Math.random().toString(36).slice(2, 7), r = { id, an, txt, t: Date.now() };
     const d = td(); d.raus.push(r); lokalLege({ id, von: S.wer, an, txt, t: r.t }); let ok = false;
     if (online()) ok = !!(await Netz.truheSende(txt, an, S.wer, id)); if (!ok) r.wartet = 1; else r.da = 1;
-    Herz.erinnere('truhe', 'Liebes Briefchen an ' + name(an)); g.sendet = false; g.anf = 0; g.ansicht = '';
+    Herz.erinnere('truhe', 'Liebes Briefchen an ' + name(an)); if (A) { const L = d.anfL ||= []; L.push(g.anf); if (L.length > 40) L.shift(); } g.sendet = false; g.anf = undefined; g.anfZeig = null; g.ansicht = '';
     // Briefchen fliegt sichtbar in die Truhe
     const z = zettelModell({ von: S.wer }); z.position.set(0, 2.6, 1.6); z.userData.flug = 0; g.root.add(z); g.flug = z; offen(g, true);
     Snd.gut?.(5); Snd.buzz?.(25); truheLeiste(g); toast(ok ? `Dein Briefchen ist auf dem Weg zu ${name(an)}!` : `Dein Briefchen liegt sicher bereit für ${name(an)}.`);
   }
   // ---------- Familie schreibt: Mama, Papa, Oma, Opa, Onkel Lars und Tante Fanny legen ein liebes Briefchen in die Truhe ----------
   // Versteckt hinter einer kleinen Rechenfrage für Erwachsene, damit die Kinder es nicht aus Versehen benutzen.
-  const ERW = ['mareike', 'papa', 'dagmar', 'ulrich', 'lars', 'fanny'], FWARTE = 'flucht-truhe-fam-warte';
+  const ERW = ['mareike', 'papa', 'dagmar', 'ulrich', 'lars', 'fanny'], FWARTE = SPK + 'truhe-fam-warte';
   const SCHLOSS = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10V7.5a3.5 3.5 0 0 1 7 0V10" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
   const istGruss = b => /^fam-\d+$/.test(String(b.id));
   function famWarte() { try { return JSON.parse(localStorage.getItem(FWARTE) || '[]'); } catch { return []; } }
@@ -455,7 +497,7 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
     },
     knopf(g, w, el) {
       const x = el.dataset.x;
-      if (w === 'schreib') schreiben(g, 0); else if (w === 'anf') schreiben(g, +x); else if (w === 'senden') senden(g);
+      if (w === 'schreib') schreiben(g); else if (w === 'anf') schreiben(g, +x); else if (w === 'senden') senden(g);
       else if (w === 'eltern') { g.frage = null; elternFrage(g); g.zurueckAlle = 1; } else if (w === 'eltern-ok') elternPruefe(g);
       else if (w === 'fvon' || w === 'fan') { if (w === 'fvon' ? ERW.includes(x) : ['johanna', 'paulina', 'beide'].includes(x)) g[w] = x; familieSchreiben(g); } else if (w === 'fsenden') famSenden(g);
       else if (w === 'alle') { offen(g, true); alleBriefe(g); } else if (w === 'zurueck') { if (g.ansicht !== 'alle' && g.zurueckAlle) { g.zurueckAlle = 0; return alleBriefe(g); } g.ansicht = ''; g.zurueckAlle = 0; truheLeiste(g); }
@@ -470,8 +512,78 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
   // =====================================================================
   // [Text, Stärke im Garten, kleine Idee dazu]
   const MJ = [['Äußere einen eigenen Wunsch.', 'sv', 'Was hättest du gern? Ein Essen, ein Spiel, ein Ausflug: Sag es einfach.'], ['Erzähle etwas Positives über dich.', 'sv', 'Zum Beispiel: „Ich kann gut zuhören.“ Oder: „Ich bin lustig.“'], ['Triff selbstständig eine Entscheidung.', 'mut', 'Was ziehst du an? Was spielst du? Du entscheidest.'], ['Sage freundlich Nein.', 'mut', 'Wenn du etwas nicht möchtest, darfst du das freundlich sagen.'], ['Erzähle, worauf du stolz bist.', 'sv', 'Groß oder klein: Alles, worauf du stolz bist, zählt.'], ['Bitte jemanden um Hilfe.', 'mut', 'Um Hilfe bitten ist schlau und mutig.'], ['Probiere etwas Neues aus.', 'mut', 'Ein neues Spiel, ein neues Lied, ein neuer Weg nach Hause.'], ['Sage jemandem deine eigene Meinung.', 'mut', 'Deine Meinung ist wichtig. Du darfst sie sagen.'], ['Nimm dir Zeit für etwas, das dir Spaß macht.', 'sf', 'Nur für dich. Einfach, weil es dir guttut.']];
-  const MP = [['Benenne ein Gefühl.', 'sf', 'Wie fühlst du dich gerade? Froh, müde, wütend, aufgeregt? Alle Gefühle sind erlaubt.'], ['Probiere eine Beruhigungstechnik aus.', 'ge', 'Zum Beispiel: Atme ganz langsam ein, als ob du an einer Blume riechst, und aus, als ob du eine Kerze auspustest.'], ['Entdecke etwas, das dir Freude macht.', 'sf', 'Was bringt dich heute zum Lächeln?'], ['Sei nach einem Fehler freundlich zu dir.', 'sv', 'Sag dir: „Das kann passieren. Ich bin trotzdem toll.“'], ['Erkläre jemandem, was du gerade brauchst.', 'sf', 'Eine Umarmung, Ruhe, Hilfe oder einen Snack? Sag es ruhig.'], ['Male ein Bild über deine Gefühle.', 'kr', 'Welche Farbe hat dein Gefühl heute?'], ['Entdecke ein neues glutenfreies Lieblingsgericht.', 'sf', 'Reis, Kartoffeln, Mais, Hirse und glutenfreie Nudeln sind von Natur aus oder extra ohne Gluten. Was schmeckt dir?'], ['Nimm dir bei Überforderung eine kleine Auszeit.', 'ge', 'Wenn alles zu viel wird: kurz an einen ruhigen Ort, durchatmen, dann weiter.'], ['Erzähle von einem schönen Erlebnis.', 'fr', 'Was war in letzter Zeit richtig schön?']];
+  const MP = [['Benenne ein Gefühl.', 'sf', 'Wie fühlst du dich gerade? Froh, müde, wütend, aufgeregt? Alle Gefühle sind erlaubt.'], ['Probiere eine Beruhigungstechnik aus.', 'ge', 'Zum Beispiel: Atme ganz langsam ein, als ob du an einer Blume riechst, und aus, als ob du eine Kerze auspustest.'], ['Entdecke etwas, das dir Freude macht.', 'sf', 'Was bringt dich heute zum Lächeln?'], ['Sei nach einem Fehler freundlich zu dir.', 'sv', 'Sag dir: „Das kann passieren. Ich bin trotzdem toll.“'], ['Erkläre jemandem, was du gerade brauchst.', 'sf', 'Eine Umarmung, Ruhe, Hilfe oder einen Snack? Sag es ruhig.'], ['Male ein Bild über deine Gefühle.', 'kr', 'Welche Farbe hat dein Gefühl heute?'], ['Entdecke ein neues glutenfreies Lieblingsgericht.', 'sf', 'Reis, Kartoffeln, Mais, Hirse und glutenfreie Nudeln sind von Natur aus oder extra ohne Gluten. Was schmeckt dir?', 'paulina'], ['Nimm dir bei Überforderung eine kleine Auszeit.', 'ge', 'Wenn alles zu viel wird: kurz an einen ruhigen Ort, durchatmen, dann weiter.'], ['Erzähle von einem schönen Erlebnis.', 'fr', 'Was war in letzter Zeit richtig schön?']];
   const MG = [['Helft gemeinsam eurer Mama.', 'zh', 'Nur wenn ihr Lust habt. Zum Beispiel zusammen den Tisch decken.'], ['Spielt zusammen ein Spiel.', 'zh', 'Drinnen oder draußen, ganz egal.'], ['Macht euch gegenseitig ein Kompliment.', 'fr', 'Was magst du an deiner Schwester?'], ['Malt gemeinsam ein Bild.', 'kr', 'Ein Bild, zwei Künstlerinnen.'], ['Bereitet gemeinsam eine kleine Überraschung vor.', 'kr', 'Für Mama, für Oma oder für jemand ganz anderen.'], ['Helft euch bei einer Aufgabe.', 'zh', 'Zusammen geht vieles leichter.'], ['Erzählt euch gegenseitig, was heute schön war.', 'fr', 'Erst die eine, dann die andere.']];
+  // Mehr Missionen. Nur hinten anhängen: die Nummer ist die Kennung (j0, p6, g3 …). Viertes Feld = nur für diese Spielerin.
+  MJ.push(
+    ['Sag heute einmal laut, was du möchtest.', 'mut', 'Klein: beim Essen. Mittel: beim Spielen. Groß: in der Schule. Du wählst.'],
+    ['Melde dich einmal im Unterricht.', 'mut', 'Auch wenn du nicht ganz sicher bist. Mitdenken ist schon toll.'],
+    ['Nimm ein Lob an, ohne es kleinzureden.', 'sv', 'Sag einfach: „Danke, das freut mich!“ Mehr braucht es nicht.'],
+    ['Frag jemanden etwas, das du wissen willst.', 'mut', 'Im Laden, in der Schule oder zu Hause. Fragen ist klug.'],
+    ['Finde drei Dinge, die du an dir magst.', 'sv', 'Schreib sie auf oder sag sie leise zu dir selbst. Drei sind genug.'],
+    ['Sag einmal: „Ich brauche kurz Zeit.“', 'sf', 'Du musst nicht sofort antworten. Nachdenken ist erlaubt.'],
+    ['Probier eine kleine Mutprobe.', 'mut', 'Klein: jemanden grüßen. Mittel: etwas bestellen. Groß: etwas vorführen. Du wählst.'],
+    ['Sag ruhig, was dich stört.', 'mut', 'Zum Beispiel: „Ich mag es nicht, wenn …“ Das darfst du sagen.'],
+    ['Mach heute etwas nur für dich.', 'sf', 'Lesen, malen, tanzen: nur, weil du es magst.'],
+    ['Erzähl von einem Fehler und was du daraus gelernt hast.', 'sv', 'Fehler machen alle. Darüber reden ist stark.'],
+    ['Such dir deine Kleidung ganz allein aus.', 'mut', 'Was gefällt dir? Du darfst so aussehen, wie du magst.'],
+    ['Sag einer Freundin, was du an ihr magst.', 'fr', 'Ein ehrliches Kompliment macht euch beide froh.'],
+    ['Bitte um etwas, ohne dich zu entschuldigen.', 'mut', 'Statt „Tut mir leid, darf ich …“ einfach: „Darf ich bitte …?“'],
+    ['Mach vor dem Spiegel eine Heldinnen-Pose.', 'sv', 'Hände in die Hüften, Kinn hoch, bis zehn zählen. Wie fühlt sich das an?'],
+    ['Erzähl jemandem von einem großen Traum.', 'sv', 'Was möchtest du später mal machen? Große Träume sind erlaubt.'],
+    ['Sag deine Meinung bei einer Familien-Entscheidung.', 'mut', 'Wohin geht der Ausflug? Was gibt es zu essen? Deine Stimme zählt.'],
+    ['Lob dich heute Abend selbst.', 'sv', 'Was hast du heute gut gemacht? Sag es dir selbst.'],
+    ['Probier etwas, das du noch nicht gut kannst.', 'mut', 'Anfängerin sein ist mutig. Alle haben mal angefangen.'],
+    ['Sag freundlich „Ich bin dran“, wenn du an der Reihe bist.', 'mut', 'Du darfst deinen Platz einnehmen. Freundlich und deutlich.'],
+    ['Mal ein Bild von dir als Superheldin.', 'kr', 'Welche Superkraft hast du? Vielleicht eine, die du schon hast.'],
+    ['Erzähl jemandem, was dich heute glücklich gemacht hat.', 'fr', 'Schönes teilen macht es doppelt schön.'],
+    ['Sag einmal „Das möchte ich nicht“, ohne es zu erklären.', 'mut', 'Du musst nicht immer einen Grund nennen. Ein freundliches Nein reicht.'],
+  );
+  MP.push(
+    ['Such dir dein Gefühlswetter für heute aus.', 'sf', 'Sonne, Wolken, Regen oder Gewitter? Alle Wetter sind okay.'],
+    ['Atme mit Tyson: Blume riechen, Kerze auspusten.', 'ge', 'Dreimal ganz langsam. Tyson macht mit. Er schnauft dabei ein bisschen.'],
+    ['Zähl bis drei, bevor du antwortest, wenn du sauer bist.', 'ge', 'So hat dein Kopf Zeit, die richtigen Worte zu finden.'],
+    ['Erzähl jemandem, was dich heute geärgert hat.', 'sf', 'Wut wird kleiner, wenn man sie in Worte packt.'],
+    ['Schüttel dich einmal kräftig aus.', 'ge', 'Wie ein nasser Hund: Arme, Beine, Kopf. Das löst Spannung.'],
+    ['Finde deinen Ruheort zu Hause.', 'sf', 'Eine Ecke, ein Kissen, ein Platz am Fenster. Nur für ruhige Momente.'],
+    ['Sag einmal: „Ich bin gerade wütend, weil …“', 'sf', 'Gefühle benennen ist eine Superkraft.'],
+    ['Gratuliere nach einem Spiel der Gewinnerin.', 'ge', 'Verlieren ist schwer. Gratulieren ist richtig stark.'],
+    ['Mach etwas Langsames: malen, puzzeln oder kneten.', 'ge', 'Langsame Dinge machen den Kopf ruhig.'],
+    ['Entschuldige dich bei jemandem, wenn es passt.', 'fr', 'Nur, wenn es sich für dich richtig anfühlt. Das kann viel heil machen.'],
+    ['Sag dir etwas Liebes, wenn etwas schiefgeht.', 'sv', 'Zum Beispiel: „Das ist ärgerlich, aber ich schaffe das.“'],
+    ['Erzähl jemandem, worauf du dich freust.', 'fr', 'Vorfreude ist die schönste Freude.'],
+    ['Übe die Wut-Bremse: Hände aufs Herz, dreimal atmen.', 'ge', 'Probier es, wenn du ruhig bist. Dann klappt es auch, wenn die Wut kommt.'],
+    ['Hör ein Lied, das dich ruhig macht.', 'sf', 'Welches Lied ist dein Ruhe-Lied? Augen zu und zuhören.'],
+    ['Back mit jemandem etwas Glutenfreies.', 'kr', 'Such dir ein Rezept aus deiner Zauberküche aus.', 'paulina'],
+    ['Erklär jemandem, warum du glutenfrei isst.', 'sv', 'Du weißt schon richtig viel. Teile dein Wissen, wenn du magst.', 'paulina'],
+    ['Sag, wenn dir etwas zu laut oder zu viel ist.', 'sf', 'Zum Beispiel: „Mir ist das gerade zu viel. Ich brauche eine Pause.“'],
+    ['Geh spazieren und zähl fünf schöne Dinge.', 'sf', 'Eine Blume, eine Wolke, ein Hund. Was siehst du?'],
+    ['Kuschel mit einem Kuscheltier oder einem lieben Menschen.', 'sf', 'Kuscheln tut gut. Einfach so.'],
+    ['Mal deine Wut und zerknüll das Bild dann.', 'kr', 'Danach fühlt sich der Bauch oft leichter an.'],
+    ['Sag jemandem „Danke“ für etwas Kleines.', 'fr', 'Danke sagen macht beide froh.'],
+    ['Warte einmal geduldig, bis du dran bist.', 'ge', 'Beim Spielen, beim Erzählen, beim Essen. Geduld ist eine Stärke.'],
+  );
+  MG.push(
+    ['Baut zusammen eine Kissenburg.', 'zh', 'Mit Decken, Kissen und ganz viel Gelächter.'],
+    ['Erfindet zusammen eine Geschichte.', 'kr', 'Eine fängt an, die andere macht weiter. Satz für Satz.'],
+    ['Macht zusammen eine Atem-Übung.', 'ge', 'Setzt euch Rücken an Rücken und atmet ganz langsam, beide gleichzeitig.'],
+    ['Sagt euch, was ihr aneinander bewundert.', 'fr', 'Jede eine Sache. Ehrlich und lieb.'],
+    ['Tanzt zusammen zu eurem Lieblingslied.', 'zh', 'Ganz egal, wie es aussieht. Hauptsache, es macht Spaß.'],
+    ['Kocht oder backt zusammen etwas Glutenfreies.', 'zh', 'Dann können alle mitessen.'],
+    ['Spielt ein Spiel, bei dem ihr ein Team seid.', 'zh', 'Zusammen gegen ein Puzzle, ein Rätsel oder die Uhr.'],
+    ['Malt zusammen ein Bild von euch beiden.', 'kr', 'Mit lustigen Grimassen oder ganz schick.'],
+    ['Erzählt euch einen Witz.', 'zh', 'Wer bringt die andere zuerst zum Lachen?'],
+    ['Geht zusammen raus und sucht etwas Schönes.', 'zh', 'Einen besonderen Stein, ein Blatt, eine Feder.'],
+    ['Fragt euch gegenseitig: Wie geht es dir heute?', 'fr', 'Und dann einfach zuhören.'],
+    ['Räumt zusammen ein Zimmer auf, mit Musik.', 'zh', 'Mit Musik geht es doppelt so schnell. Fast.'],
+    ['Plant zusammen eine Überraschung für Tyson.', 'kr', 'Ein Bild, ein Lied oder ein Tanz. Er wird wedeln.'],
+    ['Erzählt euch euren schönsten gemeinsamen Moment.', 'zh', 'Was war das? Und warum war es so schön?'],
+    ['Spielt zusammen Stopptanz.', 'zh', 'Musik an, tanzen, und einfrieren, wenn die Musik stoppt. Wer wackelt, lacht.'],
+    ['Macht euch gegenseitig Mut für etwas Schweres.', 'mut', 'Was steht bei euch an? Sagt euch: „Du schaffst das!“'],
+  );
+  // Tyson nach der Mission und bei „Heute nicht“: jedes Mal etwas anders, nie traurig
+  const GESCHAFFT = ['Du hast deine Mission geschafft: „{m}“ Ich bin stolz auf dich.', 'Mission „{m}“ geschafft! Mein Schwanzstummel wedelt wie verrückt.', 'Juhu! „{m}“ Das hast du richtig gut gemacht.', 'Geschafft! „{m}“ Das war stark von dir.', 'Du hast es einfach gemacht: „{m}“ Wie toll!', '„{m}“ Erledigt! Ich mache einen Freudensprung für dich.', 'Ich hab es gewusst: Du schaffst das. „{m}“ Super!', 'Hurra! „{m}“ Du kannst richtig stolz auf dich sein.', 'Toll gemacht! „{m}“ Das wird eine schöne Erinnerung.', 'Pfote hoch! „{m}“ Geschafft!'];
+  const NEIN = ['Alles gut! Heute einfach mal nicht. Das ist völlig in Ordnung. Morgen wartet eine neue Mission, ganz ohne Druck.', 'Kein Problem! Pausen sind auch wichtig. Ich kuschel mich solange in mein Körbchen.', 'Okay! Du entscheidest. Morgen gibt es eine neue Mission, wenn du magst.', 'Völlig in Ordnung. Nicht jeder Tag ist ein Missions-Tag.', 'Gut, dass du auf dich hörst. Das ist auch eine Stärke.', 'Alles klar! Ich hab dich lieb, mit und ohne Mission.', 'Heute nicht? Dann eben ein anderes Mal. Ich bin gern bei dir.', 'Na klar. Manchmal braucht man einfach einen gemütlichen Tag.'];
   const MALLE = { j: MJ, p: MP, g: MG }, mText = k => MALLE[k?.[0]]?.[+k.slice(1)];
   function missionStaerke(text) { text = String(text || ''); for (const k in MALLE) for (const m of MALLE[k]) if (text.includes(m[0])) return m[1]; return null; }
   // Erzähltes bleibt auf dem Gerät (Herz.privat), im Spielstand steht nur, welche Mission wann geschafft wurde
@@ -481,10 +593,11 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
     if (d.log.some(e => e && 'erz' in e)) { const p = Herz.privat.lies(ERZ, []) || []; for (const e of d.log) if (e && 'erz' in e) { if (e.erz) p.push({ id: e.id, t: e.t, erz: String(e.erz).slice(0, 200) }); delete e.erz; } Herz.privat.schreib(ERZ, p.slice(-200)); speichern(); }
     return d;
   }
-  function waehle(d, art) {
-    const alle = MALLE[art].map((_, i) => art + i); let frei = alle.filter(k => !d.gesehen.includes(k) && k !== d.id);
+  // nicht = Stärke der bisherigen Mission: „Andere Mission“ bringt dann möglichst etwas von einer anderen Art
+  function waehle(d, art, nicht) {
+    const alle = MALLE[art].map((_, i) => art + i).filter(k => !mText(k)[3] || mText(k)[3] === S.wer); let frei = alle.filter(k => !d.gesehen.includes(k) && k !== d.id);
     if (!frei.length) { d.gesehen = d.gesehen.filter(k => !alle.includes(k)); frei = alle.filter(k => k !== d.id); }
-    const k = eins(frei); d.gesehen.push(k); return k;
+    const anders = nicht ? frei.filter(k => mText(k)[1] !== nicht) : frei, k = eins(anders.length ? anders : frei); d.gesehen.push(k); return k;
   }
   const eigen = () => S.wer === 'johanna' ? 'j' : 'p';
   function heuteDaten() { const d = md(), h = tagNr(); if (d.tag !== h) { d.tag = h; d.nr = (d.nr || 0) + 1; d.id = waehle(d, d.nr % 3 === 0 ? 'g' : eigen()); d.zustand = 'neu'; d.offen = 0; speichern(); } return d; }
@@ -529,12 +642,12 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
   }
   function erzaehlen(g) {
     const m = mText(md().id);
-    gui(`<div class="hg-karte hg-p hg-schreib hg-solo" role="dialog" aria-label="Erzählen"><div class="hg-von">${typeof Begleiter !== 'undefined' && Begleiter.bildHtml ? Begleiter.bildHtml(S.wer) : Fig.bild(S.wer)}<span><small>Super gemacht!</small><b>Magst du erzählen, wie es war?</b></span></div><p class="hg-klein">„${m[0]}“ Das bleibt nur hier bei dir auf dem Gerät. Du musst nichts schreiben.</p><label class="hg-feld" style="--papier:#fbf0d6"><textarea id="hg-text" maxlength="200" rows="3" placeholder="So war es …" aria-label="Wie es war"></textarea></label><div class="hg-zeile"><button class="knopf hell" data-g="ohne">Ohne Erzählen</button><button class="knopf gruen" data-g="fertig">Fertig</button></div></div>`);
+    gui(`<div class="hg-karte hg-p hg-schreib hg-solo" role="dialog" aria-label="Erzählen">${typeof Begleiter !== 'undefined' && Begleiter.gespraech ? Begleiter.gespraech({ zeilen: [{ t: 'Super gemacht! Magst du erzählen, wie es war?', p: 'jubel' }] }) : `<div class="hg-von">${Fig.bild(S.wer)}<span><small>Super gemacht!</small><b>Magst du erzählen, wie es war?</b></span></div>`}<p class="hg-klein">„${m[0]}“ Das bleibt nur hier bei dir auf dem Gerät. Du musst nichts schreiben.</p><label class="hg-feld" style="--papier:#fbf0d6"><textarea id="hg-text" maxlength="200" rows="3" placeholder="So war es …" aria-label="Wie es war"></textarea></label><div class="hg-zeile"><button class="knopf hell" data-g="ohne">Ohne Erzählen</button><button class="knopf gruen" data-g="fertig">Fertig</button></div></div>`);
   }
   function geschafft(g, erz) {
     const d = md(), m = mText(d.id); d.zustand = 'fertig'; const t = Date.now(), e = String(erz || '').replace(/\s+/g, ' ').trim().slice(0, 200); d.log.push({ id: d.id, t }); if (d.log.length > 200) d.log.shift(); if (e) Herz.privat.schreib(ERZ, [...(Herz.privat.lies(ERZ, []) || []), { id: d.id, t, erz: e }].slice(-200)); speichern(); papierNeu(g);
     if (d.id[0] === 'g' && Netz?.missionSende) Netz.missionSende(d.id, m[0], 'fertig', tagNr());
-    konfetti?.(50); g.fakt = `Du hast deine Mission geschafft: ${m[0]} Ich bin stolz auf dich.`; Spiel.ende(1, 'Geschafft!');
+    konfetti?.(50); g.fakt = ziehe(d, 'geschafft', GESCHAFFT).replace('{m}', m[0]); Spiel.ende(1, 'Geschafft!');
   }
   Spiel.neu('mission', {
     tipp: g => g.offen ? '' : 'Tippe auf das Siegel. Deine Mission für heute wartet.',
@@ -557,8 +670,8 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
     knopf(g, w) {
       const d = md();
       if (w === 'ja') { d.zustand = 'an'; speichern(); papierNeu(g); Snd.gut?.(5); g.winkt = 1; setTimeout(() => { g.winkt = 0; }, 1600); if (d.id[0] === 'g' && Netz?.missionSende) Netz.missionSende(d.id, mText(d.id)[0], 'an', tagNr()); Spiel.wort('Super!', v3(1.1, 1.5, 1), 'lang'); missionGui(g); }
-      else if (w === 'andere' || w === 'noch') { const r = Math.random(), art = r < .3 ? 'g' : r < .42 ? (eigen() === 'j' ? 'p' : 'j') : eigen(); let id = waehle(d, art); if (id === 'p6' && S.wer === 'johanna') id = waehle(d, 'j'); d.id = id; d.zustand = 'neu'; speichern(); g.ziehT = 0; papierNeu(g); Snd.wusch?.(); missionGui(g); }
-      else if (w === 'nein') { d.zustand = 'nein'; speichern(); papierNeu(g); Snd.klack?.(); gui(`<div class="hg-karte hg-p hg-mitte" role="status"><h3>Alles gut!</h3><p>Heute einfach mal nicht. Das ist völlig in Ordnung. Morgen wartet eine neue Mission, ganz ohne Druck.</p><button class="knopf gelb breit" data-g="spaeter">Okay</button></div>`); }
+      else if (w === 'andere' || w === 'noch') { const r = Math.random(), art = r < .3 ? 'g' : r < .42 ? (eigen() === 'j' ? 'p' : 'j') : eigen(); d.id = waehle(d, art, mText(d.id)?.[1]); d.zustand = 'neu'; speichern(); g.ziehT = 0; papierNeu(g); Snd.wusch?.(); missionGui(g); }
+      else if (w === 'nein') { d.zustand = 'nein'; speichern(); papierNeu(g); Snd.klack?.(); gui(`<div class="hg-karte hg-p hg-mitte" role="status">${tysonSagt(ziehe(d, 'nein', NEIN), 'ruhig', t => `<h3>Alles gut!</h3><p>${t}</p>`)}<button class="knopf gelb breit" data-g="spaeter">Okay</button></div>`); }
       else if (w === 'spaeter') raus();
       else if (w === 'geschafft') erzaehlen(g);
       else if (w === 'ohne') geschafft(g, ''); else if (w === 'fertig') geschafft(g, $('hg-text')?.value || '');
@@ -575,6 +688,7 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
   return {
     StaerkenGarten: { oeffne: () => Herz.oeffne('garten') },
     Truhe: { oeffne: () => Herz.oeffne('truhe'), ungelesen: () => { abholen(); return ungelesen(); }, pruefe: abholen },
-    Mission: { heute() { if (!window.S?.wer) return null; const d = heuteDaten(); return d.zustand === 'neu' || d.zustand === 'an' ? mText(d.id)[0] : null; }, oeffne: () => Herz.oeffne('mission'), zustand: () => window.S?.wer ? heuteDaten().zustand : null },
+    // Mission._vielfalt: nur zum Prüfen (test/vielfalt.js), ändert nichts am Spiel
+    Mission: { _vielfalt: { MJ, MP, MG, IMPULS, ANFAENGE, FAM, GESCHAFFT, NEIN, waehle, impuls, anfWahl, md, mText, ziehe }, heute() { if (!window.S?.wer) return null; const d = heuteDaten(); return d.zustand === 'neu' || d.zustand === 'an' ? mText(d.id)[0] : null; }, oeffne: () => Herz.oeffne('mission'), zustand: () => window.S?.wer ? heuteDaten().zustand : null },
   };
 })();

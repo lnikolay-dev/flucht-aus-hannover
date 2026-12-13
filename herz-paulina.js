@@ -14,6 +14,20 @@ const HerzPaulina = (() => {
   // Kleiner Zeitplan für Abläufe
   const spaeter = (g, s, f) => (g.plan ||= []).push([g.t + s, f]);
   function planen(g) { if (!g.plan || !g.plan.length) return; const f = g.plan.filter(p => p[0] <= g.t); g.plan = g.plan.filter(p => p[0] > g.t); for (const p of f) if (Spiel.g === g && !g.aus) p[1](); }
+  // Vielfalt: erst kommt alles Ungesehene gemischt dran, dann beginnt eine neue Runde. Die zuletzt gezeigten kommen
+  // am Anfang der neuen Runde nicht gleich wieder (Abstand bis 3). Gemerkt je Spielerin in Herz.daten(id)[schl].
+  function reihum(id, liste, n = 1, schl = 'weg', nur) {
+    const d = Herz.daten(id), alle = nur || liste.map((_, i) => i), ab = Math.min(3, Math.floor(alle.length / 2)), w = Array.isArray(d[schl]) ? d[schl] : (d[schl] = []);
+    const frei = misch(alle.filter(i => !w.includes(i)));
+    if (frei.length >= n) { const alt = (d[schl + 'Alt'] || []).filter(i => alle.includes(i)), neu = w.filter(i => alle.includes(i)).length, lieber = frei.filter(i => !alt.includes(i)); return (neu < (d[schl + 'Bis'] || ab) ? [...lieber, ...frei.filter(i => alt.includes(i))] : frei).slice(0, n); }
+    // Neue Runde: Reste der alten Runde zuerst, die zuletzt gezeigten bleiben noch eine Weile hinten
+    const alt = [...w.filter(i => alle.includes(i)).slice(-ab), ...frei]; d[schl] = w.filter(i => !alle.includes(i)); d[schl + 'Alt'] = alt; d[schl + 'Bis'] = n + ab;
+    const ort = new Map(w.map((x, k) => [x, k])), rest = misch(alle.filter(i => !alt.includes(i))); if (frei.length) rest.sort((a, b) => (ort.get(a) ?? -1) - (ort.get(b) ?? -1)); /* Reste auffüllen mit dem, was am längsten her ist */
+    return [...frei, ...rest, ...misch(alt.filter(i => !frei.includes(i)))].slice(0, n);
+  }
+  const gesehen = (id, i, schl = 'weg') => { const d = Herz.daten(id); (Array.isArray(d[schl]) ? d[schl] : (d[schl] = [])).push(i); if (d[schl].length > 300) d[schl].shift(); speichern(); };
+  const zieh = (id, schl, liste) => { const [i] = reihum(id, liste, 1, schl); gesehen(id, i, schl); return liste[i]; };
+  const zuehe = (id, schl, liste, n) => { const l = reihum(id, liste, n, schl); for (const i of l) gesehen(id, i, schl); return l; };
   // Sprechblasen, die an einer Figur hängen
   function blase(g, obj, text, dauer = 3, h = 1.5) { (g.blasen ||= []).filter(b => b.obj === obj).forEach(b => { b.e.remove(); b.weg = 1; }); const e = document.createElement('div'); e.className = 'hp-blase'; e.textContent = text; $('gworte').append(e); g.blasen.push({ e, obj, bis: g.t + dauer, h }); blasenStep(g); }
   function blasenStep(g) { const W = Spiel.host.clientWidth; for (const b of g.blasen || []) { if (g.t > b.bis) { b.e.remove(); b.weg = 1; continue; } const v = b.obj.getWorldPosition(v3(0, 0, 0)); v.y += b.h; const [x, y] = Spiel.ort(v), w = b.e.offsetWidth / 2 + 8; b.e.style.left = klemm(x, w, W - w) + 'px'; b.e.style.top = Math.max(b.e.offsetHeight + 70, y) + 'px'; } g.blasen = (g.blasen || []).filter(b => !b.weg); }
@@ -90,7 +104,52 @@ const HerzPaulina = (() => {
     { id: 'bild', pose: 'wuetend', w: .7, t: 'Mein Bild sieht gar nicht so aus, wie ich wollte!', ich: 'Ich bin frustriert!', grund: 'Ich wollte einen Drachen malen. Aber er sieht aus wie eine Kartoffel mit Flügeln.' },
     { id: 'ausgelacht', pose: 'wuetend', w: .8, t: 'Die haben mich ausgelacht!', ich: 'Ich bin wütend und traurig zugleich.', grund: 'Ich bin gestolpert. Und dann haben ein paar Kinder gelacht. Das hat sich ganz doof angefühlt.' },
     { id: 'becher', pose: 'traurig', w: .5, t: 'Mein Lieblingsbecher ist kaputt.', ich: 'Ich bin traurig.', grund: 'Der Becher war von Oma. Ich habe ihn so gemocht. Jetzt ist er in viele Stücke zerbrochen.' },
+    // Vielfalt: weitere Anlässe (Ungerechtigkeit, Eifersucht, Enttäuschung, Müdigkeit, Überforderung …)
+    { id: 'ungerecht', pose: 'wuetend', w: .8, t: 'Das ist so ungerecht! Der Igel darf länger aufbleiben als ich!', ich: 'Ich bin wütend, weil es sich ungerecht anfühlt!', grund: 'Wir sind fast gleich alt. Aber er darf länger aufbleiben und ich nicht. Das fühlt sich total unfair an.' },
+    { id: 'eifersucht', pose: 'traurig', w: .65, t: 'Alle kümmern sich nur noch um das Drachenbaby.', ich: 'Ich bin eifersüchtig. Und ein bisschen traurig.', grund: 'Seit das Drachenbaby da ist, haben alle so wenig Zeit für mich. Manchmal habe ich Angst, dass sie mich nicht mehr so lieb haben.' },
+    { id: 'roller', pose: 'wuetend', w: .75, t: 'Mein Roller hat einen Platten!', ich: 'Ich bin wütend und enttäuscht!', grund: 'Ich wollte heute so gern Roller fahren. Und jetzt ist der Reifen platt. Mein ganzer Plan ist kaputt.' },
+    { id: 'regen', pose: 'wuetend', w: .7, t: 'Ich darf nicht auf den Spielplatz! Es regnet!', ich: 'Ich bin enttäuscht und wütend!', grund: 'Ich wollte so gern auf den Spielplatz. Aber es regnet in Strömen. Gegen Regen kann man nichts machen. Das macht mich noch wütender.' },
+    { id: 'muede', pose: 'traurig', w: .6, t: 'Ich bin sooo müde. Und alles nervt!', ich: 'Ich bin müde und gereizt.', grund: 'Ich habe heute Nacht schlecht geschlafen. Wenn ich müde bin, ärgert mich alles doppelt so schnell.' },
+    { id: 'aufhoeren', pose: 'wuetend', w: .8, t: 'Ich musste mitten im Spiel aufhören! Gerade als es spannend war!', ich: 'Ich bin wütend!', grund: 'Ich war gerade beim besten Teil. Und dann hieß es: Sofort Schluss, das Essen ist fertig. Das kam so plötzlich.' },
+    { id: 'geheimnis', pose: 'traurig', w: .65, t: 'Mein bester Freund hat mein Geheimnis weitererzählt.', ich: 'Ich bin enttäuscht und wütend.', grund: 'Ich habe ihm etwas ganz Geheimes erzählt. Und jetzt wissen es alle. Ich fühle mich verraten.' },
+    { id: 'schwer', pose: 'wuetend', w: .7, t: 'Diese Aufgabe ist viel zu schwer! Ich kann das nicht!', ich: 'Ich bin frustriert!', grund: 'Ich probiere es schon ewig, und es klappt einfach nicht. Es fühlt sich an, als könnten es alle außer mir.' },
+    { id: 'weggenommen', pose: 'wuetend', w: .85, t: 'Meine Schwester hat einfach mein Lieblingsspielzeug genommen!', ich: 'Ich bin richtig wütend!', grund: 'Sie hat nicht mal gefragt. Sie hat es sich einfach geschnappt. Das ist doch meins!' },
+    { id: 'umzug', pose: 'traurig', w: .55, t: 'Meine beste Freundin zieht weg.', ich: 'Ich bin traurig. Und wütend, dass das passiert.', grund: 'Sie zieht in eine andere Stadt. Dann sehen wir uns nicht mehr jeden Tag. Ich will nicht, dass sie geht.' },
+    { id: 'laut', pose: 'traurig', w: .7, t: 'Hier ist alles so laut! Ich halte das nicht aus!', ich: 'Mir ist alles zu viel!', grund: 'Alle reden durcheinander, die Musik ist laut, und jemand ruft. In meinem Kopf brummt es wie in einem Bienenstock.' },
+    { id: 'zuhoeren', pose: 'wuetend', w: .75, t: 'Keiner hört mir zu!', ich: 'Ich bin wütend und fühle mich übersehen!', grund: 'Ich wollte etwas Wichtiges erzählen. Aber alle haben weitergeredet. Als wäre ich gar nicht da.' },
   ];
+  // Kleine Bilder und Hinweise je Beruhigungsweg: bei jedem Mal eine andere Fassung
+  const WEGBILD = {
+    atmen: ['Stell dir vor, du riechst an einer Blume und pustest dann eine Kerze aus.', 'Stell dir vor, dein Bauch ist ein Luftballon. Einatmen: Er wird groß. Ausatmen: Er wird klein.', 'Atme wie eine Meereswelle: langsam hoch und langsam wieder runter.', 'Leg in Gedanken einen Teddy auf deinen Bauch und lass ihn beim Atmen schaukeln.'],
+    zaehlen: ['Zähl ganz langsam, so langsam wie eine Schnecke.', 'Bei jeder Zahl wird die Wut ein kleines bisschen kleiner.', 'Du kannst auch flüstern beim Zählen. Leise ist erlaubt.', 'Stell dir vor, jede Laterne macht ein kleines Licht in deinem Bauch an.'],
+    bewegen: ['Wut hat viel Kraft. Beim Hüpfen darf sie raus.', 'Du kannst auch zu Hause die Hände ausschütteln wie ein nasser Hund.', 'Stampfen wie ein Elefant hilft auch. Aber nur auf den Boden!', 'Danach ist man oft müde und ruhiger. Probier es aus!'],
+    auszeit: ['Eine Pause ist kein Weglaufen. Du kommst danach wieder.', 'In der Pause musst du gar nichts tun. Nur da sein.', 'Manchmal hilft es, kurz aus dem Fenster zu schauen.', 'Wer eine Pause macht, passt gut auf sich auf.'],
+    sprechen: ['Gefühle haben Namen. Wenn man sie sagt, werden sie oft leiser.', 'Man kann auch zwei Gefühle auf einmal haben.', 'Es gibt keine falschen Gefühle. Nur passende Wörter.', 'Sag es so, wie es sich anfühlt. Ganz einfach.'],
+    hilfe: ['Um Hilfe bitten ist stark, nicht schwach.', 'Wer kann dir helfen, wenn du richtig wütend bist? Überleg mal.', 'Zusammen sind große Gefühle leichter.', 'Auch Erwachsene bitten um Hilfe. Das ist ganz normal.'],
+    musik: ['Langsame Lieder machen ruhig, schnelle lassen Kraft raus.', 'Summen geht immer, sogar unter der Bettdecke.', 'Welches Lied magst du, wenn du traurig bist?', 'Probier mal: hohe Töne für Freude, tiefe Töne für Brummigkeit.'],
+    ort: ['Jeder braucht einen Ort, an dem er sich sicher fühlt.', 'Dein Ruheort kann auch eine Decke über dem Kopf sein.', 'Kuscheltiere sind gute Ruheort-Wächter.', 'An einem ruhigen Ort darf man einfach mal nichts tun.'],
+    malen: ['Kritzeln ist erlaubt! Je wilder, desto besser.', 'Welche Farbe hat deine Wut? Rot? Lila? Schwarz?', 'Du darfst das Bild danach auch zerknüllen. Nur das Papier!', 'Wenn das Gefühl auf dem Papier ist, ist es nicht mehr so voll in dir.'],
+    erklaeren: ['Erzählen ist wie Luft aus einem Ballon lassen.', 'Wenn jemand versteht, was los ist, kann er besser helfen.', 'Fang einfach an mit: Ich bin wütend, weil …', 'Zuhören ist ein Geschenk. Erklären auch.'],
+  };
+  // Was der Drache sagt: viele Fassungen, die reihum kommen. $ = Gefühlswort, # = Name
+  const WD = {
+    start: ['Was probieren wir zuerst?', 'Womit fangen wir an?', 'Such du aus. Ich mache mit!', 'Welche Idee magst du heute?', 'Ich bin bereit. Was machen wir?', 'Hilfst du mir beim Aussuchen?'],
+    gut: ['Oh, das hilft mir heute richtig gut!', 'Das tut mir gerade richtig gut.', 'Wow, das war genau richtig für mich.', 'Puh, viel besser! Das merke ich mir.', 'Das war super. Mein Bauch wird ganz weich.', 'Das hat geholfen! Danke!', 'Genau das habe ich gebraucht.'],
+    etwas: ['Das hilft mir heute ein bisschen.', 'Ein bisschen besser ist es schon.', 'Hm, schon etwas leichter.', 'Ein kleines Stück ruhiger bin ich jetzt.', 'Das hat ein bisschen geholfen. Schön.', 'Ein bisschen weniger Feuer in mir. Gut.', 'Ein kleiner Schritt. Kleine Schritte zählen auch.'],
+    wenig: ['Heute hilft mir das nur ganz wenig. Das ist nicht schlimm.', 'Hm, heute hilft das nicht so sehr. An einem anderen Tag vielleicht schon.', 'Das hat heute nicht so gut gepasst. Macht nichts, wir probieren weiter.', 'Nicht jede Idee passt an jedem Tag. Das ist okay.', 'Heute nicht so. Aber gut, dass wir es probiert haben.', 'Hm, das war heute nicht meins. Probieren war trotzdem richtig.', 'Kaum anders. Das ist in Ordnung. Wir haben ja noch mehr Ideen.'],
+    gef: ['Ja! Ich bin $. Danke, #. Es tut gut, das auszusprechen.', 'Stimmt, ich bin $. Jetzt, wo es einen Namen hat, ist es ein bisschen leiser.', '$ … ja, genau so fühlt es sich an. Danke, dass du mir hilfst.', 'Ich bin $. Das darf ich sein. Puh, das zu sagen hilft.', 'Oh, $! Das Wort passt. Mein Bauch wird schon ruhiger.', 'Ja, $. Gefühle mit Namen sind nicht mehr so riesig.'],
+    erk: ['Danke, dass du mir zuhörst. Wenn ich erklären kann, was los ist, wird es in mir ein bisschen leiser.', 'Es tut so gut, dass jemand zuhört. Jetzt fühle ich mich nicht mehr so allein damit.', 'Danke! Erzählen ist wie Luft rauslassen. Pffff.', 'Du hast mich verstanden. Das macht mein Herz ganz warm.', 'Jetzt, wo ich es gesagt habe, ist der Knoten in mir lockerer.'],
+    erkWahl: [['Das verstehe ich.', 'Das war echt doof.'], ['Das kenne ich auch.', 'Das klingt schwer.'], ['Ich höre dir zu.', 'Das hätte mich auch geärgert.'], ['Danke, dass du es erzählst.', 'Das tut mir leid für dich.']],
+    malWut: ['Wow, da ist meine Wut jetzt auf dem Bild! Und nicht mehr so viel in mir.', 'Schau mal, wie wild! So hat sich meine Wut angefühlt. Jetzt ist sie draußen.', 'Das Bild darf so wütend sein. Ich bin jetzt schon ruhiger.', 'Krickel, krakel, fertig! Meine Wut wohnt jetzt auf dem Papier.'],
+    malTrau: ['Wow, da ist mein Gefühl jetzt auf dem Bild! Und nicht mehr so schwer in mir.', 'So sieht mein Gefühl aus. Gut, dass es jetzt draußen ist.', 'Das Bild hilft mir. Das Schwere ist ein bisschen leichter geworden.', 'Danke, dass wir das zusammen gemalt haben. Es tut gut.'],
+    malKlein: ['Ein kleines Bild. Das ist auch schön.', 'Klein, aber fein. Danke!', 'Ein paar Striche reichen manchmal schon.', 'Auch ein kleines Bild zählt.'],
+    hilfMama: ['Komm her, kleiner Drache. Ich bin für dich da.', 'Ich nehme dich in den Arm. Wir atmen zusammen.', 'Gut, dass du zu mir kommst. Erzähl mal.', 'Ich hab dich lieb, auch wenn du wütend bist.'],
+    hilfKind: ['Ich bin bei dir. Wir schaffen das zusammen.', 'Ich setze mich zu dir. Du bist nicht allein.', 'Komm, wir machen zusammen eine Pause.', 'Ich höre dir zu, so lange du willst.'],
+    hilfTyson: ['Wuff! Ich bleibe bei dir, bis es dir besser geht.', 'Wuff! Ich kuschle mich ganz nah an dich.', 'Wuff, wuff! Ich bin da. Großes Hundeehrenwort.', 'Wuff! Komm, wir atmen zusammen. Ich schnaufe mit.'],
+    ruhig: ['Danke, #! Jetzt ist es in mir wieder ruhiger. Meine Gefühle durften da sein. Sie haben mir gezeigt, dass mir etwas wichtig war.', 'Puh, #! Mein Bauch ist wieder ganz weich. Danke, dass du bei mir warst.', 'Das Gewitter in mir ist weitergezogen. Danke, #! Große Gefühle gehen vorbei.', 'Ich bin wieder ruhig. Und weißt du was? Ich mag mich auch, wenn ich wütend bin. Danke, #!', 'Danke, #! Jetzt kann ich wieder klar denken. Mit dir zusammen war es leichter.', 'Mein Feuer ist wieder ein kleines, warmes Flämmchen. Danke, #!'],
+    faktRuhig: ['Wut ist kein schlechtes Gefühl. Sie zeigt, dass dir etwas wichtig ist. Und du kennst jetzt Wege, gut damit umzugehen.', 'Große Gefühle gehen vorbei. Atmen, bewegen oder reden hilft dabei.', 'Jeder Mensch wird mal wütend. Wichtig ist nur, dass dabei niemand verletzt wird.', 'Was heute geholfen hat, kann morgen etwas anderes sein. Darum ist es gut, viele Ideen zu kennen.', 'Ein Gefühl mit Namen wird oft leiser.', 'Um Hilfe bitten ist stark. Auch Erwachsene machen das.'],
+    faktNoch: ['Der kleine Drache darf auch noch ein bisschen wütend sein. Große Gefühle brauchen manchmal Zeit.', 'Manchmal braucht ein Gefühl länger. Das ist okay. Der Drache weiß, dass du für ihn da warst.', 'Nicht jedes Gefühl ist sofort weg. Das ist ganz normal.', 'Du hast dem Drachen geholfen. Den Rest schafft er mit der Zeit.'],
+  };
   const IC = {
     atmen: '<path d="M3 9h11a3 3 0 1 0-3-3M3 15h15a3 3 0 1 1-3 3"/>', zaehlen: '<path d="M5 7l3-2v14M13 9a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z"/>', bewegen: '<path d="M3 19c3-8 6-8 9 0c3-8 6-8 9 0M12 3v6M9 6l3-3 3 3"/>',
     auszeit: '<path d="M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9"/>', sprechen: '<path d="M4 5h16v11H10l-4 4v-4H4z"/><path d="M8 10h8"/>', hilfe: '<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
@@ -129,7 +188,7 @@ const HerzPaulina = (() => {
   }
   const wdDaten = () => { const d = Herz.daten('wutdrache'); d.karten ||= {}; d.gut ||= {}; return d; };
   function wdStart(g) {
-    const d = wdDaten(), l = Merk.frisch(ANLASS.map(a => 'hp-wd-' + a.id), 1)[0]; Merk.merke(l); g.A = ANLASS.find(a => 'hp-wd-' + a.id === l) || ANLASS[0];
+    const d = wdDaten(), ai = reihum('wutdrache', ANLASS)[0]; gesehen('wutdrache', ai); g.A = ANLASS[ai] || ANLASS[0];
     wdBuehne(g); g.w = g.wz = g.A.w; /* Ein trauriger Drache bekommt keinen Wut-Rauch und keine rote Haut */ g.dr.userData.wut(g.A.pose === 'traurig' ? 0 : g.w); g.heute = {}; const E = misch([.42, .36, .3, .26, .22, .19, .16, .13, .1, .08]); g.eff = Object.fromEntries(WEGE.map((w, i) => [w[0], E[i]])); g.ut = .5; g.vy = 0;
     d.runden = (d.runden || 0) + 1; speichern(); wdAnlass(g);
   }
@@ -142,6 +201,8 @@ const HerzPaulina = (() => {
     const karten = WEGE.map(([id, n, , f]) => `<button class="hp-weg ${g.heute[id] ? 'heute' : ''}" data-g="w:${id}" style="--f:${f}"><i>${svg(IC[id])}</i><span>${n}</span></button>`).join('');
     zeig(`<div class="hp-pult hp-hoch">${sagt(drachenBild(), esc(rede))}<div class="hp-wege">${karten}</div><div class="reihe">${kn('karten', `Karten <small>${Object.keys(d.karten).length}/10</small>`)}${kn('genug', 'Genug für heute')}</div></div>`);
   }
+  // Erster Satz: oft ein Vorschlag für einen Weg, der noch nie ausprobiert wurde (nur ein Angebot, alles bleibt frei wählbar)
+  function wdVorschlag(g) { const d = wdDaten(), neu = WEGE.filter(w => !d.karten[w[0]]), s = zieh('wutdrache', 'start', WD.start); return neu.length && Math.random() < .6 ? `${s} Magst du mal „${eins(neu)[1]}“ ausprobieren? Das kennen wir noch nicht.` : s; }
   function wdSammlung(g) {
     const d = wdDaten(), zur = g.ph; g.vorher = zur; g.ph = 'karten';
     const k = WEGE.map(([id, n, tip, f]) => d.karten[id] ? `<div class="hp-kk an" style="--f:${f}"><i>${svg(IC[id])}</i><b>${n}</b><small>${tip}</small>${d.gut[id] ? `<em>Hat dem Drachen schon ${d.gut[id] === 1 ? 'einmal' : d.gut[id] + '-mal'} richtig gut geholfen</em>` : ''}</div>` : `<div class="hp-kk"><i>?</i><b>${n}</b><small>Noch nicht ausprobiert.</small></div>`).join('');
@@ -149,7 +210,7 @@ const HerzPaulina = (() => {
   }
   function wdAktion(g, id) {
     g.ph = 'akt'; g.akt = id; g.az = 0; g.n = 0; g.pose = null; g.heute[id] = 1; const W = WEG[id];
-    const kopf = h => `<div class="hp-pult"><h3 class="hp-titel" style="--f:${W[3]}"><i>${svg(IC[id])}</i>${W[1]}</h3>${h}</div>`;
+    const bild = WEGBILD[id] ? `<p class="hp-klein">${esc(zieh('wutdrache', 'bild-' + id, WEGBILD[id]))}</p>` : '', kopf = h => `<div class="hp-pult"><h3 class="hp-titel" style="--f:${W[3]}"><i>${svg(IC[id])}</i>${W[1]}</h3>${bild}${h}</div>`;
     if (id === 'atmen') { g.halt = 0; g.runde = 0; const p = zeig(kopf('<div class="hp-atem"><i></i><b>Einatmen</b></div><p class="hp-leise">Halt den Finger auf den Kreis, solange er wächst. Lass los, wenn er kleiner wird.</p><p class="hp-klein" id="hp-rd">Atemzug 1 von 3</p>')), a = p.querySelector('.hp-atem'); a.addEventListener('pointerdown', e => { e.preventDefault(); try { a.setPointerCapture(e.pointerId); } catch (x) {} g.halt = 1; }); for (const x of ['pointerup', 'pointercancel']) a.addEventListener(x, () => { g.halt = 0; }); a.addEventListener('contextmenu', e => e.preventDefault()); return; }
     if (id === 'zaehlen') { g.lat.forEach(l => { l.visible = true; l.userData.an = 0; }); zeig(kopf('<p class="hp-leise">Tipp die Laternen an und zählt zusammen bis zehn.</p><b class="hp-zahl">0</b>')); return; }
     if (id === 'bewegen') { zeig(kopf('<p class="hp-leise">Wisch nach oben oder tipp ins Bild. Dann hüpft der Drache! Die Wut-Kraft darf raus.</p><b class="hp-zahl">6</b><p class="hp-klein">Sprünge</p>')); return; }
@@ -164,25 +225,25 @@ const HerzPaulina = (() => {
   }
   function wdKnopf(g, x) {
     Snd.klack(); const [a, b] = x.split(':');
-    if (x === 'los') return wdWahl(g, 'Was probieren wir zuerst?');
+    if (x === 'los') return wdWahl(g, wdVorschlag(g));
     if (x === 'karten') return wdSammlung(g);
     if (x === 'zurueck') return g.vorher === 'anlass' ? wdAnlass(g) : g.vorher === 'ruhig' ? wdRuhig(g, 1) : wdWahl(g, g.rede || 'Was probieren wir?');
     if (x === 'genug') return wdEnde(g, false);
     if (x === 'fertig') return wdEnde(g, true);
     if (a === 'w') return wdAktion(g, b);
-    if (a === 'gef') { g.pose = 'nachdenken'; zeig(`<div class="hp-pult">${sagt(drachenBild(), `Ja! Ich bin ${esc(b)}. Danke, ${nm()}. Es tut gut, das auszusprechen.`)}</div>`); return spaeter(g, 2.4, () => wdGeschafft(g)); }
+    if (a === 'gef') { g.pose = 'nachdenken'; zeig(`<div class="hp-pult">${sagt(drachenBild(), zieh('wutdrache', 'gef', WD.gef).replace('$', esc(b)).replace('#', nm()))}</div>`); return spaeter(g, 2.4, () => wdGeschafft(g)); }
     if (a === 'hilf') return wdHelfer(g, b);
     if (a === 'ton') { Snd.zupf(TOENE[+b], .5, 1); Snd.zupf(TOENE[+b] * 2, .12, 1); g.n++; g.pose = 'ruhig'; Spiel.wort(+b % 2 ? '♪' : '♫', v3(-.4 + Math.random() * .8, 1.7 + Math.random() * .3, .3)); if (g.n >= 8 && !g.fertig1) { g.fertig1 = 1; spaeter(g, 1, () => { g.fertig1 = 0; wdGeschafft(g); }); } return; }
     if (x === 'sand' && g.sand < 0) { g.sand = 0; g.pose = 'ruhig'; Spiel.gui.querySelector('.hp-sand')?.classList.add('laeuft'); return; }
     if (a === 'farbe') { g.farbe = b; Spiel.gui.querySelectorAll('.hp-farben button').forEach(e => e.classList.toggle('an', e.dataset.g === x)); return; }
-    if (x === 'malfertig') { const t = new T.CanvasTexture(g.mal); t.encoding = T.sRGBEncoding; g.leinw.material.map = t; g.leinw.material.needsUpdate = true; g.staff.visible = true; Spiel.fx.funken(v3(1.25, .8, -.3), 16, ['#ffd84a', '#ffffff', '#ff8fb4'], .5); g.pose = 'jubel'; zeig(`<div class="hp-pult">${sagt(drachenBild(), g.striche > 300 ? (g.A.pose === 'traurig' ? 'Wow, da ist mein Gefühl jetzt auf dem Bild! Und nicht mehr so schwer in mir.' : 'Wow, da ist meine Wut jetzt auf dem Bild! Und nicht mehr so viel in mir.') : 'Ein kleines Bild. Das ist auch schön.')}</div>`); return spaeter(g, 2.4, () => wdGeschafft(g)); }
-    if (x === 'erk:1') { g.pose = 'nachdenken'; zeig(`<div class="hp-pult">${sagt(drachenBild(), esc(g.A.grund))}<div class="reihe hp-zwei">${kn('erk:2', 'Das verstehe ich.')}${kn('erk:3', 'Das war echt doof.')}</div></div>`); return; }
-    if (a === 'erk') { g.pose = 'ruhig'; zeig(`<div class="hp-pult">${sagt(drachenBild(), 'Danke, dass du mir zuhörst. Wenn ich erklären kann, was los ist, wird es in mir ein bisschen leiser.')}</div>`); return spaeter(g, 2.8, () => wdGeschafft(g)); }
+    if (x === 'malfertig') { const t = new T.CanvasTexture(g.mal); t.encoding = T.sRGBEncoding; g.leinw.material.map = t; g.leinw.material.needsUpdate = true; g.staff.visible = true; Spiel.fx.funken(v3(1.25, .8, -.3), 16, ['#ffd84a', '#ffffff', '#ff8fb4'], .5); g.pose = 'jubel'; zeig(`<div class="hp-pult">${sagt(drachenBild(), esc(g.striche > 300 ? (g.A.pose === 'traurig' ? zieh('wutdrache', 'malTrau', WD.malTrau) : zieh('wutdrache', 'malWut', WD.malWut)) : zieh('wutdrache', 'malKlein', WD.malKlein)))}</div>`); return spaeter(g, 2.4, () => wdGeschafft(g)); }
+    if (x === 'erk:1') { g.pose = 'nachdenken'; zeig(`<div class="hp-pult">${sagt(drachenBild(), esc(g.A.grund))}<div class="reihe hp-zwei">${(ew => kn('erk:2', esc(ew[0])) + kn('erk:3', esc(ew[1])))(zieh('wutdrache', 'erkWahl', WD.erkWahl))}</div></div>`); return; }
+    if (a === 'erk') { g.pose = 'ruhig'; zeig(`<div class="hp-pult">${sagt(drachenBild(), esc(zieh('wutdrache', 'erk', WD.erk)))}</div>`); return spaeter(g, 2.8, () => wdGeschafft(g)); }
   }
   function wdHelfer(g, wer) {
     if (g.helfer) { g.root.remove(g.helfer); g.helfer = null; }
     const f = wer === 'tyson' ? Fig.tyson() : Fig.mensch(wer === 'kind' ? S.wer : wer, { fein: 1 }); bodenNormal(f, wer === 'tyson' ? .75 : 1.85); f.position.set(-2.6, 0, .55); f.rotation.y = PI / 2; g.root.add(f); g.helfer = f; g.hw = wer; g.hz = 0; g.pose = 'traurig';
-    const satz = { mareike: ['Mama, kannst du mir helfen?', 'Komm her, kleiner Drache. Ich bin für dich da.'], kind: [`${S.name}, hilfst du mir?`, 'Ich bin bei dir. Wir schaffen das zusammen.'], tyson: ['Tyson, bleibst du bei mir?', 'Wuff!'] }[wer];
+    const satz = { mareike: ['Mama, kannst du mir helfen?', zieh('wutdrache', 'hilfMama', WD.hilfMama)], kind: [`${S.name}, hilfst du mir?`, zieh('wutdrache', 'hilfKind', WD.hilfKind)], tyson: ['Tyson, bleibst du bei mir?', zieh('wutdrache', 'hilfTyson', WD.hilfTyson)] }[wer];
     zeig(`<div class="hp-pult">${sagt(drachenBild(), esc(satz[0]))}</div>`); blase(g, g.dr, satz[0], 2.4, 1.75);
     spaeter(g, 2.4, () => { blase(g, g.helfer, satz[1], 2.8, wer === 'tyson' ? 1.1 : 2.15); if (wer === 'tyson') Snd.wuff(); g.pose = 'ruhig'; });
     spaeter(g, 5.4, () => { g.pose = 'jubel'; Spiel.fx.funken(v3(-.5, 1.2, .4), 14, ['#ff8fb4', '#ffffff'], .5); });
@@ -193,16 +254,16 @@ const HerzPaulina = (() => {
     g.wz = Math.max(0, g.wz - e); g.besteE ??= 0; if (e > g.besteE) { g.besteE = e; g.beste = id; } g.lat.forEach(l => { l.visible = false; }); g.akt = null; g.pose = null;
     if (g.helfer) { const h = g.helfer; spaeter(g, 1.5, () => { if (g.helfer === h) { g.root.remove(h); g.helfer = null; } }); }
     if (g.wz <= .14) return wdRuhig(g);
-    const ehrlich = e >= .3 ? eins(['Oh, das hilft mir heute richtig gut!', 'Das tut mir gerade richtig gut.']) : e >= .17 ? eins(['Das hilft mir heute ein bisschen.', 'Ein bisschen besser ist es schon.']) : eins(['Heute hilft mir das nur ganz wenig. Das ist nicht schlimm.', 'Hm, heute hilft das nicht so sehr. An einem anderen Tag vielleicht schon.']);
+    const ehrlich = e >= .3 ? zieh('wutdrache', 'gut', WD.gut) : e >= .17 ? zieh('wutdrache', 'etwas', WD.etwas) : zieh('wutdrache', 'wenig', WD.wenig);
     Snd.gut(4); wdWahl(g, ehrlich + ' Was probieren wir noch?');
   }
   function wdRuhig(g, wieder) {
     g.ph = 'ruhig'; g.ruhig = 1; if (!wieder) { g.pose = 'jubel'; Snd.fanfare(); Spiel.fx.funken(v3(0, 1.4, .4), 30, ['#ffd84a', '#ffffff', '#6fe0cf'], .8); spaeter(g, 2.6, () => { g.pose = 'ruhig'; }); }
     const b = WEG[g.beste]?.[1] || 'Zusammen sein';
-    zeig(`<div class="hp-pult">${sagt(drachenBild(), `Danke, ${nm()}! Jetzt ist es in mir wieder ruhiger. Meine Wut durfte da sein. Sie hat mir gezeigt, dass mir etwas wichtig war.`)}<p class="hp-leise">Heute hat dem Drachen <b>${b}</b> am meisten geholfen.</p><div class="reihe">${kn('karten', 'Drachen-Karten')}${kn('fertig', 'Fertig', 'gelb')}</div></div>`);
+    zeig(`<div class="hp-pult">${sagt(drachenBild(), (g.ruhSatz ||= esc(zieh('wutdrache', 'ruhig', WD.ruhig)).replace('#', nm())))}<p class="hp-leise">Heute hat dem Drachen <b>${b}</b> am meisten geholfen.</p><div class="reihe">${kn('karten', 'Drachen-Karten')}${kn('fertig', 'Fertig', 'gelb')}</div></div>`);
   }
   function wdEnde(g, ruhig) {
-    g.fakt = ruhig || g.wz <= .14 ? 'Wut ist kein schlechtes Gefühl. Sie zeigt, dass dir etwas wichtig ist. Und du kennst jetzt Wege, gut damit umzugehen.' : 'Der kleine Drache darf auch noch ein bisschen wütend sein. Große Gefühle brauchen manchmal Zeit.';
+    g.fakt = ruhig || g.wz <= .14 ? zieh('wutdrache', 'faktRuhig', WD.faktRuhig) : zieh('wutdrache', 'faktNoch', WD.faktNoch);
     Spiel.ende(1, ruhig || g.wz <= .14 ? `Danke, ${S.name}! Der Drache ist wieder ruhig.` : 'Danke fürs Helfen!');
   }
   function wdDown(g, p) {
@@ -254,6 +315,27 @@ const HerzPaulina = (() => {
     neutral: { wolken: .6, sonne: .4 },
   };
   const WIDS = ['sonne', 'gewitter', 'regen', 'nebel', 'sturm', 'bogen', 'sterne', 'schnee'];
+  // Vielfalt: weitere Sätze je Wetter (der erste ist immer W.t) und kleine Ideen, die reihum kommen. Kein Wetter ist besser als ein anderes.
+  const WTEXT = {
+    sonne: ['Sonnenschein! Wie schön, dass es dir gut geht. Genieß es richtig.', 'Die Sonne kitzelt deine Nase. Freude darf man ruhig zeigen.', 'Was für ein heller Tag in dir. Vielleicht magst du die Freude mit jemandem teilen?', 'Heute strahlst du. Merk dir, wie sich das anfühlt.', 'Sonne in dir wärmt auch die anderen ein bisschen mit.'],
+    gewitter: ['Es donnert in dir. Wut ist ein starkes Gefühl. Sie zeigt, dass dir etwas wichtig ist.', 'Blitz und Donner! Das darf sein. Niemand soll dabei verletzt werden, du auch nicht.', 'Gewitter sind laut, aber sie ziehen weiter. Auch dieses.', 'Wut ist erlaubt. Du darfst stampfen, atmen oder erzählen, was los ist.', 'Hinter jedem Gewitter kommt irgendwann wieder Licht.'],
+    regen: ['Es regnet in dir. Tränen sind okay. Sie spülen ein bisschen Schweres weg.', 'Traurig sein ist kein Fehler. Es zeigt, dass dir etwas am Herzen liegt.', 'Regentage sind gute Kuscheltage.', 'Du musst nicht sofort wieder fröhlich sein. Regen darf eine Weile dauern.', 'Nach dem Regen riecht die Welt oft besonders frisch.'],
+    nebel: ['Im Nebel sieht man nicht weit. Das ist okay. Ein Schritt nach dem anderen reicht.', 'Unsicher sein kennt jeder. Auch Erwachsene.', 'Wenn du nicht genau weißt, was du fühlst, darfst du einfach abwarten.', 'Nebel lichtet sich. Meistens schneller, als man denkt.', 'Fragen ist wie eine Taschenlampe im Nebel.'],
+    sturm: ['Es stürmt in dir. Wenn alles zu viel ist, darfst du Stopp sagen.', 'Bei Sturm sucht man sich einen sicheren Platz. Das darfst du auch.', 'Zu viel auf einmal? Dann reicht es, nur das Nächste zu machen.', 'Stürme sind anstrengend. Sei heute besonders lieb zu dir.', 'Du musst nicht alles allein schaffen. Hilfe holen ist schlau.'],
+    bogen: ['Ein Regenbogen! Nach dem Regen kommen die Farben zurück.', 'Hoffnung ist wie ein kleines Licht. Schön, dass du es spürst.', 'Bunt und hell: Das fühlt sich gut an, oder?', 'Du freust dich auf etwas? Das ist ein schönes Gefühl.', 'Ein Regenbogen braucht Sonne und Regen. Alles gehört dazu.'],
+    sterne: ['Unter dem Sternenhimmel ist es ruhig und sicher. Wie schön, dass du dich so fühlst.', 'Geborgen sein ist wie eine warme Decke für das Herz.', 'Die Sterne passen auf dich auf. Und deine Familie auch.', 'Merk dir dieses Gefühl. Du kannst es dir immer wieder vorstellen.', 'Sicher und gemütlich. Genau so darf es sein.'],
+    schnee: ['Schnee macht alles leise. Ruhe tut gut.', 'Ganz still und weich ist es in dir. Schön.', 'Ruhige Momente sind wie Schneeflocken: Jeder ist besonders.', 'Atme die Ruhe ein und lass sie in dir wohnen.', 'Heute darfst du es dir einfach gemütlich machen.'],
+  };
+  const WIDEE = {
+    sonne: ['Erzähl heute jemandem, worüber du dich freust.', 'Mal ein kleines Sonnenbild für jemanden, den du magst.', 'Tanz zu einem Lieblingslied.', 'Sag dir: Das habe ich heute gut gemacht.'],
+    gewitter: ['Stampf zehnmal fest auf den Boden.', 'Riech an einer Blume, puste eine Kerze aus. Dreimal, ganz langsam.', 'Drück ein Kissen ganz fest und lass dann los.', 'Sag laut: Ich bin wütend, weil …'],
+    regen: ['Kuschel dich in eine Decke.', 'Erzähl jemandem, was dich traurig macht.', 'Leg eine Hand auf dein Herz und atme langsam.', 'Hör ein Lied, das dich tröstet.'],
+    nebel: ['Frag jemanden, dem du vertraust, was er denkt.', 'Mach einen ganz kleinen nächsten Schritt.', 'Schreib oder mal auf, was dich unsicher macht.', 'Sag dir: Ich muss nicht alles sofort wissen.'],
+    sturm: ['Mach eine Pause von fünf Atemzügen.', 'Schreib auf, was alles zu viel ist, und streich eine Sache durch.', 'Such dir einen ruhigen Platz.', 'Bitte einen Erwachsenen, dir bei einer Sache zu helfen.'],
+    bogen: ['Denk an etwas, worauf du dich freust.', 'Mal einen Regenbogen mit allen Farben.', 'Schenk jemandem ein Lächeln.', 'Sag Danke für etwas Schönes von heute.'],
+    sterne: ['Kuschel mit deinem Lieblingskuscheltier.', 'Denk an drei Menschen, die dich lieb haben.', 'Schau heute Abend aus dem Fenster in den Himmel.', 'Erzähl jemandem, wo du dich besonders wohlfühlst.'],
+    schnee: ['Atme fünfmal ganz langsam.', 'Trink etwas Warmes und genieß es.', 'Lies ein paar Seiten in einem Buch.', 'Mach einen Moment gar nichts. Einfach nur sein.'],
+  };
   const ZAHLEN = ['sunI', 'hemi', 'near', 'far', 'regen', 'schnee', 'sterne', 'bogen', 'wind', 'nebel', 'sonne', 'mond', 'wolken', 'dunkel', 'decke', 'fenster', 'funkeln', 'blitz', 'blaetter'], FARBEN = ['top', 'bot', 'fog', 'sunC', 'wasser'];
   const wetterZiel = id => { const w = { ...BASIS, ...WETTER[id] }, z = {}; for (const k of ZAHLEN) z[k] = w[k]; for (const k of FARBEN) z[k] = K.col(w[k]); z.topS = new T.Color(w.top); z.botS = new T.Color(w.bot); return z; };
   const WARUM = ['Schule', 'Freunde', 'Familie', 'Meine Schwester', 'Spielen', 'Essen', 'Müde', 'Etwas Schönes', 'Etwas Doofes', 'Weiß nicht'];
@@ -333,11 +415,13 @@ const HerzPaulina = (() => {
   }
   function gwWahl(g) {
     g.ph = 'wahl';
-    zeig(`<div class="hp-pult hp-hoch"><h2>Wie ist dein Gefühlswetter?</h2><p class="hp-leise">Such dir das Wetter aus, das gerade zu dir passt. Es gibt kein falsches Wetter.</p><div class="hp-wetter">${WIDS.map(id => `<button data-g="w:${id}" style="--bg:${WETTER[id].bg}" class="${g.wid === id ? 'an' : ''}">${wsvg(id)}<b>${WETTER[id].n}</b><small>${WETTER[id].g}</small></button>`).join('')}</div>${kn('kal', 'Mein Wetterkalender', 'hell breit')}</div>`);
+    // Wetternamen nur an Wortfugen trennen (Sternen-himmel statt Sternenhim-mel)
+    const wtrenn = t => t.replace(/^(Sonnen|Sternen|Regen(?=bogen)|Schnee|Über|Un(?=sicher)|Geborgen|Traurig)/, '$1\u00AD');
+    zeig(`<div class="hp-pult hp-hoch"><h2>Wie ist dein Gefühlswetter?</h2><p class="hp-leise">Such dir das Wetter aus, das gerade zu dir passt. Es gibt kein falsches Wetter.</p><div class="hp-wetter">${WIDS.map(id => `<button data-g="w:${id}" style="--bg:${WETTER[id].bg}" class="${g.wid === id ? 'an' : ''}">${wsvg(id)}<b>${wtrenn(WETTER[id].n)}</b><small>${wtrenn(WETTER[id].g)}</small></button>`).join('')}</div>${kn('kal', 'Mein Wetterkalender', 'hell breit')}</div>`);
   }
   function gwDa(g) {
     g.ph = 'da'; const W = WETTER[g.wid], e = gwAntw(g.eintrag), hart = g.wid === 'sturm' || g.wid === 'gewitter';
-    zeig(`<div class="hp-pult"><div class="hp-wkopf" style="--bg:${W.bg}">${wsvg(g.wid)}<span><b>${W.n}</b><small>${W.g}</small></span></div><p>${W.t}</p>${hart ? '<p class="hp-hinweis">Wenn dich etwas sehr beschäftigt: Du kannst immer mit Mama, Papa oder einem anderen Erwachsenen reden, dem du vertraust.</p>' : ''}<p class="hp-klein">Wenn du magst, kannst du noch etwas erzählen. Du musst aber nicht.</p><div class="reihe hp-zwei">${kn('warum', e.warum?.length || e.txt ? 'Warum (erzählt)' : 'Erzählen, warum')}${kn('hilft', e.hilft?.length || e.htxt ? 'Was hilft (erzählt)' : 'Was würde helfen?')}</div><div class="reihe hp-zwei">${kn('wahl', 'Anderes Wetter')}${kn('fertig', 'Fertig', 'gelb')}</div></div>`);
+    zeig(`<div class="hp-pult"><div class="hp-wkopf" style="--bg:${W.bg}">${wsvg(g.wid)}<span><b>${W.n}</b><small>${W.g}</small></span></div><p>${g.wt ? esc(g.wt) : W.t}</p>${g.idee ? `<p class="hp-leise"><b>Kleine Idee:</b> ${esc(g.idee)}</p>` : ''}${hart ? '<p class="hp-hinweis">Wenn dich etwas sehr beschäftigt: Du kannst immer mit Mama, Papa oder einem anderen Erwachsenen reden, dem du vertraust.</p>' : ''}<p class="hp-klein">Wenn du magst, kannst du noch etwas erzählen. Du musst aber nicht.</p><div class="reihe hp-zwei">${kn('warum', e.warum?.length || e.txt ? 'Warum (erzählt)' : 'Erzählen, warum')}${kn('hilft', e.hilft?.length || e.htxt ? 'Was hilft (erzählt)' : 'Was würde helfen?')}</div><div class="reihe hp-zwei">${kn('wahl', 'Anderes Wetter')}${kn('fertig', 'Fertig', 'gelb')}</div></div>`);
   }
   function gwFrage(g, art) {
     g.ph = art; const e = gwAntw(g.eintrag), L = art === 'warum' ? WARUM : HILFT, hab = new Set(e[art] || []), txt = art === 'warum' ? e.txt : e.htxt;
@@ -354,7 +438,7 @@ const HerzPaulina = (() => {
     const [a, b] = x.split(':');
     if (a === 'chip') { el.classList.toggle('an'); Snd.klack(); return; }
     Snd.klack();
-    if (a === 'w') { g.wid = b; g.ziel = wetterZiel(b); const d = gwDaten(); if (!g.eintrag) { g.eintrag = { d: heuteStr(), t: Date.now(), w: b }; d.tage.push(g.eintrag); if (d.tage.length > 400) d.tage.shift(); } else g.eintrag.w = b; speichern(); Snd.gut(3); if (b === 'gewitter') g.nb2 = .8; return gwDa(g); }
+    if (a === 'w') { g.wid = b; g.ziel = wetterZiel(b); g.wt = WTEXT[b] ? zieh('gefuehlswetter', 't-' + b, [WETTER[b].t, ...WTEXT[b]]) : ''; g.idee = WIDEE[b] ? zieh('gefuehlswetter', 'i-' + b, WIDEE[b]) : ''; const d = gwDaten(); if (!g.eintrag) { g.eintrag = { d: heuteStr(), t: Date.now(), w: b }; d.tage.push(g.eintrag); if (d.tage.length > 400) d.tage.shift(); } else g.eintrag.w = b; speichern(); Snd.gut(3); if (b === 'gewitter') g.nb2 = .8; return gwDa(g); }
     if (x === 'warum' || x === 'hilft') return gwFrage(g, x);
     if (a === 'merk') { const p = gwPriv(), e = p[g.eintrag.t] ||= {}, ch = [...Spiel.gui.querySelectorAll('.hp-chip.an')].map(c => c.textContent), t = (Spiel.gui.querySelector('.hp-text')?.value || '').trim().slice(0, 300); if (b === 'warum') { e.warum = ch; e.txt = t; } else { e.hilft = ch; e.htxt = t; } gwPrivSchreib(p); if (b === 'hilft' && (ch.length || t)) toast('Vielleicht magst du das jemandem sagen, dem du vertraust.'); return gwDa(g); }
     if (x === 'weg') return gwDa(g);
@@ -489,7 +573,63 @@ const HerzPaulina = (() => {
       brauch: [['Mitspielen dürfen', 'Ja. Ich wollte so gern dabei sein.'], ['Dass ihn jemand fragt', 'Stimmt. Ich hätte mich gefreut, wenn Mila mich fragt.'], ['Mut zum Fragen', 'Ja. Ich hätte auch selbst fragen können.']],
       loes: [['Fragen: Darf ich mitbauen?', 'Darf ich mitbauen? Ich kann gut Türme machen.', 'Klar! Du machst die Türme.'], ['Sagen, wie er sich fühlt', 'Ich fühle mich allein. Ich möchte auch mitspielen.', 'Oh, das wusste ich nicht. Komm her!'], ['Etwas Eigenes anfangen', 'Ich buddle hier einen Graben. Vielleicht wird das ein Burggraben.', 'Ein Burggraben? Den brauchen wir! Bau mit!']],
       sorry: 'Mila, es tut mir leid, dass ich deine Burg kaputt gemacht habe.', antw: 'Danke. Hilfst du mir, sie wieder aufzubauen?', heil: 'Tipp die Teile der Sandburg an. Dann baut ihr sie zusammen wieder auf.', kaputt: 'tat' },
+    // Vielfalt: weitere Lagen (nutzen die vorhandenen Kulissen und Igel)
+    { id: 'brett2', mit: 'puenktchen', deko: 'brett', bild: ['Pieks und Pünktchen spielen „Igel, ärgere dich nicht“.', 'Pünktchen wirft Pieks kurz vor dem Ziel raus.'], tat: 'Pieks fegt alle Figuren vom Brett.', ruf: 'Ich spiel nie wieder mit dir!', nicht: ['Die Figuren wegfegen', '„Ich spiel nie wieder mit dir!“ rufen'], fuehl: ['Wut', 'Enttäuschung', 'Ärger', 'Traurigkeit', 'Ungeduld'],
+      brauch: [['Wissen, dass Rauswerfen zum Spiel gehört', 'Ja. Rauswerfen ist doof, aber es gehört zum Spiel. Das hätte ich mir vorher sagen können.'], ['Einen Moment zum Schnaufen', 'Stimmt. Erst mal schnaufen, dann weiterspielen.'], ['Jemanden, der mitfühlt', 'Ja. Ein „Oh nein, so kurz vor dem Ziel!“ hätte mir gutgetan.']],
+      loes: [['Sagen, dass es ihn ärgert', 'Grrr, so kurz vor dem Ziel! Das ärgert mich gerade.', 'Oh ja, das ist echt ärgerlich. Du holst bestimmt auf!'], ['Tief atmen und weiterwürfeln', 'Puh. Tief atmen. Okay, ich würfle weiter.', 'Super! Jetzt bist du dran.'], ['Eine Pause vorschlagen', 'Ich brauche kurz eine Pause. Spielen wir gleich weiter?', 'Klar, ich warte auf dich.']],
+      sorry: 'Pünktchen, es tut mir leid, dass ich die Figuren weggefegt habe.', antw: 'Danke, Pieks. Stellen wir sie zusammen wieder auf?', heil: 'Tipp das Brett und die Figuren an. Dann ist alles wieder an seinem Platz.', kaputt: 'tat' },
+    { id: 'turm2', mit: 'papa', deko: 'turm', bild: ['Pieks baut einen tollen Turm.', 'Papa sagt: „Aufräumen! Gleich gibt es Abendessen.“'], tat: 'Pieks wirft die Bausteine durchs Zimmer.', ruf: 'Nie darf ich zu Ende bauen!', nicht: ['Die Bausteine werfen', '„Nie darf ich!“ rufen'], fuehl: ['Wut', 'Enttäuschung', 'Ungeduld', 'Traurigkeit'],
+      brauch: [['Eine kleine Vorwarnung', 'Ja! Wenn Papa fünf Minuten vorher Bescheid gesagt hätte, wäre es leichter gewesen.'], ['Den Turm stehen lassen dürfen', 'Stimmt. Ich hätte ihn gern bis morgen stehen lassen.'], ['Dass Papa sieht, wie toll der Turm ist', 'Ja. Ich wollte ihn Papa so gern zeigen.']],
+      loes: [['Fragen, ob der Turm stehen bleiben darf', 'Papa, darf mein Turm bis morgen stehen bleiben?', 'Na klar! Wir stellen ihn ins Regal.'], ['Sagen, dass es schwerfällt', 'Papa, aufhören fällt mir gerade richtig schwer.', 'Das verstehe ich. Noch zwei Steine, dann essen wir?'], ['Ein Foto vom Turm machen', 'Machst du ein Foto von meinem Turm? Dann kann ich aufräumen.', 'Gute Idee! Bitte lächeln, Turm!']],
+      sorry: 'Papa, es tut mir leid, dass ich die Steine geworfen habe.', antw: 'Danke, Pieks. Aufhören ist manchmal echt schwer.', heil: 'Tipp die Bausteine an. Dann steht der Turm wieder.', kaputt: 'tat' },
+    { id: 'heft2', mit: 'mama', deko: 'heft', bild: ['Pieks macht Hausaufgaben.', 'Mama sagt: „Die Aufgabe stimmt leider noch nicht. Magst du sie nochmal machen?“'], tat: 'Pieks zerknüllt das Blatt und wirft die Stifte weg.', ruf: 'Ich bin einfach zu blöd!', nicht: ['Die Stifte wegwerfen', '„Ich bin zu blöd!“ rufen'], fuehl: ['Frust', 'Wut', 'Traurigkeit', 'Ärger über sich selbst', 'Müdigkeit'],
+      brauch: [['Eine kleine Pause', 'Ja. Mein Kopf war schon ganz voll.'], ['Hilfe bei der Aufgabe', 'Stimmt. Allein kam ich nicht weiter.'], ['Einen lieben Satz', 'Ja. „Fehler sind zum Lernen da“ hätte mir gutgetan.']],
+      loes: [['Um Hilfe bitten', 'Mama, ich verstehe die Aufgabe nicht. Hilfst du mir?', 'Klar. Wir schauen sie uns zusammen an.'], ['Sagen, dass es frustriert', 'Ich bin frustriert. Ich habe mir so viel Mühe gegeben.', 'Das sehe ich. Das ist auch frustrierend.'], ['Kurz Pause machen', 'Ich mache fünf Minuten Pause und probiere es dann nochmal.', 'Gute Idee. Magst du ein Glas Wasser?']],
+      sorry: 'Mama, es tut mir leid, dass ich die Stifte weggeworfen habe.', antw: 'Danke, Pieks. Und du bist überhaupt nicht blöd.', heil: 'Tipp das Heft und die Stifte an. Dann liegen sie wieder auf dem Tisch.', kaputt: 'tat' },
+    { id: 'ball2', mit: 'puenktchen', deko: 'ball', bild: ['Pieks und Pünktchen spielen Ball.', 'Pünktchen will den Ball gar nicht mehr hergeben.'], tat: 'Pieks reißt Pünktchen den Ball weg und kickt ihn ins Gebüsch.', ruf: 'Gib her, du Ballklauer!', nicht: ['Den Ball wegreißen', '„Ballklauer!“ rufen'], fuehl: ['Wut', 'Ungeduld', 'Ungerecht behandelt', 'Enttäuschung'],
+      brauch: [['Eine faire Regel', 'Ja! Zum Beispiel: Jeder darf fünfmal, dann wird gewechselt.'], ['Dass Pünktchen ihm zuhört', 'Stimmt. Ich hätte es ihr in Ruhe sagen können.'], ['Hilfe von einem Großen', 'Ja. Mama hätte uns beim Abwechseln helfen können.']],
+      loes: [['Eine Regel vorschlagen', 'Wollen wir abwechseln? Jeder darf fünfmal.', 'Okay! Du fängst an.'], ['Sagen, was ihn stört', 'Ich möchte auch mal den Ball haben. Das ist mir wichtig.', 'Oh, Entschuldigung. Hier, fang!'], ['Um Hilfe bitten', 'Mama, hilfst du uns beim Abwechseln?', 'Gern. Ich zähle mit.']],
+      sorry: 'Pünktchen, es tut mir leid, dass ich dir den Ball weggerissen habe.', antw: 'Schon gut. Ich gebe ihn dir jetzt öfter.', heil: 'Tipp den Ball an. Dann holt Pieks ihn aus dem Gebüsch zurück.', kaputt: 'tat' },
+    { id: 'bild2', mit: 'mila', deko: 'bild', bild: ['Pieks zeigt Mila sein neues Bild.', 'Mila sagt: „Das sieht aber komisch aus.“'], tat: 'Pieks wirft die Staffelei und die Farben um.', ruf: 'Du findest sowieso alles doof!', nicht: ['Alles umwerfen', '„Du findest alles doof!“ rufen'], fuehl: ['Gekränkt', 'Wut', 'Traurigkeit', 'Scham', 'Enttäuschung'],
+      brauch: [['Dass Mila freundlicher fragt', 'Ja. Sie hätte fragen können: „Was ist das?“'], ['Selbst stolz sein dürfen', 'Stimmt. Ich mag mein Bild. Das darf ich auch.'], ['Einen Moment zum Durchatmen', 'Ja. Das hat wehgetan. Erst atmen hätte geholfen.']],
+      loes: [['Sagen, dass es wehtut', 'Das hat mich gekränkt. Ich habe mir viel Mühe gegeben.', 'Oh, das wollte ich nicht. Erzähl mir, was du gemalt hast.'], ['Erklären, was es ist', 'Das ist ein fliegender Igel im Mondlicht!', 'Ach so! Jetzt sehe ich es. Das ist ja toll!'], ['Sich selbst Mut machen', 'Mir gefällt mein Bild. Und das reicht.', 'Du hast recht. Es ist ja dein Bild.']],
+      sorry: 'Mila, es tut mir leid, dass ich so geschimpft habe.', antw: 'Und mir tut es leid, dass ich „komisch“ gesagt habe.', heil: 'Tipp das Bild und die Farbtöpfe an. Dann steht alles wieder.', kaputt: 'tat' },
+    { id: 'kakao', mit: 'papa', deko: 'kuchen', bild: ['Papa und Pieks frühstücken zusammen.', 'Papa sagt: „Der Kakao ist leider alle.“'], tat: 'Pieks schiebt Becher und Teller vom Tisch.', ruf: 'Nie gibt es, was ich will!', nicht: ['Das Geschirr runterschieben', '„Nie gibt es, was ich will!“ rufen'], fuehl: ['Enttäuschung', 'Wut', 'Müdigkeit', 'Hunger'],
+      brauch: [['Etwas anderes Leckeres', 'Ja. Vielleicht hätte mir auch warme Milch mit Honig geschmeckt.'], ['Erst mal richtig wach werden', 'Stimmt. Morgens bin ich schnell brummig.'], ['Dass Papa versteht, wie sehr er sich gefreut hat', 'Ja. Ich hatte mich so auf den Kakao gefreut.']],
+      loes: [['Sagen, dass er enttäuscht ist', 'Oh nein. Ich bin enttäuscht. Ich hatte mich so gefreut.', 'Das verstehe ich. Wir schreiben Kakao auf den Einkaufszettel.'], ['Nach etwas anderem fragen', 'Gibt es vielleicht warme Milch mit Honig?', 'Na klar, kommt sofort!'], ['Bis zehn zählen', 'Eins, zwei, drei … zehn. Okay. Morgen gibt es wieder Kakao.', 'Genau. Gut gemacht, Pieks.']],
+      sorry: 'Papa, es tut mir leid, dass ich das Geschirr runtergeschoben habe.', antw: 'Danke, Pieks. Enttäuscht sein ist okay. Komm, wir räumen zusammen auf.', heil: 'Tipp den Becher, den Teller und den Löffel an. Dann steht alles wieder auf dem Tisch.', kaputt: 'tat' },
+    { id: 'sand2', mit: 'puenktchen', deko: 'sand', bild: ['Pieks baut eine große Sandburg.', 'Pünktchen will mitbauen und setzt einfach einen Turm darauf.'], tat: 'Pieks haut die ganze Burg kaputt.', ruf: 'Das ist MEINE Burg!', nicht: ['Die Burg kaputt hauen', 'Pünktchen anschreien'], fuehl: ['Wut', 'Ärger', 'Enttäuschung', 'Ganz durcheinander'],
+      brauch: [['Gefragt werden', 'Ja. Ich hätte gern gehabt, dass Pünktchen erst fragt.'], ['Ein eigenes Stück Burg', 'Stimmt. Ich hätte einen Teil nur für mich gebraucht.'], ['Kurz Zeit zum Überlegen', 'Ja. Vielleicht wäre ihr Turm sogar schön gewesen.']],
+      loes: [['Sagen, was er sich wünscht', 'Frag mich bitte vorher, bevor du an meiner Burg baust.', 'Okay. Darf ich mitbauen?'], ['Aufteilen', 'Du baust links, ich baue rechts. Dann wird es eine Doppelburg!', 'Eine Doppelburg! Super Idee!'], ['Erst atmen, dann reden', 'Puh … erst mal atmen. Okay. Was wolltest du bauen?', 'Einen Turm für die Igel-Prinzessin!']],
+      sorry: 'Pünktchen, es tut mir leid, dass ich die Burg kaputt gehauen habe.', antw: 'Danke. Bauen wir zusammen eine neue?', heil: 'Tipp die Teile der Sandburg an. Dann baut ihr sie zusammen wieder auf.', kaputt: 'tat' },
   ];
+  // Vielfalt: Fassungen für Merksätze und Pieks' Sätze je Schritt, reihum ohne Wiederholung. $ = Einsetzung, # = Name
+  const MERKV = {
+    1: ['Deine Gefühle sind erlaubt.', 'Alle Gefühle dürfen da sein.', 'Gefühle sind wie Wetter: Sie kommen und gehen.'],
+    2: ['Du darfst wütend sein.', 'Wut ist ein ganz normales Gefühl.', 'Wut darf da sein. Wie man damit umgeht, kann man üben.'],
+    3: ['Du bist kein schlechter Mensch, weil du wütend geworden bist.', 'Ein Wutmoment macht dich nicht zu einem schlechten Menschen.', 'Du bist viel mehr als dein schwierigster Moment.'],
+    4: ['Du kannst lernen, mit deinen Gefühlen umzugehen.', 'Mit Gefühlen umgehen kann man üben, wie Fahrradfahren.', 'Wer weiß, was er braucht, kann besser für sich sorgen.'],
+    6: ['Du darfst Fehler machen.', 'Fehler gehören zum Leben dazu.', 'Jeder macht Fehler. Wirklich jeder.'],
+    7: ['Ein Fehler verändert nicht deinen Wert.', 'Etwas wiedergutmachen fühlt sich gut an.', 'Du bist wertvoll, auch nach einem Fehler.'],
+    8: ['Auch wenn du wütend bist, bist du liebenswert.', 'Du darfst lieb zu dir selbst sein.', 'Sich selbst verzeihen ist mutig.'],
+    9: ['Du kannst es beim nächsten Mal anders versuchen.', 'Jeder neue Versuch ist eine neue Chance.', 'Beim nächsten Mal weißt du schon mehr.'],
+  };
+  const ZC = {
+    p1: ['In mir ist alles durcheinander. Was fühle ich da eigentlich?', 'Mein Bauch grummelt ganz komisch. Welches Gefühl ist das?', 'Ich weiß gar nicht genau, wie ich mich fühle. Hilfst du mir?'],
+    p2: ['Meine Stacheln stehen immer noch hoch. Hilfst du mir, ruhig zu werden?', 'Ich bin noch ganz aufgeplustert. Wollen wir zusammen ruhig werden?', 'Puh, mein Herz klopft noch so schnell. Hilfst du mir runterzukommen?'],
+    p3: ['Was ist da eigentlich passiert?', 'Lass uns mal zurückspulen. Was war da los?', 'Ich will verstehen, was passiert ist.'],
+    p4: ['Was hätte ich in dem Moment gebraucht?', 'Was hätte mir da geholfen?', 'Was hätte ich mir in dem Moment gewünscht?'],
+    p5: ['Was könnte ich beim nächsten Mal machen, wenn die Wut kommt?', 'Wenn das wieder passiert: Was mache ich dann?', 'Welche Idee probiere ich beim nächsten Mal?'],
+    p8: ['Ich ärgere mich immer noch über mich selbst. Ich war so gemein.', 'Ich schäme mich ein bisschen. Bin ich jetzt ein schlechter Igel?', 'Ich denke immer noch daran, was ich gemacht habe. Das fühlt sich schwer an.'],
+    g1: ['Ja … $. Danke, #. Man kann viele Gefühle auf einmal haben.', '$ … stimmt. Jetzt, wo ich es weiß, ist es weniger durcheinander.', 'Ja, genau: $. Gefühle mit Namen machen weniger Angst. Danke, #.'],
+    g2: ['Puh. Meine Stacheln liegen wieder. Wütend sein war okay. Jetzt bin ich ruhiger.', 'Aaah, schon besser. Meine Stacheln sind wieder weich.', 'Danke! Mein Herz klopft wieder langsam. Jetzt kann ich nachdenken.'],
+    g3wut: ['Wütend sein ist in Ordnung! Nicht okay war nur, was ich dann gemacht habe.', 'Stimmt, wütend sein darf ich. Das Gefühl ist nicht das Problem.', 'Genau! Die Wut war okay. Nur wie ich mit ihr umgehe, muss ich noch üben.'],
+    g3: ['Stimmt. Das war nicht fair. Aber wütend sein durfte ich trotzdem.', 'Ja, das war nicht okay. Gut, dass ich es jetzt weiß.', 'Stimmt. Das mache ich nächstes Mal anders. Das Gefühl selbst war aber erlaubt.'],
+    g5: ['Gute Idee! Das probiere ich: $.', 'Oh ja! $. Das merke ich mir.', 'Das klingt gut: $. Das mache ich beim nächsten Mal.'],
+    g8: ['Danke, #. Ich verzeihe mir. Ich bin okay, auch mit meinen Fehlern.', 'Danke, #. Das wärmt mich von innen. Ich bin ein guter Igel, auch wenn ich mal wütend werde.', 'Oh, #. Das tut so gut. Ich darf mir verzeihen.'],
+    neu: ['Ich habe es anders gemacht! Wütend war ich trotzdem. Das darf ich ja. Danke, dass du mir geholfen hast, #.', 'Es hat geklappt! Die Wut war da, und ich bin trotzdem lieb geblieben. Danke, #!', 'Juhu! Mit deiner Idee war es viel leichter. Danke, #!'],
+    fakt: ['Fehler gehören dazu. Man darf wütend sein und kann es beim nächsten Mal anders versuchen.', 'Wut ist erlaubt. Was man dann tut, kann man üben.', 'Nach einem Fehler kann man etwas wiedergutmachen und sich selbst verzeihen.', 'Ein neuer Versuch ist immer möglich.'],
+  };
   const MERK = ['', 'Deine Gefühle sind erlaubt.', 'Du darfst wütend sein.', 'Du bist kein schlechter Mensch, weil du wütend geworden bist.', 'Du kannst lernen, mit deinen Gefühlen umzugehen.', '', 'Du darfst Fehler machen.', 'Ein Fehler verändert nicht deinen Wert.', 'Auch wenn du wütend bist, bist du liebenswert.', 'Du kannst es beim nächsten Mal anders versuchen.'];
   const STITEL = ['', 'Gefühle verstehen', 'Sich beruhigen', 'Nachdenken', 'Was hätte geholfen?', 'Eine Lösung finden', 'Sich entschuldigen?', 'Wiedergutmachen', 'Sich selbst verzeihen', 'Neuer Versuch'];
   // Kulissen-Teile, die herumfliegen und wieder an ihren Platz kommen
@@ -531,7 +671,7 @@ const HerzPaulina = (() => {
     g.piHome = g.pi.position.clone(); g.anHome = g.an.position.clone();
   }
   function zcStart(g) {
-    const d = Herz.daten('zweitechance'), l = Merk.frisch(LAGEN.map(a => 'hp-zc-' + a.id), 1)[0]; Merk.merke(l); g.L = LAGEN.find(a => 'hp-zc-' + a.id === l) || LAGEN[0];
+    const d = Herz.daten('zweitechance'), li = reihum('zweitechance', LAGEN)[0]; gesehen('zweitechance', li); g.L = LAGEN[li] || LAGEN[0];
     d.runden = (d.runden || 0) + 1; (d.lagen ||= {})[g.L.id] = (d.lagen[g.L.id] || 0) + 1; speichern();
     zcBuehne(g); g.ut = .35; g.st = 0; g.stz = 0; g.pp = ''; g.ap = ''; zcFilm(g);
   }
@@ -545,34 +685,34 @@ const HerzPaulina = (() => {
   }
   function zcSchritt(g, n, antwort) {
     g.ph = 'schritt'; g.n = n; Spiel.stand(n / 9, `Schritt ${n} von 9`); const L = g.L, A = IGEL[L.mit].n, pb = igelBild('pieks');
-    const kopf = `<p class="hp-schritt"><b>${n}</b>${STITEL[n]}</p>`, merk = MERK[n] ? `<p class="hp-merk">${MERK[n]}</p>` : '', weiter = kn('s:' + (n + 1), 'Weiter', 'gelb breit');
-    if (antwort) return zeig(`<div class="hp-pult">${kopf}${sagt(pb, antwort)}${merk}${n === 3 ? '<p class="hp-klein mitte">Und auch kein schlechter Igel.</p>' : ''}${n < 9 ? weiter : ''}</div>`);
-    if (n === 1) { g.pp = 'traurig'; return zeig(`<div class="hp-pult">${kopf}${sagt(pb, 'In mir ist alles durcheinander. Was fühle ich da eigentlich?')}<p class="hp-klein">Tipp alles an, was passen könnte.</p><div class="hp-chips">${L.fuehl.map(x => `<button class="hp-chip" data-g="chip:${x}">${x}</button>`).join('')}</div>${kn('g1', 'Weiter', 'gelb breit')}</div>`); }
-    if (n === 2) { g.ph = 'ruhe'; g.taps = 0; g.stz = .9; g.pp = 'wuetend'; return zeig(`<div class="hp-pult">${kopf}${sagt(pb, 'Meine Stacheln stehen immer noch hoch. Hilfst du mir, ruhig zu werden?')}<p class="hp-leise">Tipp Pieks fünfmal sanft an. Bei jedem Tippen atmet er langsam aus.</p><div class="hp-punkte">${'<i></i>'.repeat(5)}</div></div>`); }
-    if (n === 3) { g.pp = 'nachdenken'; return zeig(`<div class="hp-pult">${kopf}${sagt(pb, 'Was ist da eigentlich passiert?')}<p class="hp-leise">${esc(L.bild[1])} ${esc(L.tat)}</p><p><b>Was davon war nicht in Ordnung?</b></p><div class="hp-liste">${misch([...L.nicht.map((x, i) => [x, 'n' + i]), ['Wütend sein', 'wut']]).map(([x, k]) => kn('g3:' + k, esc(x))).join('')}</div></div>`); }
-    if (n === 4) return zeig(`<div class="hp-pult">${kopf}${sagt(pb, 'Was hätte ich in dem Moment gebraucht?')}<div class="hp-liste">${L.brauch.map((b, i) => kn('g4:' + i, esc(b[0]))).join('')}</div></div>`);
-    if (n === 5) return zeig(`<div class="hp-pult">${kopf}${sagt(pb, 'Was könnte ich beim nächsten Mal machen, wenn die Wut kommt?')}<div class="hp-liste">${L.loes.map((b, i) => kn('g5:' + i, esc(b[0]))).join('')}</div></div>`);
+    const kopf = `<p class="hp-schritt"><b>${n}</b>${STITEL[n]}</p>`, merk = () => MERKV[n] ? `<p class="hp-merk">${esc(zieh('zweitechance', 'merk' + n, MERKV[n]))}</p>` : '', z = k => zieh('zweitechance', k, ZC[k]), weiter = kn('s:' + (n + 1), 'Weiter', 'gelb breit');
+    if (antwort) return zeig(`<div class="hp-pult">${kopf}${sagt(pb, antwort)}${merk()}${n === 3 ? '<p class="hp-klein mitte">Und auch kein schlechter Igel.</p>' : ''}${n < 9 ? weiter : ''}</div>`);
+    if (n === 1) { g.pp = 'traurig'; return zeig(`<div class="hp-pult">${kopf}${sagt(pb, esc(z('p1')))}<p class="hp-klein">Tipp alles an, was passen könnte.</p><div class="hp-chips">${L.fuehl.map(x => `<button class="hp-chip" data-g="chip:${x}">${x}</button>`).join('')}</div>${kn('g1', 'Weiter', 'gelb breit')}</div>`); }
+    if (n === 2) { g.ph = 'ruhe'; g.taps = 0; g.stz = .9; g.pp = 'wuetend'; return zeig(`<div class="hp-pult">${kopf}${sagt(pb, esc(z('p2')))}<p class="hp-leise">Tipp Pieks fünfmal sanft an. Bei jedem Tippen atmet er langsam aus.</p><div class="hp-punkte">${'<i></i>'.repeat(5)}</div></div>`); }
+    if (n === 3) { g.pp = 'nachdenken'; return zeig(`<div class="hp-pult">${kopf}${sagt(pb, esc(z('p3')))}<p class="hp-leise">${esc(L.bild[1])} ${esc(L.tat)}</p><p><b>Was davon war nicht in Ordnung?</b></p><div class="hp-liste">${misch([...L.nicht.map((x, i) => [x, 'n' + i]), ['Wütend sein', 'wut']]).map(([x, k]) => kn('g3:' + k, esc(x))).join('')}</div></div>`); }
+    if (n === 4) return zeig(`<div class="hp-pult">${kopf}${sagt(pb, esc(z('p4')))}<div class="hp-liste">${L.brauch.map((b, i) => kn('g4:' + i, esc(b[0]))).join('')}</div></div>`);
+    if (n === 5) return zeig(`<div class="hp-pult">${kopf}${sagt(pb, esc(z('p5')))}<div class="hp-liste">${L.loes.map((b, i) => kn('g5:' + i, esc(b[0]))).join('')}</div></div>`);
     if (n === 6) { g.pp = 'traurig'; return zeig(`<div class="hp-pult">${kopf}<p class="hp-leise">Möchte Pieks sich bei ${esc(A)} entschuldigen? Das darf er selbst entscheiden.</p><div class="hp-liste">${kn('g6:ja', 'Ja, wenn er mag', 'gelb')}${kn('g6:spaeter', 'Er braucht noch etwas Zeit')}</div></div>`); }
     if (n === 7) { g.ph = 'heil'; g.pp = 'helfen'; if (!g.dk.userData.teile.some(weg)) return zcSchritt(g, 7, 'Hier ist zum Glück nichts kaputtgegangen.'); return zeig(`<div class="hp-pult">${kopf}<p class="hp-leise">${esc(L.heil)}</p></div>`); }
-    if (n === 8) { g.pp = 'traurig'; return zeig(`<div class="hp-pult">${kopf}${sagt(pb, 'Ich ärgere mich immer noch über mich selbst. Ich war so gemein.')}<p><b>Was möchtest du Pieks sagen?</b></p><div class="hp-liste">${['Jeder macht mal Fehler.', 'Du bist trotzdem lieb.', 'Ich mag dich, auch wenn du wütend bist.', 'Du hast es ja wieder gutgemacht.'].map((x, i) => kn('g8:' + i, x)).join('')}</div></div>`); }
-    if (n === 9) { g.pp = ''; return zeig(`<div class="hp-pult">${kopf}${sagt(pb, `Darf ich es noch einmal versuchen? Diesmal mit deiner Idee: <b>${esc(g.lsg[0])}</b>.`)}${merk}${kn('neu', 'Neuer Versuch!', 'gelb breit')}</div>`); }
+    if (n === 8) { g.pp = 'traurig'; return zeig(`<div class="hp-pult">${kopf}${sagt(pb, esc(z('p8')))}<p><b>Was möchtest du Pieks sagen?</b></p><div class="hp-liste">${zuehe('zweitechance', 'sag8', SAG8, 4).map(i => kn('g8:' + i, esc(SAG8[i]))).join('')}</div></div>`); }
+    if (n === 9) { g.pp = ''; return zeig(`<div class="hp-pult">${kopf}${sagt(pb, `Darf ich es noch einmal versuchen? Diesmal mit deiner Idee: <b>${esc(g.lsg[0])}</b>.`)}${merk()}${kn('neu', 'Neuer Versuch!', 'gelb breit')}</div>`); }
   }
-  const SAG8 = ['Jeder macht mal Fehler.', 'Du bist trotzdem lieb.', 'Ich mag dich, auch wenn du wütend bist.', 'Du hast es ja wieder gutgemacht.'];
+  const SAG8 = ['Jeder macht mal Fehler.', 'Du bist trotzdem lieb.', 'Ich mag dich, auch wenn du wütend bist.', 'Du hast es ja wieder gutgemacht.', 'Ich hab dich lieb, so wie du bist.', 'Fehler machen heißt lernen.', 'Morgen ist ein neuer Tag.', 'Auch große Igel werden mal wütend.', 'Du bist mein Freund, egal was passiert.', 'Du darfst dir selbst verzeihen.', 'Nächstes Mal klappt es bestimmt besser.', 'Ich finde dich toll, auch mit Stacheln.'];
   function zcKnopf(g, x, el) {
     const [a, b] = x.split(':'), L = g.L;
     if (a === 'chip') { el.classList.toggle('an'); Snd.klack(); return; }
     Snd.klack();
     if (a === 's') return zcSchritt(g, +b);
-    if (x === 'g1') { const ch = [...Spiel.gui.querySelectorAll('.hp-chip.an')].map(c => c.textContent); if (!ch.length) return Spiel.tipp('Tipp ein Gefühl an, das passen könnte.', 2400); g.pp = 'nachdenken'; return zcSchritt(g, 1, `Ja … ${esc(ch.join(', '))}. Danke, ${nm()}. Man kann viele Gefühle auf einmal haben.`); }
-    if (a === 'g3') { g.pp = ''; return zcSchritt(g, 3, b === 'wut' ? 'Wütend sein ist in Ordnung! Nicht okay war nur, was ich dann gemacht habe.' : 'Stimmt. Das war nicht fair. Aber wütend sein durfte ich trotzdem.'); }
+    if (x === 'g1') { const ch = [...Spiel.gui.querySelectorAll('.hp-chip.an')].map(c => c.textContent); if (!ch.length) return Spiel.tipp('Tipp ein Gefühl an, das passen könnte.', 2400); g.pp = 'nachdenken'; return zcSchritt(g, 1, esc(zieh('zweitechance', 'g1', ZC.g1)).replace('$', esc(ch.join(', '))).replace('#', nm())); }
+    if (a === 'g3') { g.pp = ''; return zcSchritt(g, 3, esc(b === 'wut' ? zieh('zweitechance', 'g3wut', ZC.g3wut) : zieh('zweitechance', 'g3', ZC.g3))); }
     if (a === 'g4') { g.pp = 'nachdenken'; return zcSchritt(g, 4, esc(L.brauch[+b][1])); }
-    if (a === 'g5') { g.lsg = L.loes[+b]; g.pp = 'jubel'; spaeter(g, 1.6, () => { g.pp = ''; }); return zcSchritt(g, 5, `Gute Idee! Das probiere ich: ${esc(g.lsg[0])}.`); }
+    if (a === 'g5') { g.lsg = L.loes[+b]; g.pp = 'jubel'; spaeter(g, 1.6, () => { g.pp = ''; }); return zcSchritt(g, 5, esc(zieh('zweitechance', 'g5', ZC.g5)).replace('$', esc(g.lsg[0]))); }
     if (x === 'g6:ja') { g.ph = 'sorry'; zeig('<div class="hp-pult hp-erz"><p>Pieks geht zu ' + esc(IGEL[L.mit].n) + '.</p></div>'); g.ziel = v3(g.anHome.x - .75, 0, g.anHome.z + .05); g.pp = 'laufen'; g.sitzt = 0;
       spaeter(g, 1.6, () => { g.pp = 'reden'; blase(g, g.pi, L.sorry, 3.2, 1.15); }); spaeter(g, 4.6, () => { g.ap = 'reden'; g.pp = ''; blase(g, g.an, L.antw, 3.2, 1.15 * (IGEL[L.mit].gr || 1)); }); spaeter(g, 7.6, () => { g.ap = 'jubel'; g.pp = 'jubel'; g.ziel = g.piHome.clone(); spaeter(g, 1.4, () => { g.ap = ''; g.pp = ''; }); zcSchritt(g, 6, 'Das hat gutgetan. Eine Entschuldigung ist am schönsten, wenn man sie wirklich meint.'); }); return; }
     if (x === 'g6:spaeter') { g.pp = 'ruhig'; return zcSchritt(g, 6, 'Ich brauche noch einen Moment. Ich sage es später, wenn ich es wirklich meine. Niemand muss sich auf Kommando entschuldigen.'); }
-    if (a === 'g8') { blase(g, g.pi, '♥', 1.5, 1.2); Spiel.fx.funken(g.pi.position.clone().add(v3(0, 1, .2)), 22, ['#ff7aa8', '#ffffff', '#ffd84a'], .6); Snd.gut(6); g.pp = 'jubel'; g.stz = 0; spaeter(g, 1.8, () => { g.pp = 'ruhig'; }); return zcSchritt(g, 8, `„${SAG8[+b]}“ Danke, ${nm()}. Ich verzeihe mir. Ich bin okay, auch mit meinen Fehlern.`); }
+    if (a === 'g8') { blase(g, g.pi, '♥', 1.5, 1.2); Spiel.fx.funken(g.pi.position.clone().add(v3(0, 1, .2)), 22, ['#ff7aa8', '#ffffff', '#ffd84a'], .6); Snd.gut(6); g.pp = 'jubel'; g.stz = 0; spaeter(g, 1.8, () => { g.pp = 'ruhig'; }); return zcSchritt(g, 8, `„${esc(SAG8[+b])}“ ${esc(zieh('zweitechance', 'g8', ZC.g8)).replace('#', nm())}`); }
     if (x === 'neu') return zcNeu(g);
-    if (x === 'fertig') { g.fakt = 'Fehler gehören dazu. Man darf wütend sein und kann es beim nächsten Mal anders versuchen.'; return Spiel.ende(1, 'Pieks hat seine zweite Chance genutzt.'); }
+    if (x === 'fertig') { g.fakt = zieh('zweitechance', 'fakt', ZC.fakt); return Spiel.ende(1, 'Pieks hat seine zweite Chance genutzt.'); }
   }
   function zcNeu(g) {
     g.ph = 'neu'; const L = g.L, A = IGEL[L.mit]; blasenWeg(g); for (const q of g.dk.userData.teile) { q.position.copy(q.userData.home); q.quaternion.copy(q.userData.hq); q.userData.fl = q.userData.heim = 0; } g.pi.position.copy(g.piHome); g.an.position.copy(g.anHome); g.sitzt = 0; g.stz = 0; g.st = 0; g.pp = ''; g.ap = 'reden'; Spiel.stand(1, 'Neuer Versuch');
@@ -583,10 +723,10 @@ const HerzPaulina = (() => {
     spaeter(g, 8.6, () => { g.pp = 'reden'; g.ap = ''; blase(g, g.pi, g.lsg[1], 3.6, 1.15); erz(g, `Pieks probiert deine Idee: <b>${esc(g.lsg[0])}</b>`); });
     spaeter(g, 12.2, () => { g.pp = ''; g.ap = 'reden'; blase(g, g.an, g.lsg[2], 3.4, 1.15 * (A.gr || 1)); if (L.kaputt === 'vorher') g.dk.userData.teile.forEach((q, i) => spaeter(g, .3 + i * .25, () => { q.userData.heim = 1; q.userData.fl = 0; Snd.gut(i); })); });
     spaeter(g, 15.6, () => { g.pp = 'jubel'; g.ap = 'jubel'; Snd.fanfare(); Spiel.fx.funken(v3(.05, 1.2, .3), 34, ['#ffd84a', '#ffffff', '#ff7aa8', '#5cc06a'], .9);
-      zeig(`<div class="hp-pult"><p class="hp-schritt"><b>✓</b>Geschafft</p>${sagt(igelBild('pieks'), `Ich habe es anders gemacht! Wütend war ich trotzdem. Das darf ich ja. Danke, dass du mir geholfen hast, ${nm()}.`)}<p class="hp-merk">${MERK[9]}</p>${kn('fertig', 'Fertig', 'gelb breit')}</div>`); });
+      zeig(`<div class="hp-pult"><p class="hp-schritt"><b>✓</b>Geschafft</p>${sagt(igelBild('pieks'), esc(zieh('zweitechance', 'neu', ZC.neu)).replace('#', nm()))}<p class="hp-merk">${esc(zieh('zweitechance', 'merk9', MERKV[9]))}</p>${kn('fertig', 'Fertig', 'gelb breit')}</div>`); });
   }
   function zcDown(g, p) {
-    if (g.ph === 'ruhe') { const [x, y] = Spiel.ort(g.pi.position.clone().add(v3(0, .5, 0))); if (Math.hypot(x - p.x, y - p.y) > 150) return Spiel.tipp('Tipp direkt auf Pieks.', 2000); g.taps++; g.stz = Math.max(0, .9 - g.taps * .18); g.pp = 'ruhig'; Snd.gut(g.taps); Snd.buzz(15); Spiel.fx.staub(g.pi.position.clone().add(v3(.15, .55, .35)), 6, '#ffffff', .5); Spiel.gui.querySelectorAll('.hp-punkte i').forEach((e, i) => e.classList.toggle('an', i < g.taps)); if (g.taps >= 5) { g.ph = 'x'; spaeter(g, .9, () => zcSchritt(g, 2, 'Puh. Meine Stacheln liegen wieder. Wütend sein war okay. Jetzt bin ich ruhiger.')); } return; }
+    if (g.ph === 'ruhe') { const [x, y] = Spiel.ort(g.pi.position.clone().add(v3(0, .5, 0))); if (Math.hypot(x - p.x, y - p.y) > 150) return Spiel.tipp('Tipp direkt auf Pieks.', 2000); g.taps++; g.stz = Math.max(0, .9 - g.taps * .18); g.pp = 'ruhig'; Snd.gut(g.taps); Snd.buzz(15); Spiel.fx.staub(g.pi.position.clone().add(v3(.15, .55, .35)), 6, '#ffffff', .5); Spiel.gui.querySelectorAll('.hp-punkte i').forEach((e, i) => e.classList.toggle('an', i < g.taps)); if (g.taps >= 5) { g.ph = 'x'; spaeter(g, .9, () => zcSchritt(g, 2, esc(zieh('zweitechance', 'g2', ZC.g2)))); } return; }
     if (g.ph === 'heil') { const l = g.dk.userData.teile.filter(q => weg(q) && !q.userData.heim); const q = naechstes(p, l, undefined, 110); if (!q) return Spiel.tipp('Tipp direkt auf ein Teil, das herumliegt.', 2000); q.userData.heim = 1; q.userData.fl = 0; g.n7 = (g.n7 || 0) + 1; Snd.gut(Math.min(9, g.n7)); Snd.buzz(12); Spiel.fx.funken(q.getWorldPosition(v3(0, 0, 0)), 8, ['#ffd84a', '#ffffff'], .4); if (l.length <= 1) { g.ph = 'x'; g.sitzt = 0; spaeter(g, 1, () => { g.pp = 'jubel'; g.ap = 'jubel'; spaeter(g, 1.5, () => { g.pp = ''; g.ap = ''; }); zcSchritt(g, 7, 'Alles wieder heil! Danke fürs Helfen. Das fühlt sich gut an.'); }); } }
   }
   function zcStep(g, dt) {
@@ -612,5 +752,6 @@ const HerzPaulina = (() => {
 
   // Eine kleine freiwillige Aufgabe fürs echte Leben, zum Beispiel für Anrufe
   const MISSION = ['Benenne heute einmal ein Gefühl, das du gerade hast.', 'Probier heute eine Beruhigungsidee aus. Zum Beispiel fünfmal ganz langsam atmen.', 'Entdecke heute etwas, das dir Freude macht.', 'Wenn dir heute ein Fehler passiert, sag dir selbst etwas Liebes.', 'Erklär heute jemandem, was du gerade brauchst.', 'Mal ein Bild darüber, wie du dich heute fühlst.', 'Entdecke ein neues glutenfreies Lieblingsgericht.', 'Wenn dir heute alles zu viel wird, nimm dir eine kleine Auszeit.', 'Erzähl heute jemandem von einem schönen Erlebnis.', 'Such dir heute einen gemütlichen Ruheplatz, nur für dich.'];
-  return { mission: () => eins(MISSION), drache, MISSION };
+  // vielfalt: nur zum Nachzählen und für test/vielfalt.js (liest nichts, ändert nichts)
+  return { mission: () => eins(MISSION), drache, MISSION, vielfalt: { reihum, gesehen, zieh, ANLASS, WEGBILD, WD, WETTER, WTEXT, WIDEE, LAGEN, MERKV, ZC, SAG8, IGEL } };
 })();
