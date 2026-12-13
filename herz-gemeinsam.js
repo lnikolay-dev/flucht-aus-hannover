@@ -402,9 +402,10 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
   const STIFT = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19zM14 6l4 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
   const BRIEF = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 6h18v12H3zM3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>';
   function briefZeigen(g, b) {
-    g.ansicht = 'brief'; const war = b.neu; if (b.neu) { delete b.neu; speichern(); } const vonIhr = b.von === S.wer;
+    g.ansicht = 'brief'; g.briefNr = (g.briefNr || 0) + 1; const war = b.neu; if (b.neu) { delete b.neu; speichern(); } const vonIhr = b.von === S.wer;
     truheLeiste(g, `<div class="hg-brief hg-p" role="dialog" aria-label="Briefchen von ${esc(name(b.von))}" style="--papier:${PAPIER[b.von] || '#fff3d6'}"><button class="hg-zu" data-g="zurueck" aria-label="Zurück">${IX}</button><div class="hg-von">${pbild(b.von)}<span><small>${vonIhr ? 'Von dir an ' + esc(name(b.an)) : (istGruss(b) ? 'Ein Gruß von ' : 'Von ') + esc(name(b.von))}</small><b>${datum(b.t)}</b></span></div><p class="hg-text">${esc(b.txt)}</p><button class="knopf gruen breit" data-g="zurueck">${war ? 'Wie schön!' : 'Zurück in die Truhe'}</button></div>`);
     if (war) { Snd.gut?.(4); for (const z of g.zettel) if (z.userData.b === b && z.userData.stern) { z.remove(z.userData.stern); z.userData.stern = null; } }
+    if (!vonIhr && /^fam-/.test(b.id) && typeof Familie !== 'undefined' && S.ton) { const nr = g.briefNr; setTimeout(() => { const e = document.querySelector('.hg-brief .hg-text'); if (e && Spiel.g === g && g.ansicht === 'brief' && g.briefNr === nr && e.textContent === b.txt) Familie.lies(b.von, b.txt, { el: e, wo: 'briefchen' }); }, war ? 450 : 150); } // Familiengruß mit echter Stimme, nur wenn noch genau dieser Brief offen ist
   }
   function alleBriefe(g) {
     g.ansicht = 'alle'; const d = td(), fuer = d.briefe.slice().reverse(), von = d.raus.slice().reverse(), st = r => r.wartet ? 'wartet auf Internet' : r.da ? 'angekommen' : 'unterwegs';

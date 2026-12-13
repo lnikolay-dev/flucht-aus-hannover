@@ -678,7 +678,7 @@ const HerzPaulina = (() => {
   const erz = (g, text, knopf = '') => zeig(`<div class="hp-pult hp-erz"><p>${text}</p>${knopf}</div>`);
   function zcFilm(g) {
     g.ph = 'film'; const L = g.L, A = IGEL[L.mit].n; Spiel.stand(0, ''); erz(g, esc(L.bild[0])); g.pp = ''; g.ap = 'reden';
-    spaeter(g, 2.6, () => { erz(g, esc(L.bild[1])); g.ap = L.kaputt === 'vorher' ? 'laufen' : 'jubel'; if (L.kaputt === 'vorher') { g.lauf = 1; spaeter(g, .6, () => { kaputt(g.dk, -1); Snd.klack(); Snd.buzz(30); g.lauf = 0; g.ap = 'traurig'; }); } g.stz = .5; });
+    spaeter(g, 2.6, () => { erz(g, esc(L.bild[1])); if (L.mit === 'mama' && typeof Familie !== 'undefined' && S.ton) Familie.lies('mareike', L.bild[1], { wo: 'zitat-paulina' }); g.ap = L.kaputt === 'vorher' ? 'laufen' : 'jubel'; if (L.kaputt === 'vorher') { g.lauf = 1; spaeter(g, .6, () => { kaputt(g.dk, -1); Snd.klack(); Snd.buzz(30); g.lauf = 0; g.ap = 'traurig'; }); } g.stz = .5; });
     spaeter(g, 4, () => { g.pp = 'wuetend'; g.stz = 1; Snd.brumm(); });
     spaeter(g, 5.4, () => { g.pp = 'schubsen'; blase(g, g.pi, L.ruf, 2.4, 1.15); erz(g, esc(L.tat)); Snd.klack(); Snd.buzz(40); if (L.kaputt === 'tat') kaputt(g.dk, 1); if (L.schubs) g.sitzt = 1; g.ap = L.schubs ? 'sitzen' : 'traurig'; });
     spaeter(g, 7.6, () => { g.pp = 'schaemen'; g.stz = .6; blase(g, g.pi, 'Oh nein … Was habe ich gemacht?', 3, 1.15); erz(g, `Danach ärgert sich Pieks über sich selbst. ${nm()}, hilfst du ihm?`, kn('s:1', 'Ich helfe Pieks', 'gelb breit')); });
@@ -717,7 +717,7 @@ const HerzPaulina = (() => {
   function zcNeu(g) {
     g.ph = 'neu'; const L = g.L, A = IGEL[L.mit]; blasenWeg(g); for (const q of g.dk.userData.teile) { q.position.copy(q.userData.home); q.quaternion.copy(q.userData.hq); q.userData.fl = q.userData.heim = 0; } g.pi.position.copy(g.piHome); g.an.position.copy(g.anHome); g.sitzt = 0; g.stz = 0; g.st = 0; g.pp = ''; g.ap = 'reden'; Spiel.stand(1, 'Neuer Versuch');
     erz(g, `<b>Neuer Versuch!</b> ${esc(L.bild[0])}`);
-    spaeter(g, 2.4, () => { erz(g, esc(L.bild[1])); if (L.kaputt === 'vorher') { g.ap = 'laufen'; g.lauf = 1; spaeter(g, .6, () => { kaputt(g.dk, -1); Snd.klack(); g.lauf = 0; g.ap = 'traurig'; }); } else g.ap = 'jubel'; });
+    spaeter(g, 2.4, () => { erz(g, esc(L.bild[1])); if (L.mit === 'mama' && typeof Familie !== 'undefined' && S.ton) Familie.lies('mareike', L.bild[1], { wo: 'zitat-paulina' }); if (L.kaputt === 'vorher') { g.ap = 'laufen'; g.lauf = 1; spaeter(g, .6, () => { kaputt(g.dk, -1); Snd.klack(); g.lauf = 0; g.ap = 'traurig'; }); } else g.ap = 'jubel'; });
     spaeter(g, 4, () => { g.pp = 'wuetend'; g.stz = .75; blase(g, g.pi, 'Grrr! Ich merke, wie die Wut kommt.', 2.4, 1.15); });
     spaeter(g, 6.4, () => { g.pp = 'ruhig'; g.stz = .15; blase(g, g.pi, 'Erst mal tief atmen …', 2.2, 1.15); Spiel.fx.staub(g.pi.position.clone().add(v3(.15, .5, .3)), 8, '#ffffff', .6); });
     spaeter(g, 8.6, () => { g.pp = 'reden'; g.ap = ''; blase(g, g.pi, g.lsg[1], 3.6, 1.15); erz(g, `Pieks probiert deine Idee: <b>${esc(g.lsg[0])}</b>`); });

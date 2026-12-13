@@ -1710,3 +1710,43 @@ body:has(#modal:not([hidden])) #ruf{visibility:hidden}
 #blatt.ort>.knopf.los~.knopf{position:relative;z-index:3}
 /* Liederlisten (Fanny, Malle) und andere Pulte: mit dem Finger scrollbar, Wischen bewegt nicht die Szene dahinter */
 #gui .pult{pointer-events:auto;overscroll-behavior:contain}
+/* ---------- Online-Spielstand (login.js): nur sichtbar, wenn login-konfig.js ausgefüllt ist ---------- */
+.login-titel{display:flex;align-items:center;gap:9px;margin:12px auto 0;min-height:46px;max-width:100%;padding:5px 16px 5px 9px;border-radius:23px;background:#14224bd9;color:#fff;box-shadow:0 6px 14px #0b255440;text-align:left;transition:transform .16s var(--aus)}
+.login-titel:active{transform:scale(.97)}
+.login-titel svg{width:36px;height:26px;flex:none}
+.login-titel span{font:400 17px/1.1 var(--titel);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.login-titel small{font:800 12px/1.25 Nunito,sans-serif;color:#d3e2ff}
+.login-titel.an small{color:#a6f2c8}
+#blatt.login{max-width:480px}
+.lkopf{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.login-bild{display:grid;place-items:center}.login-bild svg{width:84px;height:58px}.login-bild.gross svg{width:110px;height:76px}
+.login-name{display:block;margin-top:4px;font:400 28px/1.15 var(--titel);overflow-wrap:anywhere}
+.login-stand b{display:block;font-weight:900}
+#blatt.login .leise{font-size:14px;color:var(--leise)}
+.lform{display:grid;gap:12px}
+.lfeld{display:grid;gap:6px;font-weight:800;font-size:15px;line-height:1.25}
+.lfeld input{width:100%;height:54px;border:3px solid var(--linie);border-radius:17px;background:var(--creme);font:400 20px/1 var(--titel);padding:0 14px;color:var(--tinte);user-select:text;-webkit-user-select:text}
+.lfeld input[type=password]{font:900 22px/1 Nunito,sans-serif;letter-spacing:.35em}
+.lfeld input:focus{outline:0;border-color:var(--blau)}
+.lfeld input::placeholder{font:700 16px/1 Nunito,sans-serif;letter-spacing:0;color:#7b86a8}
+.lform .hinweis:first-child{background:#e6f2ff}
+#lfehler{color:#c02f2f;font-weight:800;text-align:center}#lfehler:empty{display:none}
+.lkarten{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lkarte{display:grid;gap:8px;align-content:start;grid-template-rows:auto 1fr auto;padding:12px;border-radius:20px;background:var(--creme);box-shadow:0 4px 0 #d3ddf0}
+.lkarte.online{background:#e8f5ff}
+.lkarte>div,.lkarte>p{align-self:start}
+.lk-titel{font:400 18px/1.1 var(--titel)}
+.lk-sp{display:grid;grid-template-columns:40px minmax(0,1fr);gap:3px 8px;align-items:center}
+.lk-sp+.lk-sp{margin-top:8px;padding-top:8px;border-top:2px solid #d3ddf0}
+.lk-sp .pf{width:40px;height:40px}
+.lk-sp b{font:400 18px/1.1 var(--titel);overflow-wrap:anywhere}
+.lk-sp small{grid-column:1/-1;font-size:13px;line-height:1.25}
+.lk-sp small i{font-style:normal;font-weight:900;color:var(--tinte)}
+.lkarte .knopf{min-height:48px;font-size:17px;padding-inline:8px}
+@media(max-width:359px){.lkarten{grid-template-columns:1fr}}
+@media(max-height:560px) and (orientation:landscape){.login-titel{margin-top:8px;min-height:44px}#blatt.login{max-width:560px;gap:10px}.login-bild svg{width:64px;height:44px}.login-bild.gross svg{width:80px;height:56px}}
+#login-pille{position:fixed;left:50%;top:calc(118px + var(--st));z-index:9;transform:translate(-50%,-8px);padding:6px 14px;border-radius:14px;background:#14224be6;color:#a6f2c8;font:800 13px/1.2 Nunito,sans-serif;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s var(--aus)}
+#login-pille.off{color:#ffd9a0}
+#login-pille.an{opacity:1;transform:translate(-50%,0)}
+#login-pille.leiste{transform:translate(-50%,-50%) scale(.94)}#login-pille.leiste.an{transform:translate(-50%,-50%)}
+@media(max-height:560px) and (orientation:landscape){#login-pille{top:calc(66px + var(--st))}}

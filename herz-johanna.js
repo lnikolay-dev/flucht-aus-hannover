@@ -494,6 +494,7 @@ Was möchtest du heute Abend noch Schönes machen?|Lesen|Kuscheln|Mit der Famili
       const s = g.s, nam = schwester(), n = g.runde.length;
       g.phase = 'wahl'; g.ordnung = misch(s.w.map((_, i) => i)).slice(0, Klasse.stufe() <= 2 ? 3 : 4);
       zeig(`<div class="pult hj-pult hj-ent"><div class="hj-punkte" aria-hidden="true">${g.runde.map((_, i) => `<i class="${i < g.nr ? 'da' : i === g.nr ? 'jetzt' : ''}"></i>`).join('')}</div><p class="hj-sit">${esc(A(s.t, nam))}</p><h2>Was möchtest du tun?</h2><div class="hj-wahl">${g.ordnung.map(i => `<button class="hj-antw" data-g="a${i}">${esc(A(s.w[i][0], nam))}</button>`).join('')}</div></div>`, g);
+      if ((s.wer === 'oma' || s.wer === 'opa') && typeof Familie !== 'undefined' && S.ton) Familie.lies(s.wer, s.t, { el: Spiel.gui.querySelector('.hj-sit'), wo: 'zitat-johanna' }); // Oma/Opa sprechen ihren Satz („…“) selbst
       void n;
     }
     function rueck(g, i) {
