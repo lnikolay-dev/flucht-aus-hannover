@@ -163,9 +163,14 @@ const Lars3D = (() => {
 
   // Einhängen: nur die echte Lars-Figur (nicht z. B. den Nachbarn, der Lars' Körper mit anderer Form nutzt)
   const mensch = Fig.mensch;
-  Fig.mensch = (wer, zusatz = {}) => { const f = mensch(wer, zusatz); return wer === 'lars' && !zusatz.form ? anbauen(f) : f; };
-  // im Hintergrund laden, wenn die Seite steht
-  const los = () => setTimeout(laden, 1500);
-  if (document.readyState === 'complete') los(); else addEventListener('load', los);
-  return { laden, get status() { return status; }, anbauen };
+  Fig.mensch = (wer, zusatz = {}) => { if (wer === 'lars' && !zusatz.form) laden(); const f = mensch(wer, zusatz); return wer === 'lars' && !zusatz.form ? anbauen(f) : f; };
+  // lars.glb (3 MB) erst laden, wenn Onkel Lars vorkommt: sein Bild zeigt sich (Anruf klingelt, Telefon, Tipps) oder seine Figur wird gebaut.
+  // Sonst nach 20 s Ruhe im Hintergrund, aber nicht mitten in einem Spiel. Bis dahin springt die alte Figur ein.
+  const bild0 = Fig.bild;
+  Fig.bild = (wer, kl) => { if (wer === 'lars') laden(); return bild0(wer, kl); };
+  const ruhe = () => setTimeout(() => { if (status !== 'aus') return; if (Spiel.g || document.hidden) return ruhe(); laden(); }, 20000);
+  if (document.readyState === 'complete') ruhe(); else addEventListener('load', ruhe);
+  // Laden anstoßen und höchstens ms warten, bis die Figur da ist (oder es nicht klappt)
+  const bereit = (ms = 1200) => { laden(); const t0 = Date.now(); return new Promise(ok => { const q = () => status === 'fertig' || status === 'fehler' || status === 'aus' || Date.now() - t0 > ms ? ok(status) : setTimeout(q, 50); q(); }); };
+  return { laden, bereit, get status() { return status; }, anbauen };
 })();

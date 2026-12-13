@@ -1706,3 +1706,5 @@ body:has(#modal:not([hidden])) #ruf{visibility:hidden}
 @media(orientation:landscape) and (max-height:560px){.hp-pult,.hp-pult.hp-hoch,.hp-pult.hp-ganz{top:auto;max-height:calc(100% - 72px - var(--st))}}
 .bg-ware b{-webkit-hyphens:manual;hyphens:manual}
 #gui .liedwahl{pointer-events:auto}
+/* Baby-Karte: der weiße Rand des klebenden „Los“-Knopfs verdeckt den Knopf darunter („Gerade nicht, später“) nicht mehr */
+#blatt.ort>.knopf.los~.knopf{position:relative;z-index:3}

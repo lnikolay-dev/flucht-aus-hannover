@@ -235,7 +235,11 @@ const Stimme = (() => {
 })();
 
 // ---------- Anrufe: oben das Videobild, darunter der Chat mit Sprechblasen ----------
-const Anruf = { los(o) { Anruf.o = o; zu(); Spiel.start('lars'); } };
+const Anruf = { los(o) {
+  // Lädt die 3D-Figur von Onkel Lars noch, kurz (höchstens 1,2 s) warten, damit der Anruf gleich mit ihr startet
+  const w = o ? o.w : 'lars', st = typeof Lars3D !== 'undefined' ? Lars3D.status : 'fehler';
+  if (w === 'lars' && st !== 'fertig' && st !== 'fehler') { if (Anruf.warte) return; Anruf.warte = 1; Lars3D.bereit(1200).then(() => { Anruf.warte = 0; Anruf.o = o; zu(); Spiel.start('lars'); }); return; }
+  Anruf.o = o; zu(); Spiel.start('lars'); } };
 {
   const T = THREE, { bake } = K, esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), setz = t => t.replace('{n}', S.name), neu = (l, n = 1) => Merk.frisch(l, n), eines = l => { const x = neu(l)[0]; Merk.merke(x); return x; };
   const IV = a => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z" fill="currentColor"/>${a ? '<path d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/>' : '<path d="M16 9.500l5 5M21 9.500l-5 5"/>'}</svg>`;

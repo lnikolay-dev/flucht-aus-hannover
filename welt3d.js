@@ -4,21 +4,27 @@ const misch = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const 
 const World = (() => {
   const T = THREE, r = new T.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
   r.outputEncoding = T.sRGBEncoding; r.toneMapping = T.ACESFilmicToneMapping; r.toneMappingExposure = .92; r.shadowMap.enabled = true; r.shadowMap.type = T.PCFShadowMap; r.setClearColor(0, 0);
-  const MAX = Math.min(devicePixelRatio || 1, 2); let pr = MAX, host = null, W = 0, H = 0, mittel = .016, bilder = 0, sinkt = 0; r.setPixelRatio(pr);
+  // Gefundene Grafikstufe merken (eigener Schlüssel, nicht bei den Spielständen): beim nächsten Start gleich passend. Nach 3 Tagen wird neu gemessen.
+  const TK = 'flucht-tempo-v1'; let gemerkt = null; try { const x = JSON.parse(localStorage.getItem(TK)); if (x && Date.now() - x.t < 3 * 864e5 && x.pr > 0) gemerkt = x; } catch {}
+  const MAX = Math.min(devicePixelRatio || 1, 2); let aus = false, pr = gemerkt ? Math.min(MAX, gemerkt.pr) : matchMedia('(pointer:coarse)').matches ? Math.min(MAX, 1.6) : MAX, host = null, W = 0, H = 0, mittel = .016, bilder = 0, sinkt = 0; r.setPixelRatio(pr);
   function mount(el) { if (host !== el) { host = el; el.prepend(r.domElement); W = 0; } }
   function draw(scene, cam, dt) {
     const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
     if (sinkt) { sinkt = 0; r.setPixelRatio(pr); W = 0; } if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); }
     if (cam.aspect !== w / h) { cam.aspect = w / h; cam.updateProjectionMatrix(); }
     Optik.wind.value += Math.min(.05, dt); const px = r.getPixelRatio(); Optik.male(r, scene, cam, dt, Math.round(w * px), Math.round(h * px));
-    if (dt < .25 && !document.hidden) { mittel += (dt - mittel) * .05; if (++bilder > 80) tempo(); }
+    if (dt < .25 && !document.hidden && !aus) { mittel += (dt - mittel) * .05; if (++bilder > 80) tempo(); }
   }
   // Ruckelt es, wird das Bild gröber, dann einfacher. Bringt das nichts, bremst das Handy selbst (Stromsparen), dann bleibt es scharf.
-  let ph = 0, vorher = 0, hoch = Math.min(MAX, 1.6), grenze = .0195; const schalt = (p, n) => { pr = p; ph = n; sinkt = 1; bilder = 0; };
+  let ph = 0, vorher = 0, hoch = Math.min(MAX, gemerkt?.hoch || 1.6), grenze = gemerkt?.grenze || .0195;
+  const merkT = () => { try { localStorage.setItem(TK, JSON.stringify({ pr, tier: Optik.tier, grenze, hoch, fein: Optik.FEIN.value, t: Date.now() })); } catch {} };
+  const schalt = (p, n) => { pr = p; ph = n; sinkt = 1; bilder = 0; if (n !== 1) merkT(); };
+  // Beim Start: gemerkte Stufe und Feinheit setzen. Gibt false zurück, wenn nichts gemerkt ist.
+  const tempoStart = () => { if (!gemerkt) return false; Optik.tier = gemerkt.tier; if (gemerkt.fein === 0) Optik.FEIN.value = 0; return true; };
   function tempo() {
-    const lahm = mittel > grenze; if (grenze > .02 && mittel < .0175) grenze = .0195;
+    const lahm = mittel > grenze; if (grenze > .02 && mittel < .0175) { grenze = .0195; merkT(); }
     if (ph === 1) { if (mittel > vorher * .9 && vorher < .04) { grenze = vorher * 1.2; schalt(MAX, 0); } else if (lahm) { Optik.tier = 1; schalt(1.25, 2); } else schalt(hoch, 0); }
-    else if (lahm) { vorher = mittel; if (pr <= hoch) hoch = 1.25; if (pr > 1.3) schalt(1.25, 1); else if (Optik.tier > 1) { Optik.tier = 1; schalt(pr, 2); } else if (pr > 1) schalt(1, 2); else Optik.FEIN.value = 0; }
+    else if (lahm) { vorher = mittel; if (pr <= hoch) hoch = 1.25; if (pr > 1.3) schalt(1.25, 1); else if (Optik.tier > 1) { Optik.tier = 1; schalt(pr, 2); } else if (pr > 1) schalt(1, 2); else { Optik.FEIN.value = 0; merkT(); } }
   }
   // Nimmt das Handy dem Spiel den Grafikspeicher weg, lädt es neu. Der Spielstand ist gespeichert.
   let weg = 0; r.domElement.addEventListener('webglcontextlost', () => { weg = setTimeout(() => location.reload(), 2500); }); r.domElement.addEventListener('webglcontextrestored', () => clearTimeout(weg));
@@ -44,7 +50,23 @@ const World = (() => {
     const alt = r.getPixelRatio(); r.setPixelRatio(1); const px = o.px || 300; r.setSize(px, px, false); r.setRenderTarget(null); r.shadowMap.autoUpdate = true; r.shadowMap.needsUpdate = true; r.clear(); const ex = r.toneMappingExposure; r.toneMappingExposure = /^(p|ganz)-(?!tyson)/.test(key) ? .93 : 1.16; r.render(fs, fc); r.toneMappingExposure = ex; const u = r.domElement.toDataURL('image/png'); r.setPixelRatio(alt); W = 0; fs.remove(m);
     if (fluechtig(key)) return u; merken(key, u); return bilderC[key] = u;
   }
-  return { r, mount, draw, light, foto, bilderLaden };
+  // Wie foto, aber ohne Hänger: Ist das Bild noch nicht da, kommt erst ein leeres Bild zurück. Gemalt wird danach in kleinen Häppchen
+  // (höchstens etwa 12 ms am Stück), dann bekommen alle <img data-foto="key"> ihr fertiges Bild.
+  const LEER = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7', spaet = new Map(), vorl = {}; let slauf = 0;
+  const einsetzen = (key, u) => { for (const i of document.querySelectorAll('img[data-foto]')) if (i.dataset.foto === key && i.getAttribute('src') !== u) i.src = u; };
+  const nachziehen = () => { for (const i of document.querySelectorAll('img[data-foto]')) { const u = bilderC[i.dataset.foto] || vorl[i.dataset.foto]; if (u && i.getAttribute('src') === LEER) i.src = u; } };
+  // Erst nach dem nächsten gezeigten Bild malen, damit Blatt und Menü vorher schon zu sehen sind
+  const planen = () => { if (!slauf) slauf = requestAnimationFrame(() => setTimeout(abarbeiten, 0)); };
+  function abarbeiten() {
+    slauf = 0; const t0 = performance.now();
+    for (const [key, j] of spaet) { if (performance.now() - t0 > 12) break; spaet.delete(key); let u; try { u = foto(key, j.bau, j.o); } catch (e) { console.warn('foto', key, e); continue; } vorl[key] = u; einsetzen(key, u); }
+    if (spaet.size) planen(); else setTimeout(nachziehen, 300);
+  }
+  function fotoSpaeter(key, bau, o = {}) {
+    if (bilderC[key]) return bilderC[key]; spaet.set(key, { bau, o }); planen(); return vorl[key] || LEER;
+  }
+  // aussetzen: gedrosseltes Zeichnen (Blatt offen) zählt nicht fürs Tempo; neuZeichnen: Leinwand hat gerade ein Foto statt der Welt (dann gleich neu zeichnen)
+  return { r, mount, draw, light, foto, fotoSpaeter, bilderLaden, tempoStart, set aussetzen(v) { aus = !!v; }, get neuZeichnen() { return !W; } };
 })();
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const Snd = (() => {

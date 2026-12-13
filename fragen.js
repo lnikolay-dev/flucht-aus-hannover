@@ -303,7 +303,8 @@ const Merk = (() => {
   // Lehrplan aus lehrplan.js: jede Frage weiß Klasse (k), Halbjahr (h), Fach, Thema, ihre Stelle im Halbjahr (r: 0 = Anfang, 1 = Ende)
   // und ob sie zu den leichteren ihres Fachs gehört (die kürzere Hälfte plus ein bisschen: kurze Frage, kurze Antworten).
   WISSEN.lehrplan = [];
-  if (typeof LEHRPLAN !== 'undefined') {
+  // lehrplan.js wird erst nach dem Menü nachgeladen (siehe lehrplanLaden). Bis dahin ist die Liste leer, dann kommen die normalen Fragen.
+  WISSEN.lehrplanLesen = () => { if (WISSEN.lehrplan.length || typeof LEHRPLAN === 'undefined') return;
     let k, h, fach, thema, b = []; const zu = () => { const n = b.length, lang = q => q.slice(0, 5).join('').length, rang = [...b].sort((x, y) => lang(x) - lang(y)); b.forEach((q, i) => { q.r = n > 1 ? i / (n - 1) : 0; }); rang.forEach((q, i) => { q.leicht = i < Math.ceil(n * .6); }); b = []; };
     for (const z of LEHRPLAN.trim().split('\n')) {
       if (z[0] === '@') { zu(); const m = /^@(\d+)\.(\d) (.+)$/.exec(z); k = +m[1]; h = +m[2]; fach = m[3]; thema = ''; }
@@ -311,7 +312,11 @@ const Merk = (() => {
       else { const a = z.split('|'); Object.assign(a, { k, h, fach, thema }); b.push(a); WISSEN.lehrplan.push(a); }
     }
     zu();
-  }
+  };
+  WISSEN.lehrplanLesen();
+  // Nachladen (gleicher Ordner, relativer Pfad). Klappt es nicht (z. B. ohne Netz), bleibt es bei den normalen Fragen; ein späterer Aufruf versucht es neu.
+  let lpLaedt = null;
+  WISSEN.lehrplanLaden = () => lpLaedt ||= new Promise(ok => { if (typeof LEHRPLAN !== 'undefined') { WISSEN.lehrplanLesen(); return ok(true); } const e = document.createElement('script'); e.src = 'lehrplan.js'; e.onload = () => { WISSEN.lehrplanLesen(); ok(true); }; e.onerror = () => { e.remove(); lpLaedt = null; ok(false); }; document.head.append(e); });
   // Vorrat kann sich auf drei falsche Antworten aus derselben Gruppe verlassen
   const aus = (l, x) => misch(l.filter(y => y !== x)).slice(0, 3), paar = t => t.split(',').map(p => { const i = p.lastIndexOf(' '), to = p.startsWith('to ') ? p.indexOf(' ', 3) : p.indexOf(' '); return [p.slice(0, to), p.slice(to + 1), i]; });
   WISSEN.englisch = gross => { const l = []; for (const z of FRAGEN.woerter[gross ? 'gross' : 'klein'].split('\n')) { const P = paar(z.trim()), E = P.map(p => p[0]), D = P.map(p => p[1]); for (const [e, d] of P) l.push([`Was heißt „${e}" auf Deutsch?`, d, ...aus(D, d), `${e} heißt ${d}.`], [`Was heißt „${d}" auf Englisch?`, e, ...aus(E, e), `${d} heißt ${e}.`]); }

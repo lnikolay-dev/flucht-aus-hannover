@@ -172,8 +172,9 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
   const tanz = (f, t, art, takt, stark = 1) => { const u = f.userData; u.pose(art, t); if (art) return; const b = Math.sin(takt * Math.PI), w = Math.sin(takt * Math.PI / 2); u.inn.position.y = Math.abs(b) * .05 * stark; u.arm.forEach((a, i) => { const x = i ? 1 : -1; a.rotation.set(-.3 + w * x * .35 * stark, 0, x * (.35 + Math.abs(b) * .5 * stark)); }); u.ell.forEach((e, i) => e.rotation.set(-.9 - Math.abs(w) * .4, 0, 0)); u.kopf.rotation.z = w * .08; };
   Spiel.neu('malle', {
     schatten: 7, tipp: () => '',
-    blick(g) { if (g.ph === 'flug') return { von: [.42, .16, 1], auf: [0, 6.9, 0], w: 5.6, h: 3, oben: .32, unten: .06 }; const s = g.ph === 'sing'; const q = Spiel.host.clientWidth > Spiel.host.clientHeight; return { von: [0, .28, 1], auf: [0, s ? 1.55 : 1.4, -2], w: s ? 5.2 : 7.2, h: s ? (q ? 2.1 : 2.6) : 3.6, oben: q ? .26 : .1, unten: s ? g.ua || .52 : q ? .1 : .4 }; },
+    blick(g) { if (g.ph === 'flug') return { von: [.42, .16, 1], auf: [0, 6.9, 0], w: 5.6, h: 3, oben: .32, unten: .06 }; const s = g.ph === 'sing'; const q = Spiel.host.clientWidth > Spiel.host.clientHeight; return { von: [0, .28, 1], auf: [0, s ? 1.55 : 1.4, -2], w: s ? 5.2 : 7.2, h: s ? (q ? 2.1 : 2.6) : 3.6, oben: q ? .26 : s ? .17 : .1, unten: s ? g.ua || .52 : q ? .1 : .4 }; },
     start(g) {
+      if (typeof Lars3D !== 'undefined') Lars3D.laden();
       g.alt = { fog: Spiel.sc.fog.color.clone(), far: Spiel.sc.fog.far, l: [] }; Spiel.sc.traverse(o => { if (o.isLight && !g.root.getObjectById(o.id)) g.alt.l.push([o, o.intensity]); });
       g.flug = flugszene(g); g.root.add(g.flug); club(g); g.club.visible = false; g.root.add(g.club); g.ph = 'flug'; g.f0 = 0; Optik.him = ['#3f8fdb', '#cfeaff'];
       Spiel.gui.innerHTML = `<div class="malle-flug"><div class="mroute"><b>Hannover</b><span><i></i><em>✈</em></span><b>Palma</b></div><p class="mbla"></p>${knopf('skip', 'Überspringen')}</div>`; g.bla = -1;

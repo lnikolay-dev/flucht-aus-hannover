@@ -352,9 +352,9 @@ const Flug = typeof THREE === 'undefined' ? null : (() => {
     if (F.mag) { F.mag.rotation.z += dt * 3; F.mag.scale.setScalar(1 + Math.sin(F.t * 6) * .06 + (F.magZ > F.t ? .25 : 0)); }
     if (F.sun) { F.sun.position.set(F.x - 9, F.y + 20, -F.s + 16); F.sun.target.position.set(F.x, F.y, -F.s); F.sun.target.updateMatrixWorld(); }
     F.meer.position.set(F.x, -.35, -F.s);
-    const gi = F.gi, m4 = new T.Matrix4(), q = new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), sc = v3(1, 1, 1), po = v3(0, 0, 0);
+    const H = F.hilf ||= { m4: new T.Matrix4(), q: new T.Quaternion().setFromEuler(new T.Euler(-Math.PI / 2, 0, 0)), qi: new T.Quaternion(), sc: v3(1, 1, 1), po: v3(0, 0, 0) }, gi = F.gi, { m4, q, qi, sc, po } = H; // Hilfsobjekte einmal pro Flug, nicht jedes Bild neu
     if (F.s > KUESTE - 250) { gi.visible = true; F.gb.forEach(([bx0, bz0, s], i) => { const x = F.x - 150 + mod(bx0 - (F.x - 150), 300), Z = -F.s, z = Z - 260 + mod(-bz0 - (Z - 260), 300); po.set(x, -.3, z); sc.set(s * 2.4, s * .5 + Math.sin(F.t * 2 + i) * .1, 1); m4.compose(po, q, sc); gi.setMatrixAt(i, m4); }); gi.instanceMatrix.needsUpdate = true; } else gi.visible = false;
-    F.luft.visible = !!F.turb; if (F.turb) { const qi = new T.Quaternion(); F.lb.forEach(([x, y, z], i) => { po.set(F.x + x, F.y + H0 + y, -F.s - 60 + ((z + F.t * 70) % 60)); sc.set(1, 1, 1); m4.compose(po, qi, sc); F.luft.setMatrixAt(i, m4); }); F.luft.instanceMatrix.needsUpdate = true; }
+    F.luft.visible = !!F.turb; if (F.turb) { F.lb.forEach(([x, y, z], i) => { po.set(F.x + x, F.y + H0 + y, -F.s - 60 + ((z + F.t * 70) % 60)); sc.set(1, 1, 1); m4.compose(po, qi, sc); F.luft.setMatrixAt(i, m4); }); F.luft.instanceMatrix.needsUpdate = true; }
     if (F.papi.length) { const d = F.y - glide(F.s); F.papi.forEach((m, i) => m.material.color.set(d > (i - 1.5) * .9 ? '#ffffff' : '#ff3b3b')); F.anfl.forEach((m, i) => { m.material.color.set(Math.floor(F.t * 8) % 12 === 11 - i ? '#ffffff' : '#a08a40'); }); }
   }
   function dinge(F, dt) {
