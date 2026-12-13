@@ -41,7 +41,7 @@ const Studio = (() => {
   const stille = () => { for (const h of [...LAEUFT]) h.aus(); };
   // ---------- Mikrofon ----------
   // Das Worklet sammelt 1024 Werte und schickt sie dann auf einmal (früher jeden 128er-Block einzeln: rund 375 Nachrichten pro Sekunde).
-  // Liefert das Mikrofon zwei Kanäle (Mac ohne Echo-Sperre), wird nur der erste genommen (Mitteln kann sich bei gegenläufigen Kanälen auslöschen). Fehlt der Eingang kurz, kommt Stille, damit die Zeitachse stimmt.
+  // Liefert das Mikrofon zwei Kanäle (Mac ohne Echo-Sperre), wird nur der erste genommen (Mitteln kann sich bei gegenläufigen Kanälen auslöschen). Kommt in einem Block kein Eingang, zählt er als Stille (128 Werte), damit die Zeitachse stimmt.
   const MERK = 'class A extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0;this.t=0}process(e){const c=e[0],m=c.length,b=this.b;if(!this.n)this.t=currentTime;if(m){const x=c[0],L=x.length;b.set(x,this.n);this.n+=L}else{b.fill(0,this.n,this.n+128);this.n+=128}if(this.n>=1024){this.port.postMessage([this.t,b.slice(0,this.n)]);this.n=0}return true}}registerProcessor("merk2",A)';
   // Für Vergleiche am Gerät: In der Fehlersuche lässt sich die Echo-Sperre wieder einschalten (wird gemerkt).
   const echoWunsch = () => { try { return localStorage.getItem('fanny-echo') === '1'; } catch { return false; } };
@@ -62,19 +62,22 @@ const Studio = (() => {
     // Hat der Browser die Echo-Sperre trotzdem an (Notweg „audio: true“), noch einmal nachdrücklich ausschalten (bekannte Abhilfe für Safari)
     if (sing && !ec) try { const tr = st.getAudioTracks()[0]; if (tr?.getSettings?.().echoCancellation) await tr.applyConstraints({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }); } catch {}
     ac.mikro = 1; if (ac.state !== 'running') await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 1500))]);
-    const q = ac.createMediaStreamSource(st), M = { l: [], pegel: 0, t0: 0, sr: ac.sampleRate, an: false, bt, luecke: { n: 0, s: 0 } }, still = ac.createGain(); still.gain.value = 0; let k, tn = 0;
-    // Jedes Stück hat seine Zeit im Tonmotor. Fehlt etwas dazwischen (Aussetzer), wird Stille eingesetzt: Dann bleibt die Stimme im Takt und wird nicht gestaucht.
-    // Nur im Worklet-Weg: Dort ist die Zeit genau. Beim alten ScriptProcessor schwankt playbackTime in Safari stark (sonst entstehen falsche Löcher); dort werden die Stücke einfach aneinandergehängt.
-    const nimm = (t, x) => { if (!Number.isFinite(t)) t = ac.currentTime - x.length / M.sr; let s = 0; /* manche Safaris kennen playbackTime nicht */ for (let i = 0; i < x.length; i += 4) s += x[i] * x[i]; s = Math.sqrt(s / x.length * 4); M.pegel = Math.max(s, M.pegel * .96); if (!M.an) return;
-      if (!M.l.length) { M.t0 = t; M.c0 = ac.currentTime; M.w0 = performance.now() / 1000; } else if (M.weg === 'worklet') { const fehlt = t - tn; if (fehlt > .002 && fehlt < 5) { const z = Math.round(fehlt * M.sr); M.l.push(new Float32Array(z)); M.luecke.n++; M.luecke.s += z / M.sr; } }
-      M.l.push(x); tn = t + x.length / M.sr; };
+    const q = ac.createMediaStreamSource(st), M = { l: [], pegel: 0, t0: 0, sr: ac.sampleRate, an: false, bt, luecke: { n: 0, s: 0 } }, still = ac.createGain(); still.gain.value = 0; let k, nw = 0;
+    // Die Stücke werden aneinandergehängt. Verglichen wird mit der Gesamtzahl der Werte seit dem Start (nicht mit dem vorigen Stück):
+    // Liegt die Uhr des Tonmotors mehr als 20 ms vor der gezählten Zeit, hat der Tonmotor wirklich nichts geliefert (gemessen: 1,3 s beim Anlaufen). Genau diese Zeit wird mit Stille gefüllt.
+    // Grobe oder wackelnde Zeitstempel erzeugen so keine erfundene Stille mehr (die liegen hinter der gezählten Zeit oder unter 20 ms). Früher reichten 2 ms Abweichung zum vorigen Stück.
+    // Gefüllt wird nur mit echten Zeitstempeln des Tonmotors (Worklet: currentTime, alter Weg: playbackTime). Fehlt playbackTime (manche Safaris), kommt die Zeit vom Haupt-Faden: die schwankt, darum dann nie füllen.
+    // Nach „Fertig“ (M.ende) werden Stücke, die vor dem Stopp aufgenommen wurden, noch angenommen: Sie stecken oft noch in der Warteschlange.
+    const nimm = (t, x) => { const echt = Number.isFinite(t); if (!echt) t = ac.currentTime - x.length / M.sr; let s = 0; for (let i = 0; i < x.length; i += 4) s += x[i] * x[i]; s = Math.sqrt(s / x.length * 4); M.pegel = Math.max(s, M.pegel * .96); if (!M.an && !(M.c1 && M.l.length && t < M.c1)) return;
+      if (!M.l.length) { M.t0 = t; M.c0 = ac.currentTime; M.w0 = performance.now() / 1000; nw = 0; } else if (echt) { const fehlt = t - (M.t0 + nw / M.sr); if (fehlt > .02 && fehlt < 10) { const z = Math.round(fehlt * M.sr); M.l.push(new Float32Array(z)); nw += z; M.luecke.n++; M.luecke.s += z / M.sr; } }
+      M.l.push(x); nw += x.length; M.tEnde = t + x.length / M.sr; };
     M.ende = () => { if (M.an) { M.an = false; M.c1 = ac.currentTime; M.w1 = performance.now() / 1000; } };
     // Für die Fehlersuche am Gerät (Safari-Webinspektor und Fehlersuche im Spiel): Was hat der Browser wirklich eingestellt?
     try { const tr = st.getAudioTracks()[0]; M.info = { name: tr?.label || '', ...(tr?.getSettings?.() || {}), tonmotor: ac.sampleRate, bt, wunschEcho: ec }; console.info('Mikrofon', M.info); } catch {}
     // Der moderne Weg zuerst. Klappt er nicht (manche Safaris), der alte.
-    try { if (!ac.audioWorklet) throw 0; if (!ac.merkDa2) { const u = URL.createObjectURL(new Blob([MERK], { type: 'text/javascript' })); try { await ac.audioWorklet.addModule(u); } catch { await ac.audioWorklet.addModule('data:text/javascript,' + encodeURIComponent(MERK)); } URL.revokeObjectURL(u); ac.merkDa2 = 1; } k = new AudioWorkletNode(ac, 'merk2'); k.port.onmessage = e => nimm(...e.data); M.weg = 'worklet'; } catch { k = ac.createScriptProcessor(4096, 1, 1); k.onaudioprocess = e => nimm(e.playbackTime - 4096 / ac.sampleRate, e.inputBuffer.getChannelData(0).slice(0)); M.weg = 'scriptprocessor'; }
+    try { if (!ac.audioWorklet) throw 0; if (!ac.merkDa2) { const u = URL.createObjectURL(new Blob([MERK], { type: 'text/javascript' })); try { await ac.audioWorklet.addModule(u); } catch { await ac.audioWorklet.addModule('data:text/javascript,' + encodeURIComponent(MERK)); } URL.revokeObjectURL(u); ac.merkDa2 = 1; } k = new AudioWorkletNode(ac, 'merk2'); k.port.onmessage = e => nimm(...e.data); M.weg = 'worklet'; } catch { k = ac.createScriptProcessor(4096, 1, 1); k.onaudioprocess = e => nimm(e.playbackTime > 0 ? e.playbackTime - 4096 / ac.sampleRate : NaN, e.inputBuffer.getChannelData(0).slice(0)); M.weg = 'scriptprocessor'; }
     q.connect(k).connect(still).connect(ac.destination); M.zu = () => { M.ende(); for (const t of st.getTracks()) t.stop(); try { q.disconnect(); k.disconnect(); still.disconnect(); } catch {} ac.mikro = 0; /* erst „nur abspielen“ (volle Qualität, Lautsprecher), kurz danach wieder automatisch, wenn nichts mehr läuft */ try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; setTimeout(() => { try { if (!ac.mikro && !LAEUFT.size) navigator.audioSession.type = 'auto'; } catch {} }, 400); } } catch {} };
-    // Zweiter Weg (nur beim Singen): der eingebaute Rekorder des Browsers. Ist die Tonmotor-Spur kaputt (Aussetzer, falsche Länge, Stille), nimmt Fanny diese (siehe quelle).
+    // Zweiter Weg (nur beim Singen): der eingebaute Rekorder des Browsers. Nur Notnagel, wenn der Tonmotor nichts oder viel zu wenig geliefert hat (siehe quelle). Seine Startzeit ist nie genau.
     if (sing) try { if (window.MediaRecorder) { const ch = [], r = (() => { try { return new MediaRecorder(st, { audioBitsPerSecond: 192000 }); } catch { return new MediaRecorder(st); } })(); r.ondataavailable = e => e.data?.size && ch.push(e.data); r.onstart = () => { M.rt0 = ac.currentTime - .05; }; M.rt0 = ac.currentTime; r.start(500); M.rec = r;
         M.stopp = () => new Promise(ok => { let da = 0; const fertig = () => { if (da++) return; M.rt1 = ac.currentTime; ok(ch.length ? new Blob(ch, { type: r.mimeType || ch[0].type }) : null); }; if (r.state === 'inactive') return fertig(); r.onstop = () => setTimeout(fertig, 0); try { r.stop(); } catch { fertig(); } setTimeout(fertig, 2500); }); } } catch {}
     M.band = () => { const n = M.l.reduce((a, x) => a + x.length, 0), y = new Float32Array(n); let o = 0; for (const x of M.l) { y.set(x, o); o += x.length; } return y; }; return M;
@@ -87,7 +90,7 @@ const Studio = (() => {
   // ---------- Aus der Aufnahme wird ein Song ----------
   const pause = () => new Promise(r => setTimeout(r, 0));
   // Lautsprecher und Mikrofon sind immer ein bisschen zu spät. Wie viel, verrät der Vergleich mit den Silben.
-  function verzug(x, sr, P) { const H = .01, N = Math.floor(x.length / sr / H), e = new Float32Array(N); for (let j = 0; j < N; j++) { let s = 0; const o = Math.floor(j * H * sr), n = Math.floor(H * sr); for (let i = 0; i < n; i++) s += (x[o + i] || 0) ** 2; e[j] = Math.log10(1e-5 + s / n); } let best = .1, bw = -1e9; for (let s = 0; s <= .42; s += .01) { let w = 0; for (const n of P.n) { const j = Math.round((n.t + s) / H); for (let k = 1; k < 6; k++) w += (e[j + k] || -5) - (e[j - k - 2] || -5); } w *= 1 - Math.abs(s - .12) * .6; if (w > bw) { bw = w; best = s; } } return best; }
+  function verzug(x, sr, P, von = 0, bis = .42, mitte = .12) { const H = .01, N = Math.floor(x.length / sr / H), e = new Float32Array(N); for (let j = 0; j < N; j++) { let s = 0; const o = Math.floor(j * H * sr), n = Math.floor(H * sr); for (let i = 0; i < n; i++) s += (x[o + i] || 0) ** 2; e[j] = Math.log10(1e-5 + s / n); } let best = .1, bw = -1e9; for (let s = von; s <= bis + 1e-9; s += .01) { let w = 0; for (const n of P.n) { const j = Math.round((n.t + s) / H); for (let k = 1; k < 6; k++) w += (e[j + k] || -5) - (e[j - k - 2] || -5); } w *= 1 - Math.abs(s - mitte) * .6; if (w > bw) { bw = w; best = s; } } return best; }
   // Wie laut ist die Stimme? Gezählt werden die lauten gesungenen Stellen (95 % der 20-ms-Stücke sind leiser), nicht einzelne Knackser.
   function pegel(x, sr) { const H = Math.max(1, Math.round(.02 * sr)), l = []; for (let o = 0; o + H <= x.length; o += H) { let s = 0; for (let i = o; i < o + H; i++) s += x[i] * x[i]; if (s > 1e-12) l.push(s); } if (!l.length) return 0; l.sort((a, b) => a - b); return Math.sqrt(l[Math.floor(l.length * .95)] / H); }
   // Rohaufnahme säubern: Gleichanteil weg, Knacks beim Einschalten weg, auf feste Lautstärke bringen, zu laute Spitzen sanft leiser regeln.
@@ -113,8 +116,9 @@ const Studio = (() => {
       for (let i = 0; i < N; i++) im[i] = -im[i]; fft(re, im); for (let i = 0; i < N; i++) y[o + i] += re[i] / N * w[i] * .5; if (f % 400 === 399) await pause(); }
     return y; }
   // ---------- Welche Aufnahme ist die gute? ----------
-  // Zwei Wege nehmen gleichzeitig auf: der Tonmotor (Worklet) und der Rekorder des Browsers. Es wird immer genau EINER genommen, nie beide übereinander (das gäbe Hall und Phasing).
-  // Nichts wird angenommen, alles wird gemessen: Passt die Zahl der Werte pro Sekunde zur Uhr des Tonmotors? Gab es Aussetzer? Ist die Rekorder-Datei so lang wie die Aufnahme?
+  // Zwei Wege nehmen gleichzeitig auf: der Tonmotor (Worklet) und der Rekorder des Browsers. Genommen wird immer der Tonmotor, wenn er etwas gehört hat:
+  // Seine Werte liegen auf derselben Uhr wie die Band, die Zeitachse ist damit sicher. Der Rekorder ist nur der Notnagel (Tonmotor still oder viel zu kurz).
+  // Früher wurde schon bei kleinen „Fehlern“ auf den Rekorder gewechselt und dieser mit einer geschätzten Rate angelegt. Das schob den Gesang um ganze Schläge daneben.
   const decode = (ac, ab) => new Promise((ok, nein) => { const p = ac.decodeAudioData(ab, ok, nein); p?.then?.(ok, nein); });
   // Zwei Kanäle zu einem: mitteln. Sind sie sehr verschieden (einer still oder verdreht), den lauteren nehmen, damit sich nichts auslöscht.
   function zuMono(b) { const c = b.numberOfChannels, n = b.length; if (c === 1) return b.getChannelData(0); const X = [...Array(c)].map((_, k) => b.getChannelData(k)); let aa = 0, bb = 0, ab = 0; for (let i = 0; i < n; i += 5) { aa += X[0][i] ** 2; bb += X[1][i] ** 2; ab += X[0][i] * X[1][i]; }
@@ -129,24 +133,31 @@ const Studio = (() => {
   function versatz(a, sra, b, srb, schaetz, weit = 3) { const h = .005; let o = 0; for (let i = 0; i < a.length; i += 64) if (Math.abs(a[i]) > .01) { o = i; break; } const ea = huelle(a, sra, h, o, Math.min(a.length, o + Math.round(8 * sra))), eb = huelle(b, srb, h); if (ea.length < 200) return null;
     let aa = 0; for (const v of ea) aa += v * v; const o0 = o / sra; let best = null, bw = -1; for (let L = Math.round((schaetz - weit) / h); L <= Math.round((schaetz + weit) / h); L++) { const j0 = Math.round(o0 / h) + L; if (j0 < 0 || j0 + ea.length > eb.length) continue; let s = 0, bb = 0; for (let j = 0; j < ea.length; j++) { const v = eb[j0 + j]; s += ea[j] * v; bb += v * v; } const r = s / Math.sqrt(aa * bb + 1e-20); if (r > bw) { bw = r; best = L * h; } }
     return best == null ? null : { s: best, sicher: bw }; }
+  // Gemerkte Eingangs-Verzögerung (Mikrofon bis Tonmotor) dieses Geräts. Gemessen wird sie ohne Kopfhörer über die Musik im Mikrofon (siehe mische).
+  const EIN = 'fanny-lat-ein', einGemerkt = () => { try { const v = parseFloat(localStorage.getItem(EIN)); return Number.isFinite(v) && v >= 0 && v <= .15 ? v : null; } catch { return null; } };
+  const merkEin = v => { if (!(v >= 0 && v <= .15)) return; try { const a = einGemerkt(); localStorage.setItem(EIN, (a == null ? v : a * .5 + v * .5).toFixed(4)); } catch {} };
   async function quelle(M, sp0, ac) {
-    M.ende?.(); const sr = M.sr, w = M.band(), I = M.info || {}, d = { name: I.name || '', echo: I.echoCancellation, wunschEcho: I.wunschEcho, tonmotor: ac.sampleRate, mikro: I.sampleRate || 0, kanaele: I.channelCount || 0, weg: M.weg || '', luecken: M.luecke?.n || 0, lueckenS: +(M.luecke?.s || 0).toFixed(3) };
-    let ws = 0; for (let i = 0; i < w.length; i += 7) ws = Math.max(ws, Math.abs(w[i])); const dauer = M.c1 - M.c0, uhr = M.w1 - M.w0;
+    M.ende?.(); // kurz auf die letzten Stücke warten, die vor dem Stopp aufgenommen wurden (höchstens 0,5 s)
+    for (let i = 0; i < 20 && M.c1 && M.tEnde < M.c1 - .03; i++) await new Promise(r => setTimeout(r, 25));
+    const sr = M.sr, w = M.band(), I = M.info || {}, d = { name: I.name || '', echo: I.echoCancellation, wunschEcho: I.wunschEcho, tonmotor: ac.sampleRate, mikro: I.sampleRate || 0, kanaele: I.channelCount || 0, weg: M.weg || '', luecken: M.luecke?.n || 0, lueckenS: +(M.luecke?.s || 0).toFixed(3) };
+    let ws = 0; for (let i = 0; i < w.length; i += 7) ws = Math.max(ws, Math.abs(w[i])); const dauer = M.c1 - M.t0, uhr = M.w1 - M.w0;
+    // Länge der Spur gegenüber der Uhr des Tonmotors (Start: Zeitstempel des ersten Stücks, Ende: Stopp). Damit wird nichts gestreckt. Aufgefüllte Lücken zählen mit, die waren ja echt.
     d.dauer = +(dauer || 0).toFixed(2); d.rate = dauer > 2 ? w.length / sr / dauer : 1; d.gemessen = Math.round(d.rate * sr); d.uhr = uhr > 2 ? Math.round(w.length / uhr) : 0;
-    const tol = Math.max(.01, .15 / (dauer || 1)), wOk = ws >= .004 && Math.abs(d.rate - 1) < tol && d.lueckenS < .01 * (dauer || 0) + .05; // 1 % Abweichung wären schon über eine halbe Sekunde pro Minute
-    let b = null; try { const blob = M.stopp && await M.stopp(); d.rgroesse = blob?.size || 0; if (blob && blob.size > 500) { const buf = await decode(ac, await blob.arrayBuffer()); b = { x: zuMono(buf), sr: buf.sampleRate, k: buf.numberOfChannels }; } } catch (e) { d.rfehler = String(e?.name || e).slice(0, 40); }
-    let bs = 0, bOk = false; if (b) { for (let i = 0; i < b.x.length; i += 7) bs = Math.max(bs, Math.abs(b.x[i])); const soll = (M.rt1 || ac.currentTime) - M.rt0; d.rsr = b.sr; d.rkanaele = b.k; d.rdauer = +(b.x.length / b.sr).toFixed(2); d.rrate = soll > 2 ? b.x.length / b.sr / soll : 1; bOk = bs >= .004 && Math.abs(d.rrate - 1) < .05; }
-    let x = w, t0 = M.t0 - sp0, r = sr;
-    // Kleine Fehler der Tonmotor-Spur (über 0,2 % falsche Länge oder einzelne Aussetzer) klingen als Knackser oder Drift. Ist der Rekorder sauber und lässt er sich genau anlegen, ihn nehmen.
-    const klein = Math.max(.002, (M.weg === 'worklet' ? .05 : .2) / (dauer || 1)); let vk = null;
-    if (wOk && bOk && (Math.abs(d.rate - 1) > klein || d.luecken > 0)) { vk = versatz(w, sr * d.rate, b.x, b.sr, M.t0 - M.rt0); if (!(vk && vk.sicher > .5)) { vk = null; d.nichtAngelegt = 1; } }
-    if (wOk && !vk) d.quelle = 'tonmotor';
-    else if (vk) { d.quelle = 'rekorder (Tonmotor mit kleinen Fehlern)'; x = b.x; r = b.sr; t0 = M.t0 - sp0 - vk.s; d.angelegt = +vk.sicher.toFixed(2); }
-    else if (bOk || b && bs >= .004 && ws < .004) { // Rekorder: zeitlich an die Tonmotor-Spur anlegen (wenn die etwas gehört hat), sonst nach seiner Startzeit
-      d.quelle = 'rekorder'; x = b.x; r = b.sr; t0 = M.rt0 - sp0; if (ws >= .004) { const v = versatz(w, sr * d.rate, b.x, b.sr, M.t0 - M.rt0); /* mit der gemessenen Rate: fehlen gleichmäßig Stücke, passt die Zeit trotzdem ungefähr */ if (v && v.sicher > .5) { t0 = M.t0 - sp0 - v.s; d.angelegt = +v.sicher.toFixed(2); } } }
-    else if (ws >= .004 && Math.abs(d.rate - 1) >= tol && Math.abs(d.rate - 1) < .06) { d.quelle = 'tonmotor umgerechnet'; x = await umrechne(w, sr * d.rate, sr); } // etwas falsche Länge, nichts Besseres da: auf die echte Dauer bringen (Tonhöhe ändert sich dabei um weniger als 1 Halbton). Bei viel zu wenig Werten fehlen Stücke: dann nicht strecken, sonst klingt alles tief und langsam.
-    else d.quelle = ws >= .004 ? 'tonmotor (Notfall)' : 'still';
-    d.rate = +d.rate.toFixed(3); if (d.rrate) d.rrate = +d.rrate.toFixed(3); return { x, t0, sr: r, d };
+    // Geschätzte Verzögerung Ausgang + Eingang. Gebraucht nur, wenn die Musik nicht im Mikrofon zu hören ist (Kopfhörer). Sonst misst mische sie genau.
+    const ol = Math.max(0, +ac.outputLatency || 0), bl = Math.max(0, +ac.baseLatency || 0), ein = einGemerkt(), lat = Math.min(1.2, ol + bl + (ein ?? (ol ? .015 : .035))); // meldet Safari keine Ausgangs-Verzögerung, steckt trotzdem eine drin: etwa 20 ms dazu (ein gemerkter Eingang enthält sie dann schon)
+    d.ausLat = +ol.toFixed(3); d.basisLat = +bl.toFixed(3); d.einLat = ein == null ? 'unbekannt' : +ein.toFixed(3); d.latSchaetz = +lat.toFixed(3);
+    const q = { x: w, t0: M.t0 - sp0, sr, d, lat, ol, bl, rek: 0, silben: !!M.bt && !ol }; // Bluetooth ohne bekannte Ausgangs-Verzögerung: dann lieber nach den Silben suchen
+    // Viel zu wenig Werte (über 3 %, bei kurzen Aufnahmen mehr Spielraum): Dann fehlen dem Tonmotor ganze Stücke. Nur dann ist der Rekorder besser.
+    const kaputt = ws >= .004 && dauer > 5 && d.rate < 1 - Math.max(.03, .3 / dauer);
+    if (ws >= .004 && !kaputt) { d.quelle = 'tonmotor'; try { if (M.rec && M.rec.state !== 'inactive') M.rec.stop(); } catch {} }
+    else {
+      let b = null; try { const blob = M.stopp && await M.stopp(); d.rgroesse = blob?.size || 0; if (blob && blob.size > 500) { const buf = await decode(ac, await blob.arrayBuffer()); b = { x: zuMono(buf), sr: buf.sampleRate, k: buf.numberOfChannels }; } } catch (e) { d.rfehler = String(e?.name || e).slice(0, 40); }
+      let bs = 0; if (b) { for (let i = 0; i < b.x.length; i += 7) bs = Math.max(bs, Math.abs(b.x[i])); const soll = (M.rt1 || ac.currentTime) - M.rt0; d.rsr = b.sr; d.rkanaele = b.k; d.rdauer = +(b.x.length / b.sr).toFixed(2); d.rrate = soll > 2 ? +(b.x.length / b.sr / soll).toFixed(3) : 1; }
+      // Rekorder: Startzeit nur geschätzt. mische legt ihn über die Musik im Mikrofon genau an (weiter Suchbereich); ohne Musik im Mikrofon bleibt es bei der Schätzung.
+      if (b && bs >= .004 && Math.abs(d.rrate - 1) < .1) { d.quelle = kaputt ? 'rekorder (Tonmotor zu kurz)' : 'rekorder (Tonmotor still)'; Object.assign(q, { x: b.x, t0: M.rt0 - sp0, sr: b.sr, rek: 1 }); }
+      else d.quelle = ws >= .004 ? 'tonmotor (zu kurz, nichts Besseres)' : 'still';
+    }
+    q.rate = q.rek ? d.rrate || 1 : d.rate; d.rate = +d.rate.toFixed(4); return q;
   }
   // ---------- Die Band aus der Aufnahme herausrechnen ----------
   // Ohne Kopfhörer hört das Mikrofon die Musik aus dem Lautsprecher mit. Im fertigen Song käme sie dann doppelt und etwas versetzt (klingt hallig, wie unter Wasser).
@@ -156,20 +167,29 @@ const Studio = (() => {
     const m = B.numberOfChannels, f = B.sampleRate / sr, X = [...Array(m)].map((_, k) => B.getChannelData(k)), y = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i * f, j = Math.floor(p), a = p - j; if (j + 1 >= B.length) break; let v = 0; for (const x of X) v += x[j] * (1 - a) + x[j + 1] * a; y[i] = v / m; } return y; }
   const hann = N => { const w = new Float64Array(N); for (let i = 0; i < N; i++) w[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N); return w; };
   function ifftReal(re, im) { const n = re.length; for (let i = 0; i < n; i++) im[i] = -im[i]; fft(re, im); for (let i = 0; i < n; i++) re[i] /= n; }
-  async function ohneBand(x, r, sr, ruhig, fort = () => {}) {
-    const n = x.length, aus = { y: x, ok: 0, db: 0, mit: -99, rest: -99, sicher: 0, lat: 0 };
-    // 1) Wie spät kommt die Musik an? Grob auf etwa 8 kHz, Vergleich der Spektren (gewichtet, damit einzelne laute Töne nicht täuschen)
-    const D = Math.max(1, Math.round(sr / 8000)), fs = sr / D, m = Math.floor(n / D), xd = new Float32Array(m), rd = new Float32Array(m);
-    for (let j = 0; j < m; j++) { let a = 0, b = 0; for (let i = j * D; i < j * D + D; i++) { a += x[i]; b += r[i]; } xd[j] = a; rd[j] = b; }
-    const NF = 8192, KF = NF / 2 + 1, w8 = hann(NF), cr = new Float64Array(KF), ci = new Float64Array(KF), pxx = new Float64Array(KF), prr = new Float64Array(KF), ar = new Float64Array(NF), ai = new Float64Array(NF), br = new Float64Array(NF), bi = new Float64Array(NF); let z = 0;
-    for (let o = 0; o + NF <= m; o += NF >> 1) { let e = 0; for (let i = 0; i < NF; i++) { ar[i] = xd[o + i] * w8[i]; br[i] = rd[o + i] * w8[i]; ai[i] = bi[i] = 0; e += br[i] * br[i]; } if (e < 1e-8) continue; fft(ar, ai); fft(br, bi);
-      for (let k = 0; k < KF; k++) { cr[k] += ar[k] * br[k] + ai[k] * bi[k]; ci[k] += ai[k] * br[k] - ar[k] * bi[k]; pxx[k] += ar[k] * ar[k] + ai[k] * ai[k]; prr[k] += br[k] * br[k] + bi[k] * bi[k]; } if (++z % 40 === 0) await pause(); }
-    if (z < 3) return aus;
+  // Wie spät kommt die bekannte Musik im Mikrofon an? Das ist die ganze Strecke: Tonmotor → Lautsprecher → Raum → Mikrofon → Tonmotor.
+  // Grob auf etwa 8 kHz, Vergleich der Spektren (gewichtet, damit einzelne laute Töne nicht täuschen). Gesucht von lo bis hi Sekunden, nur im Stück von..bis (Werte).
+  // sicher: wie weit die Spitze über dem Durchschnitt liegt. klar: wie weit sie über der zweitbesten Stelle (mehr als 4 ms daneben) liegt. Beides muss passen, sonst gilt die Messung nicht.
+  async function bandLage(x, r, sr, lo = -.2, hi = .9, von = 0, bis = x.length) {
+    const D = Math.max(1, Math.round(sr / 8000)), fs = sr / D, m = Math.floor((bis - von) / D), xd = new Float32Array(m), rd = new Float32Array(m);
+    for (let j = 0; j < m; j++) { let a = 0, b = 0; for (let i = von + j * D; i < von + j * D + D; i++) { a += x[i] || 0; b += r[i] || 0; } xd[j] = a; rd[j] = b; }
+    let NF = 8192; while (NF / fs < 2.2 * Math.max(Math.abs(lo), Math.abs(hi)) && NF < 65536) NF *= 2; // Fenster deutlich länger als der Suchbereich, sonst rechnet es im Kreis
+    const KF = NF / 2 + 1, w8 = hann(NF), cr = new Float64Array(KF), ci = new Float64Array(KF), pxx = new Float64Array(KF), prr = new Float64Array(KF), ar = new Float64Array(NF), ai = new Float64Array(NF), br = new Float64Array(NF), bi = new Float64Array(NF); let z = 0;
+    for (let o = 0; o + NF <= m; o += NF >> 2) { let e = 0, ex = 0; for (let i = 0; i < NF; i++) { ar[i] = xd[o + i] * w8[i]; br[i] = rd[o + i] * w8[i]; ai[i] = bi[i] = 0; e += br[i] * br[i]; ex += ar[i] * ar[i]; } if (e < 1e-8 || ex < 1e-10) continue; fft(ar, ai); fft(br, bi);
+      for (let k = 0; k < KF; k++) { cr[k] += ar[k] * br[k] + ai[k] * bi[k]; ci[k] += ai[k] * br[k] - ar[k] * bi[k]; pxx[k] += ar[k] * ar[k] + ai[k] * ai[k]; prr[k] += br[k] * br[k] + bi[k] * bi[k]; } if (++z % 20 === 0) await pause(); }
+    if (z < 3) return { lat: 0, sicher: 0, klar: 0, z };
     for (let k = 0; k < NF; k++) { const q = k < KF ? k : NF - k, g = 1 / Math.sqrt(pxx[q] * prr[q] + 1e-30); ar[k] = cr[q] * g; ai[k] = (k < KF ? 1 : -1) * ci[q] * g; } ifftReal(ar, ai);
-    let L = 0, top = 0, sum = 0, cnt = 0; for (let l = Math.round(-.2 * fs); l <= Math.round(.9 * fs); l++) { const v = Math.abs(ar[(l + NF) % NF]); sum += v; cnt++; if (v > top) { top = v; L = l; } }
-    aus.sicher = +(top / (sum / cnt)).toFixed(1); aus.lat = +(L / fs).toFixed(3); if (aus.sicher < 10) return aus; // keine Musik im Mikrofon zu finden
+    const l0 = Math.round(lo * fs), l1 = Math.round(hi * fs), A = l => Math.abs(ar[(l + NF) % NF]); let L = 0, top = 0, sum = 0, cnt = 0; for (let l = l0; l <= l1; l++) { const v = A(l); sum += v; cnt++; if (v > top) { top = v; L = l; } }
+    const ab = Math.round(.004 * fs); let zw = 0; for (let l = l0; l <= l1; l++) if (Math.abs(l - L) > ab) zw = Math.max(zw, A(l));
+    // fein: Spitze zwischen zwei Rasterpunkten (Parabel), damit es auf etwa 0,1 ms genau wird
+    const y0 = A(L - 1), y1 = top, y2 = A(L + 1), dn = y0 - 2 * y1 + y2, fl = dn < 0 ? Math.max(-.5, Math.min(.5, .5 * (y0 - y2) / dn)) : 0;
+    return { lat: +((L + fl) / fs).toFixed(4), sicher: +(top / (sum / cnt)).toFixed(1), klar: +(top / (zw || 1e-30)).toFixed(2), z }; }
+  async function ohneBand(x, r, sr, ruhig, fort = () => {}, lage = null) {
+    const n = x.length, aus = { y: x, ok: 0, db: 0, mit: -99, rest: -99, sicher: 0, lat: 0 }; let z = 0;
+    // 1) Wie spät kommt die Musik an? (mische misst das schon vorher und gibt es mit)
+    lage ||= await bandLage(x, r, sr); aus.sicher = lage.sicher; aus.lat = +lage.lat.toFixed(3); const L = lage.lat; if (lage.z < 3 || aus.sicher < 10) return aus; // keine Musik im Mikrofon zu finden
     // 2) Wie verändern Lautsprecher und Raum die Musik? Genaue Rechnung (kleinste Fehlerquadrate) je 3-s-Stück, gemittelt mit den Nachbarn (zusammen 15 s), damit es auch klappt, wenn sich etwas langsam verschiebt.
-    const Lh = sr > 32000 ? 4096 : 2048, N = 2 * Lh, K = Lh + 1, d0 = Math.round(L * D) - Math.round(.008 * sr), rs = i => r[i - d0] || 0, SEG = Math.round(3 * sr), S = Math.ceil(n / SEG);
+    const Lh = sr > 32000 ? 4096 : 2048, N = 2 * Lh, K = Lh + 1, d0 = Math.round(Math.max(L - .06, Math.min(L, lage.lo ?? L)) * sr) - Math.round(.008 * sr), rs = i => r[i - d0] || 0, SEG = Math.round(3 * sr), S = Math.ceil(n / SEG);
     const Ax = new Float64Array(S * K * 2), Ar = new Float64Array(S * K * 2), Sp = new Float64Array(S * K), xr = new Float64Array(N), xi = new Float64Array(N), qr = new Float64Array(N), qi = new Float64Array(N), pr = new Float64Array(N), pi = new Float64Array(N); z = 0;
     for (let o = 0; o + Lh <= n; o += Lh) { let e = 0, ex = 0; for (let i = 0; i < N; i++) { const v = rs(o - Lh + i); qr[i] = v; qi[i] = xi[i] = pi[i] = 0; xr[i] = i < Lh ? 0 : x[o + i - Lh]; pr[i] = i < Lh ? 0 : v; e += v * v; ex += xr[i] * xr[i]; if (xr[i] > .98 || xr[i] < -.98) ex = -1e9; } if (e < 1e-9 || ex < 1e-12) continue; /* ohne Aufnahme (vor dem Start, nach „Fertig“) nichts schätzen */ fft(xr, xi); fft(qr, qi); fft(pr, pi); const s = Math.min(S - 1, Math.floor((o + Lh / 2) / SEG)), g = ruhig((o + Lh / 2) / sr) ? 1 : .03; // wo nicht gesungen wird, hört man den Raum am besten; übersteuerte Stellen zählen gar nicht
       for (let k = 0; k < K; k++) { const j = (s * K + k) * 2; Ax[j] += g * (xr[k] * qr[k] + xi[k] * qi[k]); Ax[j + 1] += g * (xi[k] * qr[k] - xr[k] * qi[k]); Ar[j] += g * (pr[k] * qr[k] + pi[k] * qi[k]); Ar[j + 1] += g * (pi[k] * qr[k] - pr[k] * qi[k]); Sp[s * K + k] += g * (qr[k] * qr[k] + qi[k] * qi[k]); } if (++z % 80 === 0) { fort(.4 * o / n); await pause(); } }
@@ -200,16 +220,60 @@ const Studio = (() => {
     for (let i = 0; i < n; i++) { const a = Math.max(0, i - V), b = Math.min(n, i + V + 1), s = (P[b] - P[a]) / (b - a); g = Math.min(s, 1 - (1 - g) * rel); y[i] *= g; } return y; }
   // Fertigen Song nie über die Grenze: Sonst kratzt es beim Abspielen im Spiel (die Datei wurde schon immer passend gemacht, das Anhören nicht)
   function leiser(b, max = .95) { let p = 0; for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < x.length; i++) { const v = Math.abs(x[i]); if (v > p) p = v; } } if (p > max) for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c), f = max / p; for (let i = 0; i < x.length; i++) x[i] *= f; } return b; }
+  // Gerade durch die Messpunkte [Zeit, Verzögerung]: Steigung als Median aller Paare (einzelne Ausreißer stören nicht). Nur wenn die meisten Punkte darauf liegen (±15 ms).
+  function gerade(p) { if (p.length < 2) return null; const med = a => { const b = [...a].sort((x, y) => x - y), m = b.length >> 1; return b.length % 2 ? b[m] : (b[m - 1] + b[m]) / 2; }, tm = p.reduce((a, q) => a + q[0], 0) / p.length;
+    if (p.length === 2) return Math.abs(p[0][1] - p[1][1]) < .015 ? { k: 0, tm, lat: (p[0][1] + p[1][1]) / 2, n: 2 } : null;
+    const sl = []; for (let i = 0; i < p.length; i++) for (let j = i + 1; j < p.length; j++) sl.push((p[j][1] - p[i][1]) / (p[j][0] - p[i][0])); const k = med(sl), c = med(p.map(([t, l]) => l - k * (t - tm))), n = p.filter(([t, l]) => Math.abs(l - c - k * (t - tm)) < .015).length;
+    return n >= Math.max(3, Math.ceil(p.length * .6)) && Math.abs(k) < .05 ? { k, tm, lat: c, n } : null; }
+  // Nur gerade ziehen, wenn es wirklich gleichmäßig auseinanderläuft: Fast alle Punkte (höchstens einer daneben) liegen auf ±4 ms an der Geraden,
+  // und eine Stufe (vorne alles gleich, hinten alles gleich, dazwischen ein Sprung) passt nicht deutlich besser. Ein einmaliger Sprung ist keine Drift: Dann wird nichts gezogen.
+  function glatt(g, p) { if (!g || p.length < 3) return false; const r = p.map(([t, l]) => l - g.lat - g.k * (t - g.tm)); if (r.filter(v => Math.abs(v) <= .004).length < Math.max(3, p.length - 1)) return false;
+    const qs = a => { const m = a.reduce((s, v) => s + v, 0) / a.length; return a.reduce((s, v) => s + (v - m) ** 2, 0); }, gl = r.reduce((s, v) => s + v * v, 0), l = p.map(q => q[1]); let st = 1e9; for (let i = 1; i < l.length; i++) st = Math.min(st, qs(l.slice(0, i)) + qs(l.slice(i)));
+    return !(st < .5 * gl && Math.sqrt(gl / p.length) > .002); }
+  // Aufnahme gerade ziehen: Wert zur Zeit t kommt von t + k·(t − tm). Danach liegt alles, was mit der Steigung k auseinanderlief, gleich.
+  function zieh(x, k, tm, sr) { const n = x.length, y = new Float32Array(n); for (let i = 0; i < n; i++) { const p = i + k * (i - tm * sr), j = Math.floor(p), f = p - j; if (j >= 0 && j + 1 < n) y[i] = x[j] * (1 - f) + x[j + 1] * f; } return y; }
   // bis = vorzeitig „Fertig“ gedrückt (Sekunden im Lied): Der Song endet nach der letzten ganz gesungenen Zeile und wird ausgeblendet
-  async function mische(ac, L, x, t0, sr, weiter = () => {}, bis = 0) {
+  // opt (von quelle): lat = geschätzte Verzögerung (für Kopfhörer), ol/bl = Ausgangs-Verzögerungen des Tonmotors, rek = Rekorder-Spur (Startzeit nur geschätzt), silben = nach den Silben suchen (Bluetooth ohne bekannte Verzögerung)
+  async function mische(ac, L, x, t0, sr, weiter = () => {}, bis = 0, opt = {}) {
     let P = liedplan(L); const P0 = P; if (bis) { const zl = P.zeilen.filter(z => z.bis < bis + .3); P = { ...P, zeilen: zl, n: P.n.filter(q => q.z < zl.length), dauer: Math.min(P.dauer, bis + 1.5) }; } if (!P.zeilen.length) return { leer: 1 };
     let sp = 0; for (const v of x) sp = Math.max(sp, Math.abs(v)); if (sp < .004) return { leer: 1 };
     // x beginnt t0 Sekunden nach dem Liedanfang
     const n = Math.ceil((P.dauer + 1) * sr), v0 = Math.round(t0 * sr), F0 = Math.round(.04 * sr), ruhig = t => !P0.zeilen.some(Z => t > Z.von - .35 && t < Z.bis + .35); let roh = new Float32Array(n); // ruhig: nach dem ganzen Lied, auch wenn früher „Fertig“ gedrückt wurde (sonst zählt eine angefangene Zeile als still)
     for (let i = 0; i < x.length; i++) if (i + v0 >= 0 && i + v0 < n) roh[i + v0] = x[i] * (i < F0 ? i / F0 : 1); // Knacks beim Einschalten weg
     // Erst die Musik aus dem Lautsprecher herausrechnen (genau die Band, die beim Aufnehmen lief), dann erst lauter machen und begrenzen
-    let ob = { ok: 0, sicher: 0 }; try { const R = await bandSpur(await band(L, .5), sr, n); weiter(.03); ob = await ohneBand(roh, R, sr, ruhig, f => weiter(.03 + f * .05)); roh = ob.y; } catch (e) { console.warn(e); } weiter(.08); await pause();
-    roh = saeubere(roh, sr); const vz = Math.round(verzug(roh, sr, P) * sr); let st = new Float32Array(n); for (let i = 0; i < n - vz; i++) st[i] = roh[i + vz]; roh = null; // Speicher sparen (lange Lieder)
+    // Zuerst, solange die Musik noch drin ist: Wie spät kommt sie im Mikrofon an? Das ist genau die Verzögerung, um die auch die Stimme zu spät liegt
+    // (das Kind singt zu dem, was es hört; Ausgang, Raum und Eingang stecken alle drin). Ohne Kopfhörer ist die Musik deutlich im Mikrofon, die Messung also sehr sicher.
+    // Beim Rekorder ist schon die Startzeit unsicher: dort weiter suchen.
+    const lo = opt.rek ? -1.5 : -.1, hi = opt.rek ? 1.5 : Math.max(.45, Math.min(1.2, (opt.ol || 0) + (opt.bl || 0) + .3)), // große gemeldete Ausgangs-Verzögerung (Bluetooth-Box): weiter suchen
+      gilt = l => !!l && l.z >= 3 && l.sicher >= 10 && l.klar >= 1.3 && l.lat >= (opt.rek ? lo : -.03) && l.lat <= hi;
+    let ob = { ok: 0, sicher: 0 }, lage = null, drift = null, pk = []; try { const R = await bandSpur(await band(L, .5), sr, n); weiter(.03);
+      // Stückweise messen (je 8 s): So fällt auch auf, wenn es langsam auseinanderläuft (dem Tonmotor fehlen Werte). Durch die sicheren Stücke wird eine Gerade gelegt.
+      const a0 = Math.max(0, v0), a1 = Math.min(n, v0 + x.length), S8 = 8 * sr, tm0 = a0 / sr; // gerade gezogen wird ab dem Anfang der Aufnahme: dort stimmt die Zeit des Tonmotors sicher
+      // Messen in Stücken; k = Steigung, mit der das Stück vorher gerade gezogen wird (nur das Stück, das geht schnell). nur = welche Stücke (für die grobe Suche).
+      const st8 = []; for (let a = a0; a + S8 * .6 <= a1; a += S8) st8.push([a, Math.min(a1, a + S8)]);
+      const messe = async (k = 0, nur = st8) => { const p = []; let ms = 0, mk = 1e9, su = 0; for (const [a, b] of nur) { let xs = roh.subarray(a, b); if (k) { xs = new Float32Array(b - a); for (let i = 0; i < xs.length; i++) { const q = a + i + k * (a + i - tm0 * sr), j = Math.floor(q), f = q - j; if (j >= 0 && j + 1 < n) xs[i] = roh[j] * (1 - f) + roh[j + 1] * f; } }
+        const l = await bandLage(xs, R.subarray(a, b), sr, lo, hi); su += l.sicher; if (gilt(l)) { p.push([(a + b) / 2 / sr, l.lat]); ms = Math.max(ms, l.sicher); mk = Math.min(mk, l.klar); } } return { p, ms, mk, su, g: gerade(p), k }; };
+      let m = await messe(), kz = 0;
+      // Fehlen dem Tonmotor gleichmäßig Werte, verschmiert die Messung und kein Stück ist sicher. Dann Steigungen rund um die gemessene Länge durchprobieren (erst grob an 3 Stücken, dann fein an allen).
+      // Genommen wird nur, was mehrere sichere Stücke auf einer Geraden ergibt. Sonst bleibt alles, wie es ist.
+      // Beim Rekorder ist die Länge nur grob bekannt: dort immer rund um 1 suchen.
+      if (!m.g && opt.rate && (opt.rek || Math.abs(opt.rate - 1) > .0015 && Math.abs(opt.rate - 1) < .04) && st8.length >= 3) { const kc = opt.rek ? 0 : opt.rate - 1, drei = [st8[0], st8[st8.length >> 1], st8[st8.length - 1]], bes = (u, v) => !v || u.p.length > v.p.length || u.p.length === v.p.length && u.su > v.su;
+        let gb = null; for (let j = -6; j <= 6; j++) { const r = await messe(kc + j * .001, drei); if (bes(r, gb)) gb = r; } let fb = null; for (let j = -5; j <= 5; j++) { const r = await messe(gb.k + j * .0002); if (r.g && bes(r, fb)) fb = r; }
+        if (fb && fb.p.length >= 3) { m = fb; kz = fb.k; roh = zieh(roh, kz, tm0, sr); } }
+      pk = m.p; const g = m.g;
+      // Läuft es auseinander (mehr als 12 ms über die Aufnahme), wird die Aufnahme gerade gezogen, BEVOR die Musik abgezogen wird: Danach liegt die Musik überall gleich spät.
+      const dr = (kz ? !!g : glatt(g, pk)) && Math.abs(g.k) * (pk[pk.length - 1][0] - pk[0][0]) > .012; if (dr) { roh = zieh(roh, g.k, tm0, sr); g.lat += g.k * (tm0 - g.tm); } if (g && (kz || dr)) drift = { k: kz + (dr ? g.k : 0) };
+      // lo: früheste gemessene Lage (ohneBand fängt dort an zu suchen, falls es doch ein wenig springt)
+      lage = g ? { lat: g.lat, lo: dr || kz ? g.lat : Math.min(g.lat, ...pk.map(q => q[1])), sicher: m.ms, klar: m.mk, z: 9 } : await bandLage(roh, R, sr, lo, hi); // zu kurz für Stücke: einmal über alles
+      ob = await ohneBand(roh, R, sr, ruhig, f => weiter(.03 + f * .05), lage); roh = ob.y; } catch (e) { console.warn(e); } weiter(.08); await pause();
+    // Um wie viel die Stimme früher gelegt wird: gemessen über die Musik (sicher), sonst die Schätzung aus Ausgang + Eingang (Kopfhörer). Unsichere Messungen verschieben nichts.
+    roh = saeubere(roh, sr); let art, vzS; const fehlt = opt.lat == null; // ohne Angaben (alte Aufrufe): wie früher nach den Silben
+    if (gilt(lage)) { vzS = lage.lat; art = drift ? 'Musik im Mikro, Drift ausgeglichen' : 'Musik im Mikro'; if (!opt.rek && !drift) merkEin(lage.lat - (opt.ol || 0) - (opt.bl || 0)); }
+    else if (opt.rek) { vzS = verzug(roh, sr, P, -.5, .6, opt.lat ?? .05); art = 'Silben (Rekorder, unsicher)'; } // Rekorder ohne Musik im Mikrofon: Startzeit unbekannt, die Silben sind dann das Beste
+    else if (opt.silben || fehlt) { vzS = verzug(roh, sr, P); art = 'Silben'; }
+    else { vzS = opt.lat; art = 'geschätzt'; }
+    const st0 = Math.round(vzS * sr); let st = new Float32Array(n); for (let i = 0; i < n; i++) { const j = i + st0; st[i] = j >= 0 && j < n ? roh[j] : 0; }
+    roh = null; // Speicher sparen (lange Lieder)
     weiter(.1); await pause(); try { st = await entrausche(st, sr, ruhig); } catch (e) { console.warn(e); } weiter(.15); await pause();
     // Tonhöhe nur gerade ziehen, wenn die Stimme sauber ist: Steckt noch Musik drin, erkennt Fanny die Töne schlechter, und das Geradeziehen klingt blechern
     const klar = ob.ok ? ob.rest < -15 : ob.sicher < 10; let korr = 0;
@@ -236,7 +300,7 @@ const Studio = (() => {
     hl.type = 'lowpass'; hl.frequency.value = 5500; hv.delayTime.value = .025; hg.gain.value = .18; hl.connect(hv).connect(hall).connect(hg).connect(aus); // Hall: etwas später und ohne scharfe Höhen, damit S-Laute nicht zischen
     const sg = start(sb, sv); sg.connect(f0).connect(f1).connect(f2).connect(k).connect(aus); k.connect(hl);
     if (F) { const g = start(F, 0); for (const Z of P.zeilen) if (Z.ref) { g.gain.setValueAtTime(0, Z.von - .05); g.gain.linearRampToValueAtTime(.34, Z.von); g.gain.setValueAtTime(.34, Z.bis); g.gain.linearRampToValueAtTime(0, Z.bis + .04); } g.connect(aus); g.connect(hl); }
-    const fertig = leiser(await render(oc)); weiter(1); return { puffer: fertig, stimme: fein, q: da / ges * .6 + gut / ges * .4, da: da / ges, gut: gut / ges, verzug: vz / sr, diag: { bandWeg: ob.ok ? ob.db : 0, bandVorher: ob.mit, bandRest: ob.rest, bandSicher: ob.sicher, bandVerzug: ob.lat, verzug: +(vz / sr).toFixed(3), klar: klar ? 1 : 0, korrigiert: korr } };
+    const fertig = leiser(await render(oc)); weiter(1); return { puffer: fertig, stimme: fein, q: da / ges * .6 + gut / ges * .4, da: da / ges, gut: gut / ges, verzug: vzS, diag: { bandWeg: ob.ok ? ob.db : 0, bandVorher: ob.mit, bandRest: ob.rest, bandSicher: lage ? lage.sicher : ob.sicher, bandKlar: lage ? lage.klar : 0, bandVerzug: lage ? +lage.lat.toFixed(4) : ob.lat, verzug: +vzS.toFixed(4), verzugArt: art, drift: drift ? Math.round(drift.k * 60000) : pk.length > 2 ? 0 : null, stuecke: pk.length, klar: klar ? 1 : 0, korrigiert: korr } };
   }
   const STIMME = .5; // Stimme gegenüber Band (Faktor auf den Pegel)
   function wav(b) { const n = b.length, c = Math.min(2, b.numberOfChannels), a = new ArrayBuffer(44 + n * c * 2), d = new DataView(a), w = (o, s) => [...s].forEach((x, i) => d.setUint8(o + i, x.charCodeAt(0))); w(0, 'RIFF'); d.setUint32(4, 36 + n * c * 2, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, c, true); d.setUint32(24, b.sampleRate, true); d.setUint32(28, b.sampleRate * c * 2, true); d.setUint16(32, c * 2, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * c * 2, true); const X = [...Array(c)].map((_, i) => b.getChannelData(i)); let o = 44, mx = .01; for (const x of X) for (const v of x) mx = Math.max(mx, Math.abs(v)); const g = .95 / mx; for (let i = 0; i < n; i++) for (const x of X) { d.setInt16(o, Math.max(-32768, Math.min(32767, Math.round(x[i] * g * 32767))), true); o += 2; } return new Blob([a], { type: 'audio/wav' }); }
@@ -252,5 +316,5 @@ const Studio = (() => {
   const warum = () => !navigator.mediaDevices?.getUserMedia || !window.isSecureContext ? 'browser' : 'claude';
   // Echte Lieder, bei denen der Gesang fast sofort losgeht: 3 s Vorlauf, damit man den Countdown sieht
   const vorlauf = P => P?.echt ? Math.max(0, 3 - (P.n[0]?.t || 0)) : 0;
-  return { gesperrt, warum, band, fanny, spiel, stille, vorlauf, mikro, quelle, mische, wav, pegel, saeubere, leiser, ablage, _t: { ohneBand, bandSpur, begrenze, zuMono, versatz, umrechne, entrausche, verzug }, ADRESSE: 'https://lnikolay-dev.github.io/flucht-aus-hannover/' };
+  return { gesperrt, warum, band, fanny, spiel, stille, vorlauf, mikro, quelle, mische, wav, pegel, saeubere, leiser, ablage, _t: { ohneBand, bandLage, bandSpur, begrenze, zuMono, versatz, umrechne, entrausche, verzug }, ADRESSE: 'https://lnikolay-dev.github.io/flucht-aus-hannover/' };
 })();
