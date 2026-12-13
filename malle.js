@@ -194,9 +194,9 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
       const ac = Snd.ac(); if (!ac) return toast('Der Ton ist aus. Schalte ihn in den Einstellungen an, dann spielt die Band!'); const id = g.lauf = {}; g.ac = ac; g.li = L; g.plan = liedplan(L); g.ph = 'lade'; $('gname').textContent = L.name;
       Spiel.gui.innerHTML = `<div class="pult kara"><h2>Die Band stimmt die Gitarren …</h2></div>`;
       if (g.art === 'mikro') { try { g.mi = await Studio.mikro(ac, false); g.mi.an = true; } catch (e) { console.warn(e); g.mi = null; g.art = 'finger'; toast('Das Mikrofon geht gerade nicht. Du spielst mit dem Finger.'); } }
-      let B, F; try { [B, F] = await Promise.all([Studio.band(L, g.art === 'mikro' ? .12 : .45), L.mp3 && g.art !== 'mikro' ? Studio.fanny(ac, L).catch(() => null) : null]); } catch (e) { console.error(e); } if (Spiel.g !== g || g.lauf !== id) return g.mi?.zu?.();
+      let B, F; try { [B, F] = await Promise.all([Studio.band(L, g.art === 'mikro' ? .12 : .45), L.mp3 ? Studio.fanny(ac, L).catch(() => null) : null]); } catch (e) { console.error(e); } if (Spiel.g !== g || g.lauf !== id) return g.mi?.zu?.();
       if (!B) { toast('Die Musik lädt gerade nicht. Versuch es gleich noch mal.'); return this.wahl(g); }
-      g.ph = 'sing'; bahn(g); g.sp = Studio.spiel(ac, [[B, g.art === 'mikro' ? .6 : .95], ...(F ? [[F, .45]] : [])], Studio.vorlauf(g.plan)); g.fy = null; g.pk = 0; g.max = g.plan.n.reduce((a, n, i) => a + n.d / g.plan.s * (g.gold[i] ? 2 : 1), 0);
+      g.ph = 'sing'; bahn(g); g.sp = Studio.spiel(ac, [[B, g.art === 'mikro' ? .6 : .95], ...(F ? [[F, g.art === 'mikro' ? .32 : .8]] : [])], Studio.vorlauf(g.plan)); g.fy = null; g.pk = 0; g.max = g.plan.n.reduce((a, n, i) => a + n.d / g.plan.s * (g.gold[i] ? 2 : 1), 0);
     },
     stopp(g) { g.sp?.aus(); g.sp = null; g.mi?.zu?.(); g.mi = null; },
     step(g, dt) {
