@@ -204,5 +204,7 @@ const Kopf = (() => {
   let HM; const haarM = () => { if (HM) return HM; HM = new T.MeshStandardMaterial({ vertexColors: true, roughness: .56, side: T.DoubleSide, envMapIntensity: .6 });
     // Strähnen haben keine Rückseite: von beiden Seiten gleich beleuchten, sonst entstehen dunkle Flecken
     HM.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', T.ShaderChunk.normal_fragment_begin.replace(/gl_FrontFacing\s*\?\s*1\.0\s*:\s*-\s*1\.0/, '1.0')); }; return HM; };
-  return { bau, GESICHT, FRISUR, flaeche };
+  // Gesichtsbild vorab malen (1 Augen zu, 2 froh): landet im selben Zwischenspeicher wie bei blick(), die Figur nimmt es dann ohne Malen
+  const vor = (o, i) => karte(o, ['', 'zu', 'froh', 'rede'][i]);
+  return { bau, GESICHT, FRISUR, flaeche, vor };
 })();

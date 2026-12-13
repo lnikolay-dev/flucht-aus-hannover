@@ -40,8 +40,23 @@ const hlName = t => t.replace(/\S+-\S+/g, w => `<span style="display:inline;whit
   // Liederbuch: Tonname auf der Perle
   const BUCH = {}, buchstabe = i => BUCH[i % 7] ||= new T.MeshBasicMaterial({ map: K.tex(64, 64, (c, w) => { c.font = '400 50px "Lilita One","Trebuchet MS",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 9; c.strokeStyle = '#1d2b53'; c.strokeText('cdefgah'[i % 7], w / 2, w / 2 + 3); c.fillStyle = '#ffffff'; c.fillText('cdefgah'[i % 7], w / 2, w / 2 + 3); }), transparent: true, depthWrite: false, fog: false });
   let RAND; const rand = () => RAND ||= new T.MeshBasicMaterial({ color: 0xffffff, side: T.BackSide });
+  // Perlen teilen sich Materialien und Formen (ein Material je Farbe statt eins je Perle): weniger Arbeit beim Liedstart und keine neuen Materialien mitten im Lied
+  const SCHWEIF = {}, schweif = c => SCHWEIF[c] ||= new T.MeshBasicMaterial({ color: K.col(c), transparent: true, opacity: .45 }), FL = {}, flaeche = (w, h) => FL[w + ',' + h] ||= new T.PlaneGeometry(w, h);
+  let STEG; const steg = () => STEG ||= new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, depthWrite: false, fog: false });
+  // Vor dem Lied alles einmal vorbereiten (Shader, Texturen, Gesichter beim Blinzeln und Jubeln), damit im Lied nichts nachgeladen werden muss
+  // Gesichter: jede Figur blinzelt (1) und jubelt (2) mit einem eigenen Bild (704×1066). Das wird vorab in drei kleinen Schritten vorbereitet: malen, Pixel fertig rechnen, hochladen.
+  // Je Aufruf ein Schritt. Am liebsten schon im Haus, wenn nichts läuft (unten), sonst einer pro Bild in der Liederliste.
+  const nimm = (m, tx) => { for (const k of ['map', 'emissiveMap', 'bumpMap', 'alphaMap']) if (m && m[k]) tx.add(m[k]); };
+  const gesicht = (g, alle) => { if (typeof World === 'undefined' || !World.r) return; while (g.gs && g.gs.length) { const [f, i] = g.gs.shift(), tx = new Set(); f.userData.mimik(i); f.traverse(o => { if (o.material) nimm(o.material, tx); }); f.userData.mimik(0); for (const t of tx) World.r.initTexture(t); if (!alle) return; } };
+  const GQ = []; let gqWer = '';
+  const gPlan = () => { const s = typeof S !== 'undefined' && S && S.wer === 'johanna' ? 'paulina' : 'johanna'; if (gqWer === s) return; gqWer = s; GQ.length = 0; for (const i of [1, 2]) for (const w of ['mareike', s]) GQ.push({ w, i, s: 0 }); };
+  const gSchritt = () => { const q = GQ[0]; if (!q || typeof World === 'undefined' || !World.r || !World.r.initTexture || !Kopf.vor || typeof FAMILIE === 'undefined') return false; try { if (q.s === 0) q.t = Kopf.vor(FAMILIE[q.w], q.i); else if (q.s === 1) q.t.image.getContext('2d').getImageData(0, 0, 1, 1); else World.r.initTexture(q.t); } catch (e) { GQ.shift(); return true; } if (++q.s > 2) GQ.shift(); return true; };
+  const vorwaermen = (g, extra) => { const r = typeof World !== 'undefined' && World.r; if (!r || !r.initTexture) return; const tx = new Set(); while (gSchritt()); gesicht(g, 1); g.root.traverse(o => { if (o.material) [].concat(o.material).forEach(m => nimm(m, tx)); }); for (const t of tx) r.initTexture(t); if (extra) extra(true); try { r.compile(Spiel.sc, Spiel.cam); } catch {} if (extra) extra(false); };
+  // Zuhörer werfen wie im Haus nur mit den Teilen mit Gelenken Schatten (Kopf, Haare, Zubehör nicht): spart viel Arbeit für die Grafik
+  const ohneSchatten = f => f.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.castShadow = false; });
+  const BLICK = { von: [0, 0, 1], auf: [0, 2.6, 0], w: 4.5, h: 6.6, oben: .13, unten: .02 }; // fest, nicht jedes Bild neu
   Spiel.neu('harfe', {
-    multi: 1, tipp: () => '', blick: () => ({ von: [0, 0, 1], auf: [0, 2.6, 0], w: 4.5, h: 6.6, oben: .13, unten: .02 }),
+    multi: 1, tipp: () => '', blick: () => BLICK,
     start(g) {
       const pro = g.lv > 4; const raum = g.raum = new T.Group(); raum.position.y = BODEN; g.root.add(raum); Spiel.zimmer(raum, { wand: pro ? '#7c2036' : '#5d4a8c', boden: pro ? '#7a4c28' : '#8e5c31', w: 14, d: 10, h: 9 }); g.br = klemm((innerWidth / innerHeight) * 1.5, 1, 3.1); /* quer: Saiten weiter auseinander, die Harfe nutzt fast die ganze Breite */ g.yz = .8;
       const d = new T.Group(); if (pro) { for (const s of [-1, 1]) for (let i = 0; i < 7; i++) cp(d, M(i % 2 ? '#b52c43' : '#9c2238', { roughness: .85 }), [.24, 10], [s * (2.75 + i * .36), 5, -3.6 + (i % 2) * .12]); bx(d, K.GOLD, [14, .16, .5], [0, .02, -1.1], undefined, .04); } else { Haus.deko.lampe(d, [2.5, 4.5, -3.4], 2, '#ffd98a'); Haus.deko.topf(d, [-2.7, 0, -3.8], 3.2, '#f5f0e4'); } raum.add(K.bake(d));
@@ -49,7 +64,7 @@ const hlName = t => t.replace(/\S+-\S+/g, w => `<span style="display:inline;whit
       g.lampen = [...Array(14)].map((_, i) => { const a = i / 13, m = new T.Mesh(K.ico(.075, 2), new T.MeshBasicMaterial({ color: K.col('#6b5a52') })), h = new T.Mesh(new T.PlaneGeometry(.95, .95), glanz('#ffc861', 0)); m.position.set(-2.7 + a * 5.4, 6.5 - Math.sin(a * Math.PI * 2) ** 2 * .42, -2.2); h.position.copy(m.position).add(v3(0, 0, .05)); g.root.add(m, h); return { m, h, a: 0 }; });
       // Zuhörer
       g.ty = Fig.tyson(); g.ty.scale.setScalar(.78); g.ty.position.set(1.9, 0, -1.9); g.ty.rotation.y = -2.1; raum.add(g.ty); g.leute = [['mareike', -2.15], [S.wer === 'johanna' ? 'paulina' : 'johanna', -1.5]].map(([w, x], i) => { const m = Fig.mensch(w); m.position.set(x, 0, -2.9 + i * .5); m.rotation.y = .3; raum.add(m); return m; });
-      g.no = []; g.kug = []; g.lz = 0; g.ok = g.sum = g.serie = g.max = g.falsch = 0; this.harfe(g, 8); this.wahl(g);
+      g.no = []; g.kug = []; g.lz = 0; g.ok = g.sum = g.serie = g.max = g.falsch = 0; this.harfe(g, 8); this.wahl(g); ohneSchatten(g.ty); g.leute.forEach(ohneSchatten); g.gs = []; for (const f of [g.ty, ...g.leute]) if (f.userData.mimik) g.gs.push([f, 1], [f, 2]); gPlan();
     },
     // Liederliste: dein Level oben, darunter die leichteren, gesperrte Lieder mit Schloss
     wahl(g) {
@@ -64,10 +79,11 @@ const hlName = t => t.replace(/\S+-\S+/g, w => `<span style="display:inline;whit
       const L = LIEDER[li], st = STUFE[L[4]]; g.li = li; g.ph = 'spiel'; const spb = 60 / (L[1] * st.tf); g.spb = spb; g.no = noten(li, spb); g.lz = 0; g.ok = g.sum = g.serie = g.max = g.falsch = 0; g.ende = Math.max(...g.no.map(n => n.t)) * spb + 2.6;
       // Zeitfenster: kleiner mit jedem Level. Neue Saiten und die Konzertharfe machen es größer.
       g.tol = st.tol + (g.lv >= 1 ? .04 : 0) + (g.lv >= 5 ? .03 : 0); const N = saitenFuer(Math.max(...g.no.map(n => n.n))); if (N !== g.N) this.harfe(g, N); const f = g.f, kr = .185 * Math.max(.62, f);
-      g.kug = g.no.map(n => { n.z = 2.6 + n.t * spb; n.ph = 0; const q = new T.Group(), mat = M(KF(n.n), { roughness: .15, e: KF(n.n), emissiveIntensity: .45 }); if (n.v) K.put(q, K.ico(kr * 1.3, 2), rand(), [0, 0, -.02]); K.put(q, K.ico(kr, 3), mat, [0, 0, 0]); sp(q, '#ffffff', kr * .27, [-kr * .38, kr * .43, kr * .76]); if (g.lv >= 2) { const b = new T.Mesh(new T.PlaneGeometry(kr * 1.5, kr * 1.5), buchstabe(n.n)); b.position.z = kr + .02; q.add(b); } const len = n.d * spb * TEMPO - .5; if (n.d >= 2 && len > .3) cp(q, new T.MeshBasicMaterial({ color: K.col(KF(n.n)), transparent: true, opacity: .45 }), [.07 * Math.max(.62, f), len], [0, len / 2 + .15, -.03]); q.visible = false; q.position.set(g.x(n.n), 9, .5); g.hg.add(q); return q; });
+      g.kug = g.no.map(n => { n.z = 2.6 + n.t * spb; n.ph = 0; const q = new T.Group(), mat = M(KF(n.n), { roughness: .15, e: KF(n.n), emissiveIntensity: .45 }); if (n.v) K.put(q, K.ico(kr * 1.3, 2), rand(), [0, 0, -.02]); K.put(q, K.ico(kr, 3), mat, [0, 0, 0]); sp(q, '#ffffff', kr * .27, [-kr * .38, kr * .43, kr * .76]); if (g.lv >= 2) { const b = new T.Mesh(flaeche(kr * 1.5, kr * 1.5), buchstabe(n.n)); b.position.z = kr + .02; q.add(b); } const len = n.d * spb * TEMPO - .5; if (n.d >= 2 && len > .3) cp(q, schweif(KF(n.n)), [.07 * Math.max(.62, f), len], [0, len / 2 + .15, -.03]); q.visible = false; q.position.set(g.x(n.n), 9, .5); g.hg.add(q); return q; });
       // Zwei Töne gleichzeitig: ein heller Steg verbindet die Perlen
-      for (let i = 0; i < g.no.length; i++) { const a = g.no[i]; let j = i; while (j + 1 < g.no.length && g.no[j + 1].t === a.t) j++; if (j > i) { const w = g.x(g.no[j].n) - g.x(a.n), s = new T.Mesh(new T.PlaneGeometry(w, .05), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .6, depthWrite: false, fog: false })); s.position.set(w / 2, 0, -.06); g.kug[i].add(s); } i = j; }
-      Spiel.gui.innerHTML = `<div class="saiten n${N}">${[...Array(N)].map((_, i) => `<i data-s="${i}">${'cdefgah'[i % 7]}</i>`).join('')}</div><div class="serie" hidden></div>`; this.leg(g); $('gname').textContent = L[0]; Spiel.stand(0, `Level ${hl().l}`);
+      for (let i = 0; i < g.no.length; i++) { const a = g.no[i]; let j = i; while (j + 1 < g.no.length && g.no[j + 1].t === a.t) j++; if (j > i) { const w = g.x(g.no[j].n) - g.x(a.n), s = new T.Mesh(flaeche(w, .05), steg()); s.position.set(w / 2, 0, -.06); g.kug[i].add(s); } i = j; }
+      g.hg.updateMatrixWorld(true); vorwaermen(g, an => { for (const q of g.kug) q.visible = an; }); Snd.zupfVor?.([...Array(N)].map((_, i) => hz(i)));
+      Spiel.gui.innerHTML = `<div class="saiten n${N}">${[...Array(N)].map((_, i) => `<i data-s="${i}">${'cdefgah'[i % 7]}</i>`).join('')}</div><div class="serie" hidden></div>`; g.se = Spiel.gui.querySelector('.serie'); g.seT = ''; this.leg(g); $('gname').textContent = L[0]; Spiel.stand(0, `Level ${hl().l}`);
       const zwei = g.no.some(n => n.v), hoch = innerHeight > innerWidth * 1.1; Spiel.tipp(zwei && N > 8 && hoch ? 'Zwei Perlen auf einmal! Halt das Handy quer, dann sind die Saiten breiter.' : zwei ? 'Zwei Perlen auf einmal? Zupf beide Saiten zusammen!' : N > 8 && hoch ? `${N} Saiten! Halt das Handy quer, dann sind sie breiter.` : L[4] < 3 ? 'Zupf die Saite, wenn die Perle im Ring ist. Du kannst auch drüberstreichen!' : 'Zupf genau im Takt. Verpasste Töne sind nicht schlimm, spiel einfach weiter.', 5200);
     },
     // Saiten, Bahnen und Harfe für N Saiten (8, 12 oder 15). Wird neu gebaut, wenn ein Lied mehr Saiten braucht.
@@ -104,11 +120,13 @@ const hlName = t => t.replace(/\S+-\S+/g, w => `<span style="display:inline;whit
     // Sonst klingt sie nur leise und zählt als daneben (siehe wert). Getippt daneben beendet die Serie, ganz ohne Meldung.
     zupf(g, i, wisch) {
       const s = g.sai[i]; s.a = 1; s.w = 0; let b = null, dd = 9; for (const n of g.no) if (!n.ph && n.n === i) { const r = n.z - g.lz; if (r < g.tol && r > -g.tol * SPAET) { b = n; dd = Math.abs(r); } break; }
-      Snd.zupf(hz(i), b ? .55 : .26, g.lv > 0); if (!b) { g.falsch = (g.falsch || 0) + 1; if (!wisch && g.serie) { g.serie = 0; const e = Spiel.gui.querySelector('.serie'); if (e) e.hidden = true; } return; }
+      Snd.zupf(hz(i), b ? .55 : .26, g.lv > 0); if (!b) { g.falsch = (g.falsch || 0) + 1; if (!wisch && g.serie) { g.serie = 0; this.serie(g); } return; }
       b.ph = 1; g.kug[g.no.indexOf(b)].visible = false; g.ok++; g.serie++; g.max = Math.max(g.max, g.serie); const perf = dd < g.tol * (g.lv > 4 ? .65 : .5) && !wisch; g.sum += perf ? 1 : dd < g.tol ? .88 : .5; s.b = 1;
       const p = v3(g.x(i), g.yz, .6); Spiel.fx.funken(p, perf ? 10 : 5, [KF(i), '#ffffff', '#ffd84a'], .55); if (perf) Spiel.fx.blitz(p, '#ffffff', .9); if (g.serie === 10 || g.serie === 25 || g.serie === 50 || g.serie === 100) { Spiel.wort(`${g.serie} am Stück!`, v3(0, 3.2, .6), 'lang'); Snd.buzz(30); if (g.serie === 10) Snd.wuff(); }
-      Spiel.stand(g.ok / g.no.length); const e = Spiel.gui.querySelector('.serie'); if (e) { e.hidden = g.serie < 5; e.textContent = `${g.serie} am Stück`; }
+      Spiel.stand(g.ok / g.no.length); this.serie(g);
     },
+    // Anzeige "… am Stück": DOM nur anfassen, wenn sich wirklich etwas ändert
+    serie(g) { const e = g.se; if (!e) return; const weg = g.serie < 5; if (e.hidden !== weg) e.hidden = weg; if (!weg) { const t = g.serie + ' am Stück'; if (t !== g.seT) { g.seT = t; e.textContent = t; } } },
     nah(g, x) { let b = 0; for (let i = 1; i < g.N; i++) if (Math.abs(g.sx[i] - x) < Math.abs(g.sx[b] - x)) b = i; return b; },
     // Getroffen wird die nächste Saite. Mit der Pedalharfe zählt auch knapp daneben für eine Perle, die gerade fällig ist.
     down(g, p) { if (g.ph !== 'spiel') return; let i = this.nah(g, p.x); if (g.lv >= 4) { const ab = (g.sx[1] - g.sx[0]) * .9, n = g.no.filter(n => !n.ph && Math.abs(n.z - g.lz) < g.tol * 1.3 && Math.abs(g.sx[n.n] - p.x) < ab).sort((a, b) => Math.abs(g.sx[a.n] - p.x) - Math.abs(g.sx[b.n] - p.x))[0]; if (n) i = n.n; } g.li2 = i; this.zupf(g, i); },
@@ -116,10 +134,13 @@ const hlName = t => t.replace(/\S+-\S+/g, w => `<span style="display:inline;whit
     taste(g, k) { const i = TASTEN.indexOf(String(k).toLowerCase()); if (i >= 0 && i < g.N && g.ph === 'spiel') this.zupf(g, i); },
     step(g, dt) {
       if (Spiel.host.clientWidth !== g.wb) { g.wb = Spiel.host.clientWidth; this.leg(g); }
-      const nah = new Array(g.N).fill(9);
+      if (g.ph === 'wahl' && g.t > .05 && gSchritt()) {} // Gesichter: ein kleiner Schritt pro Bild
+      else if (g.ph === 'wahl' && g.gs && g.gs.length && g.t > .05) gesicht(g); // danach nur noch zuordnen (schon gemalt und hochgeladen, darum schnell)
+      else if (g.ph === 'wahl' && (g.sv || 0) < 15) { Snd.zupfVor?.([hz(g.sv || 0)]); g.sv = (g.sv || 0) + 1; } // Klänge der Saiten nach und nach vorbereiten, solange die Liederliste offen ist
+      const nah = g.nahA && g.nahA.length === g.N ? g.nahA.fill(9) : (g.nahA = new Array(g.N).fill(9));
       if (g.ph === 'spiel' && !g.aus) {
         g.lz += dt; // Das Lied läuft immer gleich schnell weiter
-        g.no.forEach((n, i) => { if (n.ph) return; const m = g.kug[i], r = n.z - g.lz; if (r < nah[n.n]) nah[n.n] = r; m.position.y = g.yz + r * TEMPO; m.visible = m.position.y < OBEN - .02 && m.position.y > .12; if (m.visible) m.scale.setScalar(Math.min(1, (OBEN - m.position.y) / .5 + .35) * (1 + (Math.abs(r) < .12 ? .16 : 0))); if (r < -g.tol * SPAET) { n.ph = 2; m.visible = false; g.serie = 0; const e = Spiel.gui.querySelector('.serie'); if (e) e.hidden = true; } });
+        for (let i = 0; i < g.no.length; i++) { const n = g.no[i]; if (n.ph) continue; const m = g.kug[i], r = n.z - g.lz; if (r < nah[n.n]) nah[n.n] = r; m.position.y = g.yz + r * TEMPO; m.visible = m.position.y < OBEN - .02 && m.position.y > .12; if (m.visible) m.scale.setScalar(Math.min(1, (OBEN - m.position.y) / .5 + .35) * (1 + (Math.abs(r) < .12 ? .16 : 0))); if (r < -g.tol * SPAET) { n.ph = 2; m.visible = false; g.serie = 0; this.serie(g); } }
         if (g.lz > g.ende + 1.5 || g.lz > g.ende + .2 && g.no.every(n => n.ph)) this.fertig(g);
       } else if (g.ph === 'fertig' && !g.aus && g.t > g.bis) { const e = g.erg; Spiel.ende(g.q2, e.auf ? `Level ${hl().l} geschafft!` : g.q2 > .8 ? `Applaus! ${g.max} Töne am Stück.` : 'Das Lied sitzt bald!'); }
       if (g.takt) { const b = g.spb || .6, n = g.takt.length; g.takt.forEach((l, k) => { const y = g.yz + (((k * b - g.lz) % (n * b)) + n * b) % (n * b) * TEMPO; l.position.y = y; l.visible = g.ph === 'spiel' && y < OBEN - .05 && y > g.yz - .05; l.material.opacity = .28 * Math.min(1, (OBEN - y) / .8) * (k % 4 ? .55 : 1); }); g.bar.material.opacity = .55 + Math.sin(g.t * 6) * .08 + Math.min(.35, g.serie * .02); }
@@ -140,4 +161,8 @@ const hlName = t => t.replace(/\S+-\S+/g, w => `<span style="display:inline;whit
       g.fakt = h.l >= MAXL ? (e.auf ? 'Du hast das höchste Harfen-Level geschafft! Jetzt sind alle Lieder frei.' : 'Höchstes Harfen-Level! Such dir jedes Lied aus.') : e.auf ? `Harfen-Level ${h.l}! Die neuen Lieder sind länger und schwerer. Noch ${rest} Sterne bis Level ${h.l + 1}.` : e.wild ? `Zupf nur, wenn eine Perle im Ring ist. Wildes Streichen gibt weniger Sterne.` : e.plus ? `${e.plus} Level-${e.plus > 1 ? 'Sterne' : 'Stern'} dazu. Noch ${rest} bis Harfen-Level ${h.l + 1}.` : LIEDER[g.li][4] < h.l ? `Für Harfen-Level ${h.l + 1} zählen nur Lieder ab Level ${h.l}. Noch ${rest} Sterne.` : `Noch ${rest} Sterne bis Harfen-Level ${h.l + 1}. Spiel genau im Takt, dann gibt es mehr.`;
     },
   });
+  // Im Haus vorbereiten, sobald alle Figuren stehen und gerade kein Spiel offen ist: ein Schritt, dann eine kurze Pause. So ist beim Öffnen der Harfe meist schon alles fertig.
+  const warte = (n, f) => n > 0 ? requestAnimationFrame(() => warte(n - 1, f)) : f(); // n Bilder warten (läuft nicht, solange die Seite versteckt ist)
+  const imHaus = () => { if (typeof Spiel === 'undefined' || Spiel.g) return void warte(60, imHaus); gPlan(); if (gSchritt()) warte(5, imHaus); };
+  if (typeof addEventListener === 'function') addEventListener('load', () => { if (typeof Haus !== 'undefined' && Haus.bereit) Haus.bereit.then(() => warte(54, imHaus)); });
 }

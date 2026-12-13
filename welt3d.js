@@ -13,7 +13,7 @@ const World = (() => {
     if (sinkt) { sinkt = 0; r.setPixelRatio(pr); W = 0; } if (w !== W || h !== H) { W = w; H = h; r.setSize(w, h, false); }
     if (cam.aspect !== w / h) { cam.aspect = w / h; cam.updateProjectionMatrix(); }
     Optik.wind.value += Math.min(.05, dt); const px = r.getPixelRatio(); Optik.male(r, scene, cam, dt, Math.round(w * px), Math.round(h * px));
-    if (dt < .25 && !document.hidden && !aus) { mittel += (dt - mittel) * .05; if (++bilder > 80) tempo(); }
+    if (dt < .25 && !document.hidden && !aus) { mittel += (Math.min(dt, .034) - mittel) * .05; if (++bilder > 80) { if (!spielt()) { lahmZ = 0; tempo(); } else imLied(dt); } } /* ein einzelner Hänger zählt höchstens wie ein 30-Hz-Bild: nur dauerhaftes Ruckeln senkt die Grafikstufe. Umschalten baut alle Bildpuffer neu (ein Hänger!), darum mitten in einem Lied (ph 'spiel') höchstens einmal und nur, wenn es über 2,5 s am Stück ruckelt */
   }
   // Ruckelt es, wird das Bild gröber, dann einfacher. Bringt das nichts, bremst das Handy selbst (Stromsparen), dann bleibt es scharf.
   let ph = 0, vorher = 0, hoch = Math.min(MAX, gemerkt?.hoch || 1.6), grenze = gemerkt?.grenze || .0195;
@@ -21,6 +21,10 @@ const World = (() => {
   const schalt = (p, n) => { pr = p; ph = n; sinkt = 1; bilder = 0; if (n !== 1) merkT(); };
   // Beim Start: gemerkte Stufe und Feinheit setzen. Gibt false zurück, wenn nichts gemerkt ist.
   const tempoStart = () => { if (!gemerkt) return false; Optik.tier = gemerkt.tier; if (gemerkt.fein === 0) Optik.FEIN.value = 0; return true; };
+  // Läuft gerade ein Spiel? Dann ruht Hintergrund-Arbeit (Porträts malen), damit nichts hakt.
+  // Im Lied: höchstens einmal pro Spiel senken, und nur bei dauerhaftem Ruckeln (Mittel über 2,5 s deutlich zu langsam). Ein einzelner Hänger reicht nie.
+  let lahmZ = 0, liedG = null; const imLied = dt => { const g = Spiel.g; if (g === liedG || ph === 1) return; lahmZ = mittel > grenze * 1.1 ? lahmZ + dt : Math.max(0, lahmZ - dt * 2); if (lahmZ > 2.5) { lahmZ = 0; liedG = g; tempo(); } };
+  const imSpiel = () => typeof Spiel !== 'undefined' && !!Spiel.g, spielt = () => imSpiel() && Spiel.g.ph === 'spiel' && !Spiel.g.aus;
   function tempo() {
     const lahm = mittel > grenze; if (grenze > .02 && mittel < .0175) { grenze = .0195; merkT(); }
     if (ph === 1) { if (mittel > vorher * .9 && vorher < .04) { grenze = vorher * 1.2; schalt(MAX, 0); } else if (lahm) { Optik.tier = 1; schalt(1.25, 2); } else schalt(hoch, 0); }
@@ -58,9 +62,10 @@ const World = (() => {
   // Erst nach dem nächsten gezeigten Bild malen, damit Blatt und Menü vorher schon zu sehen sind
   const planen = () => { if (!slauf) slauf = requestAnimationFrame(() => setTimeout(abarbeiten, 0)); };
   function abarbeiten() {
-    slauf = 0; const t0 = performance.now();
-    for (const [key, j] of spaet) { if (performance.now() - t0 > 12) break; spaet.delete(key); let u; try { u = foto(key, j.bau, j.o); } catch (e) { console.warn('foto', key, e); continue; } vorl[key] = u; einsetzen(key, u); }
-    if (spaet.size) planen(); else setTimeout(nachziehen, 300);
+    slauf = 0; const t0 = performance.now(), sp = imSpiel(); let warte = 0;
+    // Während eines Spiels nur Bilder malen, die das Spiel selbst gerade zeigt. Der Rest wartet, bis das Spiel vorbei ist.
+    for (const [key, j] of spaet) { if (performance.now() - t0 > 12) break; if (sp && !document.querySelector(`#game img[data-foto="${key}"]`)) { warte++; continue; } spaet.delete(key); let u; try { u = foto(key, j.bau, j.o); } catch (e) { console.warn('foto', key, e); continue; } vorl[key] = u; einsetzen(key, u); }
+    if (spaet.size > warte) planen(); else if (spaet.size) { slauf = -1; setTimeout(() => { slauf = 0; planen(); }, 700); } else setTimeout(nachziehen, 300);
   }
   function fotoSpaeter(key, bau, o = {}) {
     if (bilderC[key]) return bilderC[key]; spaet.set(key, { bau, o }); planen(); return vorl[key] || LEER;
@@ -86,7 +91,9 @@ const Snd = (() => {
     tusch() { luft(260, 150, .12, .5, 1.2); ton(170, 90, .16, .32); luft(330, 190, .12, .5, 1.2, .17); ton(230, 120, .16, .3, 'sine', .17); luft(7200, 5200, .55, .3, .6, .4); ton(120, 60, .2, .3, 'sine', .4); },
     ring() { for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) ton(i % 2 ? 1047 : 880, i % 2 ? 1047 : 880, .09, .07, 'triangle', k * 1.1 + i * .09); },
     // Gezupfte Saite (Karplus-Strong), klingt nach echter Harfe
-    zupf(f, v = .5, hall = 0) { const a = an(); if (!a) return; if (!saiten[f]) { const n = Math.round(a.sampleRate / f), L = Math.round(a.sampleRate * 1.8), b = a.createBuffer(1, L, a.sampleRate), x = b.getChannelData(0); let m = 0; for (let i = 0; i < n; i++) { m = m * .55 + (Math.random() * 2 - 1) * .45; x[i] = m; } for (let i = n; i < L; i++) x[i] = (x[i - n] + (i > n ? x[i - n - 1] : 0)) * .4985; for (let i = 0; i < L; i++) x[i] *= 1 - i / L; saiten[f] = b; } const o = a.createBufferSource(), g = a.createGain(); o.buffer = saiten[f]; g.gain.value = v * 1.6; o.connect(g).connect(a.destination); if (hall) { if (!raum) { raum = a.createConvolver(); const n = Math.round(a.sampleRate * 1.7), b = a.createBuffer(2, n, a.sampleRate); for (const c of [0, 1]) { const x = b.getChannelData(c); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); } raum.buffer = b; const l = a.createGain(); l.gain.value = .16; raum.connect(l).connect(a.destination); } g.connect(raum); } o.start(); },
+    // zupfVor: Saiten-Klänge und Hall schon vorher ausrechnen (z. B. vor einem Lied), dann kostet der erste Ton einer Saite nichts extra
+    zupfVor(fs, hall = 1) { const a = an(); if (!a) return; for (const f of fs) Snd.zupf(f, 0, hall, 1); },
+    zupf(f, v = .5, hall = 0, nur = 0) { const a = an(); if (!a) return; if (!saiten[f]) { const n = Math.round(a.sampleRate / f), L = Math.round(a.sampleRate * 1.8), b = a.createBuffer(1, L, a.sampleRate), x = b.getChannelData(0); let m = 0; for (let i = 0; i < n; i++) { m = m * .55 + (Math.random() * 2 - 1) * .45; x[i] = m; } for (let i = n; i < L; i++) x[i] = (x[i - n] + (i > n ? x[i - n - 1] : 0)) * .4985; for (let i = 0; i < L; i++) x[i] *= 1 - i / L; saiten[f] = b; } const o = a.createBufferSource(), g = a.createGain(); o.buffer = saiten[f]; g.gain.value = v * 1.6; o.connect(g).connect(a.destination); if (hall) { if (!raum) { raum = a.createConvolver(); const n = Math.round(a.sampleRate * 1.7), b = a.createBuffer(2, n, a.sampleRate); for (const c of [0, 1]) { const x = b.getChannelData(c); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); } raum.buffer = b; const l = a.createGain(); l.gain.value = .16; raum.connect(l).connect(a.destination); } if (!nur) g.connect(raum); } if (!nur) o.start(); },
     buzz(n) { try { if (window.S?.ton) navigator.vibrate?.(n); } catch {} },
   };
 })();

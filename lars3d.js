@@ -87,8 +87,10 @@ const Lars3D = (() => {
     status = 'laedt';
     // lars.glb liegt neben dem Spiel (GitHub Pages); auf der Claude-Seite als Anhang unter /_blob/
     const quellen = ['lars.glb?v=2', '/_blob/6ed4e7e915db1e65a9436ef397a0645e'];
-    const versuch = i => new T.GLTFLoader().load(quellen[i], g => { vorbereiten(g.scene); vorlage = g.scene; clips = g.animations; status = 'fertig'; },
-      undefined, () => { if (i + 1 < quellen.length) versuch(i + 1); else status = 'fehler'; });
+    // Laden darf immer (läuft neben dem Spiel her). Auspacken und Vorbereiten kosten aber viel Rechenzeit am Stück: das wartet, solange ein Spiel läuft.
+    const frei = f => { const q = () => typeof Spiel !== 'undefined' && Spiel.g ? setTimeout(q, 600) : f(); q(); };
+    const versuch = i => { const weiter = () => { if (i + 1 < quellen.length) versuch(i + 1); else status = 'fehler'; }, fl = new T.FileLoader(); fl.setResponseType('arraybuffer');
+      fl.load(quellen[i], buf => frei(() => { try { new T.GLTFLoader().parse(buf, T.LoaderUtils.extractUrlBase(quellen[i]), g => frei(() => { vorbereiten(g.scene); vorlage = g.scene; clips = g.animations; status = 'fertig'; }), weiter); } catch (e) { weiter(); } }), undefined, weiter); };
     versuch(0);
   }
 
