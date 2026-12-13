@@ -1750,3 +1750,45 @@ body:has(#modal:not([hidden])) #ruf{visibility:hidden}
 #login-pille.an{opacity:1;transform:translate(-50%,0)}
 #login-pille.leiste{transform:translate(-50%,-50%) scale(.94)}#login-pille.leiste.an{transform:translate(-50%,-50%)}
 @media(max-height:560px) and (orientation:landscape){#login-pille{top:calc(66px + var(--st))}}
+/* Auftrag von Onkel Lars: ruhige Leiste direkt über Telefon/Spielen/Laden. Antippen öffnet die Auftragskarte mit Hinweis und „Zeig mir, wo“. */
+#auftrp{grid-column:1/-1}#auftrp:empty{display:none}
+#auftr{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:5px 12px 5px 5px;border-radius:22px;background:#fffffff2;box-shadow:0 6px 16px #0d2a1a40;text-align:left;font-size:14px;font-weight:800;line-height:1.15;color:var(--tinte);transition:transform .16s var(--aus)}
+#auftr:active{transform:scale(.98)}
+#auftr .pf{width:34px;height:34px}
+#auftr .auft{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#auftr b{flex:none;font:400 15px/1 var(--titel);color:var(--blau2)}
+#auftr .aufz{flex:none;display:grid;gap:4px;justify-items:end;font-size:12.5px;line-height:1;color:var(--leise);font-variant-numeric:tabular-nums}
+#auftr .aufz i{display:block;width:58px;height:7px;border-radius:4px;background:linear-gradient(90deg,#35c97f calc(var(--p)*1%),#dfe6f3 0)}
+#auftr.neu{background:#fff3c4;box-shadow:0 0 0 3px var(--gelb),0 6px 16px #0d2a1a40;animation:auftrneu 1s var(--aus) 3}
+#auftr.neu b{color:#b45a00}
+@keyframes auftrneu{50%{transform:scale(1.04)}}
+@media(max-height:560px) and (orientation:landscape){#szene #dock.mitauftr{gap:8px}#szene #dock.mitauftr #auftrp{grid-row:1}#szene #dock.mitauftr .dk{grid-row:2}#szene #dock.mitauftr #play{grid-row:3;height:58px}#szene #dock.mitauftr.mitruf #auftrp{grid-row:2}#szene #dock.mitauftr.mitruf .dk{grid-row:3}#szene #dock.mitauftr.mitruf #play{grid-row:4}#dock.mitauftr #auftr{display:grid;grid-template-columns:30px 1fr auto;gap:1px 8px;min-height:40px;padding:4px 12px 4px 5px}#dock.mitauftr #auftr .pf{width:30px;height:30px;grid-row:1/3}#dock.mitauftr #auftr b{grid-column:2;grid-row:1}#dock.mitauftr #auftr .auft{grid-column:2/4;grid-row:2}#dock.mitauftr #auftr .aufz{grid-column:3;grid-row:1;display:flex;align-items:center;gap:6px}#dock.mitauftr #auftr .aufz i{width:40px;height:6px}#blatt.auftrk{display:grid;grid-template-columns:1fr 1.1fr;gap:10px 16px;align-content:start;align-items:start}#blatt.auftrk h2{grid-column:1;grid-row:1}#blatt.auftrk .sagt{grid-column:1;grid-row:2;font-size:15px}#blatt.auftrk .sagt img.pf{width:48px;height:48px}#blatt.auftrk .sagt p{padding:8px 11px}#blatt.auftrk .stand{grid-column:1;grid-row:3}#blatt.auftrk .auftrinfo{grid-column:2;grid-row:1/4;font-size:15px}#blatt.auftrk .reihe{grid-column:1/-1;grid-row:4}#szene #dock.mitauftr.mitruf .ruf small{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}}
+.auftrhier{display:flex;align-items:center;gap:11px;width:100%;padding:9px 12px 9px 9px;border-radius:20px;background:#e3f1ff;box-shadow:inset 0 0 0 2px #b9d8fb;text-align:left;font-weight:800;line-height:1.25;transition:transform .16s var(--aus)}
+.auftrhier:active{transform:scale(.98)}
+.auftrhier .pf{width:46px;height:46px}
+.auftrhier span{flex:1}
+.auftrhier b{display:block;font:400 15px/1.1 var(--titel);color:var(--blau2);margin-bottom:2px}
+.auftrhier em{flex:none;font-style:normal;font:400 15px/1 var(--titel);padding:8px 10px;border-radius:12px;background:#fff;color:var(--blau2);white-space:nowrap}
+.auftrinfo{padding:12px 14px;border-radius:18px;background:#e3f1ff;line-height:1.35;font-weight:700}
+.auftrinfo>b{display:block;font:400 17px/1.1 var(--titel);color:var(--blau2);margin-bottom:4px}
+.auftrinfo p+p{margin-top:6px}
+#blatt.auftrk .sagt .pf{width:72px;height:72px}
+#blatt .ware.zeig{box-shadow:0 0 0 4px var(--gelb),0 0 0 8px var(--tinte)}
+.ware.zeig::after{right:16px;top:-38px}
+.neu.zeig::after{right:24px;top:-40px}
+.knopf.zeig::after{display:none}
+#zimmer .auftrhier{gap:9px;padding:8px 10px 8px 8px}#zimmer .auftrhier .pf{width:36px;height:36px}#zimmer .auftrhier em{display:none}
+.ware .fuer{display:inline-block;margin-bottom:5px;padding:3px 9px;border-radius:9px;background:var(--tinte);color:#fff;font:800 12px/1.2 Nunito,sans-serif;font-style:normal}
+@media(orientation:portrait) and (max-height:540px){#szene #dock.mitauftr{gap:8px}#szene #dock.mitauftr #auftr{min-height:38px;padding-block:3px}#szene #dock.mitauftr #auftr .pf{width:30px;height:30px}}
+@media(max-width:360px){#szene #auftr{display:grid;grid-template-columns:30px 1fr auto;gap:1px 8px;padding:4px 12px 4px 5px}#szene #auftr .pf{width:30px;height:30px;grid-row:1/3}#szene #auftr b{grid-column:2;grid-row:1}#szene #auftr .auft{grid-column:2/4;grid-row:2}#szene #auftr .aufz{grid-column:3;grid-row:1;display:flex;align-items:center;gap:6px}#szene #auftr .aufz i{width:40px;height:6px}}
+/* Auftrag + Besuch gleichzeitig auf kleinen Handys: Auftrag wird eine schmale Zeile, damit der Besuchstext ganz lesbar bleibt */
+#auftr b{white-space:nowrap;-webkit-hyphens:none;hyphens:none}
+@media(orientation:portrait) and (max-height:600px),(orientation:landscape) and (max-height:560px){#szene #dock.mitauftr.mitruf #auftr{display:flex;min-height:30px;padding:2px 12px 2px 3px;gap:7px}#szene #dock.mitauftr.mitruf #auftr .pf{width:24px;height:24px}#szene #dock.mitauftr.mitruf #auftr .aufz i{display:none}}
+/* Auftragskarte: „Später“ und „Zeig mir, wo“ bleiben unten sichtbar, auch wenn der Hinweis lang ist */
+#blatt.auftrk .reihe{position:sticky;bottom:0;z-index:2;background:#fff;box-shadow:0 -12px 14px 2px #fff}
+/* „Zeig mir, wo“ beim letzten Auftrag: der Bereich mit dem meisten Rest auf der Reisekarte leuchtet */
+.feld .zeile.zeig{border-radius:12px}.feld .zeile.zeig::after{display:none}
+/* Besuch + Auftrag auf sehr kleinen Handys: etwas engere Abstände, damit das Haus mit seinen Schildern nicht schrumpft */
+@media(orientation:portrait) and (max-height:540px){#szene #dock.mitauftr.mitruf{gap:5px}#szene #dock.mitauftr.mitruf .ruf{padding-block:4px}#szene #dock.mitauftr.mitruf #auftr{min-height:28px}}
+@media(orientation:landscape) and (max-height:560px){#szene #dock.mitauftr.mitruf{gap:6px}#szene #dock.mitauftr.mitruf #play{height:50px}}
+@media(max-width:360px),(orientation:landscape) and (max-height:560px){#szene #dock.mitauftr.mitruf #auftr .aufz{display:none}}
