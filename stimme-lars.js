@@ -474,7 +474,7 @@ const LARS_TON = {
 "Perfekt. Beides kommt nie in den Napf.": "229241a258a5-1k",
 "Nein, die sind gesund. Schokolade und Weintrauben sind gefährlich!": "4598f041d285-1",
 "Der ist sogar gut bei Bauchweh. Gefährlich sind Schokolade und Weintrauben.": "e11c6429543c-1",
-"Kauf besseres Futter für Tyson.": "ea0b98b89bbc-1",
+"Kauf im Laden die Waage mit Anzeige für Tysons Futter.": "cedccafd48be-1k",
 "Eure Mama sagt, die Zimmer sehen aus wie nach einem Sturm?": "ac4aa9e60a67-1",
 "Der arme Hund. Immer ist er schuld.": "26bdd0419b17-1",
 "Stark. In Bayern habt ihr dann auch jede ein eigenes Zimmer.": "d7a60498769f-1",
