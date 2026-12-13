@@ -407,7 +407,7 @@ const TUN = {
   famkopier: async () => { try { await navigator.clipboard.writeText(Netz.fam); toast('Code kopiert. Jetzt schicken!'); } catch { toast('Halte den Finger auf den Code und kopiere ihn.'); } },
   famteil: () => navigator.share?.({ text: `Unser Familien-Code für „Flucht aus Hannover“: ${Netz.fam}` }).catch(() => {}),
   famweg: () => blatt(`<h2>Wirklich trennen?</h2><p>Dann seht ihr euch hier nicht mehr und könnt euch keine Nachrichten mehr schreiben. Dein Spiel bleibt ganz normal.</p><div class="reihe zwei"><button class="knopf hell" data-a="famwegja">Ja, trennen</button><button class="knopf gruen" data-a="blattauf" data-x="rang">Nein</button></div>`), famwegja: async () => { await Netz.trenne(); auf('rang'); toast('Getrennt. Ihr könnt euch jederzeit neu verbinden.'); },
-  bin: x => { alle = false; festlegen(x); lade(x); an = true; speichern(); Netz.spieler(); zeige(); los(); rangNeu(); },
+  bin: x => { alle = false; festlegen(x); lade(x); an = true; speichern(); Netz.spieler(); zeige(); if (!(typeof Login !== 'undefined' && Login.pinFrage?.(los))) los(); rangNeu(); },
   neu: () => blatt(`<h2>Wirklich neu anfangen?</h2><p>Der ganze Spielstand von ${S.name} ist dann weg.</p><div class="reihe zwei"><button class="knopf hell" data-a="neuja">Ja, löschen</button><button class="knopf gruen" data-a="zu1">Nein, behalten</button></div>`), neuja: () => { S = window.S = { ...leer(S.wer), neu: Date.now() }; speichern(); zeige(); los(); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) { e.preventDefault(); TUN[b.dataset.a](b.dataset.x, b); } });

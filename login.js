@@ -149,7 +149,7 @@ const Login = (() => {
   const merkHerkunft = () => document.body.classList.contains('titel') || aufTitel() ? 'titel' : (() => { try { return offen && !$('modal').hidden ? offen.slice() : null; } catch { return null; } })();
   const neuHerkunft = () => { if (!$('modal').hidden && $('blatt').classList.contains('login')) return; herkunft = merkHerkunft(); };
   function zeigBlatt(h) { blatt(h, 'login'); if (herkunft === 'titel') document.body.classList.add('titel'); }
-  function zurueck() { const h = herkunft; herkunft = null; if (h === 'titel') return waehle(); if (Array.isArray(h)) return auf(h[0], h[1]); zu(); try { zeige(); } catch {} }
+  function zurueck() { const h = herkunft; herkunft = null; if (h === 'nachwahl') { const d = danach; danach = null; zu(); try { zeige(); } catch {} return d ? d() : undefined; } if (h === 'titel') return waehle(); if (Array.isArray(h)) return auf(h[0], h[1]); zu(); try { zeige(); } catch {} }
   const kopf = t => `<div class="lkopf"><h2>${t}</h2><button class="x" data-l="zurueck" aria-label="Schließen">${IX}</button></div>`;
   const WOLKE0 = '<svg viewBox="0 0 64 44" aria-hidden="true"><path d="M17 40a13 13 0 0 1-1.500-25.900A17 17 0 0 1 48 11a12.500 12.500 0 0 1-1 29z" fill="#fff" stroke="#1d2b53" stroke-width="3.500" stroke-linejoin="round"/>';
   const WOLKE = WOLKE0 + '<path d="M24 27l6 6 11-12" fill="none" stroke="#23a566" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>'; // mit grünem Haken: gesichert
@@ -200,6 +200,12 @@ const Login = (() => {
   }
   function konfliktBlatt(r) { const lokal = meta(sammeln()), online = r.meta && Array.isArray(r.meta.sp) ? r.meta : { sp: [] }; wahlBlatt({ konflikt: 1, lokal, online, version: Number(r.version) || 0 }); }
   function neuerBlatt() { zeigBlatt(`<div class="login-bild gross">${WOLKE}</div><h2 class="mitte">Neuer Spielstand da!</h2><p class="mitte">Auf einem anderen Gerät hast du weitergespielt. Soll ich den neuesten Stand holen?</p><button class="knopf gruen breit" data-l="holen">Ja, holen</button><button class="knopf hell breit" data-l="spaeter">Später</button>`); }
+  // Gleich nach der Figurenwahl: PIN festlegen, damit der Spielstand nie mehr verloren geht. "Später" fragt erst am nächsten Tag wieder.
+  const GK = 'flucht-login-gefragt', heute = () => new Date().toDateString();
+  function pinBlatt() { zeigBlatt(`<div class="login-bild gross">${WOLKE_AUF}</div><h2 class="mitte">Sichere deinen Spielstand!</h2><p class="mitte">Denk dir einen <b>Spielernamen</b> und eine <b>PIN</b> aus. Dann geht dein Spiel nie mehr verloren. Auch nicht, wenn das Handy kaputtgeht oder du ein neues bekommst.</p><button class="knopf gruen breit" data-l="neu">PIN festlegen</button><button class="knopf hell breit" data-l="an">Ich habe schon einen Namen</button><button class="knopf hell breit" data-l="nichtjetzt">Später</button>`); }
+  // Gibt true zurück, wenn gefragt wird. Danach (Später, Fertig oder Schließen) geht es mit weiter() wie gewohnt los (Geburtstag, Einführung …).
+  let danach = null;
+  function pinFrage(weiter) { if (modus !== 'an' || L || lies(GK) === heute()) return false; herkunft = 'nachwahl'; danach = weiter; pinBlatt(); return true; }
   const fehler = t => { const f = $('lfehler'); if (f) f.textContent = t; };
   const warte = an_ => { busy = an_; for (const b of $('blatt').querySelectorAll('.knopf')) b.disabled = an_; const k = $('blatt').querySelector('form .knopf'); if (k) { if (an_) { k.dataset.t = k.textContent; k.textContent = 'Einen Moment …'; } else if (k.dataset.t) k.textContent = k.dataset.t; } };
   const GRUND = { falsch: r => `Name oder PIN stimmen nicht. Schau noch mal genau hin.${r.rest > 0 && r.rest < 3 ? ` Noch ${r.rest} ${r.rest === 1 ? 'Versuch' : 'Versuche'}, dann ist kurz Pause.` : ''}`, gesperrt: r => `Das war ein paar Mal falsch. Mach ${Number(r.minuten) || 15} Minuten Pause, dann geht es wieder. Oder frag Onkel Lars.`, name_vergeben: () => 'Diesen Namen gibt es schon. Denk dir einen anderen aus, zum Beispiel mit einer Zahl dahinter.', ungueltig: () => 'Da stimmt etwas nicht. Prüf Name und PIN noch einmal.', spaeter: () => 'Gerade kann ich keinen neuen Namen machen. Versuch es später noch einmal, oder frag Onkel Lars.', netz: () => 'Gerade ist kein Internet da. Versuch es gleich noch einmal.' };
@@ -257,6 +263,7 @@ const Login = (() => {
   const TUN_L = {
     start: () => { neuHerkunft(); startBlatt(); }, an: anBlatt, neu: neuBlatt, github: () => { neuHerkunft(); githubBlatt(); }, zurueck,
     jetzt: async () => { warte(true); const ok = await sichern({ immer: 1, zeig: 1 }); warte(false); startBlatt(); if (!ok && !stopp) toast('Gerade ist kein Internet da. Ich sichere später.'); },
+    nichtjetzt: () => { schreib(GK, heute()); zurueck(); },
     ab: abmelden, nimmlokal: nimmLokal, nimmonline: nimmOnline,
     holen: async () => { warte(true); if (!(await holen('Dein neuester Spielstand ist jetzt da.'))) { warte(false); zurueck(); } },
     spaeter: () => { zeigStatus('konflikt'); zurueck(); },
@@ -281,11 +288,11 @@ const Login = (() => {
     });
   }
   return {
-    modus, titelKnopf, einstZeile,
+    modus, titelKnopf, einstZeile, pinFrage,
     get angemeldet() { return !!L; }, get name() { return L?.name || ''; }, get status() { return status; },
     // Für Onkel Lars in der Konsole: Login.sicherungen() zeigt die Sicherungen, Login.zurueckholen(0) holt die älteste zurück (der jetzige Stand wird vorher selbst gesichert)
     sicherungen: () => (lies(SK)?.liste || []).map((s, i) => ({ i, wann: new Date(s.t).toLocaleString('de-DE'), grund: s.grund, meta: meta(s.daten) })),
     zurueckholen(i) { const s = lies(SK)?.liste?.[i]; if (!s || modus !== 'an') return false; if (!ersetzen(s.daten, 'vor-zurueckholen')) return false; if (L) { L.dirty = 1; merkeL(); } neuLaden('Die Sicherung ist wieder da.'); return true; },
-    _test: { imStand, sammeln, sauber, meta, rpc, get L() { return L; }, blatt: { start: startBlatt, neu: neuBlatt, an: anBlatt, github: githubBlatt, fertig: fertigBlatt, wahl: wahlBlatt, neuer: neuerBlatt }, herkunft: () => neuHerkunft(), pille: s => zeigStatus(s, true) }
+    _test: { imStand, sammeln, sauber, meta, rpc, get L() { return L; }, blatt: { pin: pinBlatt, start: startBlatt, neu: neuBlatt, an: anBlatt, github: githubBlatt, fertig: fertigBlatt, wahl: wahlBlatt, neuer: neuerBlatt }, herkunft: () => neuHerkunft(), pille: s => zeigStatus(s, true) }
   };
 })();
