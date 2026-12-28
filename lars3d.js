@@ -1,5 +1,5 @@
 // Onkel Lars aus der Nähe: Glatze, dunkle Pilotenbrille mit Goldrand, kurzer leicht grauer Bart, weißes T-Shirt, Kette mit Hufeisen.
-// Die Figur kommt aus Blender (lars.glb, 3 MB) und lädt im Hintergrund, angestoßen von figur3d.js. Für Haus und als Reserve gibt es
+// Die Figur kommt aus Blender (lars.glb, verpackt in lars-daten.js, 4 MB) und lädt im Hintergrund, angestoßen von figur3d.js. Für Haus und als Reserve gibt es
 // dieselbe Figur klein gebacken in figuren-klein.js. Fig.mensch('lars') liefert die üblichen userData (arm, ell, bein, knie, kopf, inn, mund …).
 // Bekannte Haltungen (stehen, plaudern, gehen, winken, jubeln) spielt sie mit ihren eigenen Bewegungen aus Blender.
 // Alles andere (sitzen, telefonieren, Arme von Hand gestellt) übernimmt sie genau von den Gelenken der Szene.
@@ -607,14 +607,15 @@ const Lars3D = (() => {
 
   // ---------- Laden ----------
   const skript = n => new Promise((ok, nein) => { const s = document.createElement('script'); s.src = n; s.async = true; s.onload = ok; s.onerror = () => { s.remove(); nein(new Error(n)); }; document.head.append(s); });
-  async function holen() {
+  let roh = null; async function holen() {
     await Promise.all([T.GLTFLoader || skript('GLTFLoader.js'), T.SkeletonUtils || skript('SkeletonUtils.js')]);
-    const fl = new T.FileLoader(); fl.setResponseType('arraybuffer');
-    const buf = await new Promise((ok, nein) => fl.load('lars.glb?v=2', ok, undefined, nein));
+    if (!roh && !window.LARS_DATEN) await skript('lars-daten.js?v=2');
+    if (!roh) { roh = window.LARS_DATEN; window.LARS_DATEN = null; }
     // Auspacken kostet Rechenzeit am Stück: nicht mitten in einem Spiel, in dem Lars gar nicht vorkommt
     const frei = async () => { while (typeof Spiel !== 'undefined' && Spiel.g) await new Promise(r => setTimeout(r, 300)); };
-    await frei(); const g = await new Promise((ok, nein) => new T.GLTFLoader().parse(buf, '', ok, nein));
-    await frei(); vorbereiten(g.scene); clips = g.animations; grundhaltung(g.scene); vorlage = g.scene; return true;
+    await frei(); const z = atob(roh), buf = new Uint8Array(z.length); for (let i = 0; i < z.length; i++) buf[i] = z.charCodeAt(i);
+    const g = await new Promise((ok, nein) => new T.GLTFLoader().parse(buf.buffer, '', ok, nein));
+    await frei(); vorbereiten(g.scene); clips = g.animations; grundhaltung(g.scene); vorlage = g.scene; roh = null; return true;
   }
   // Drei Versuche, dann meldet laden() false und das Spiel nimmt die kleine Fassung. Der nächste Versuch kommt frühestens eine Minute später, damit nicht jeder Anruf neu wartet.
   let pause = 0; const laden = () => !lauf && Date.now() < pause ? Promise.resolve(false) : lauf ||= (async () => { for (let i = 0; i < 3; i++) { try { return await holen(); } catch (e) { console.warn('Lars', e); await new Promise(r => setTimeout(r, 600 * (i + 1))); } } lauf = null; pause = Date.now() + 6e4; return false; })();
