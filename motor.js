@@ -52,7 +52,7 @@ const Spiel = (() => {
   function bild(ts) {
     raf = requestAnimationFrame(bild); const dt = Math.min(.05, prev ? (ts - prev) / 1000 : .016); prev = ts; if (!g || pau) return; blick(g.d.blick(g)); if (g.wart) { if (g.wart === 1) { g.wart = 2; g.d.step(g, .001); } World.draw(sc, cam, dt); return; }
     g.t += dt; if (!g.aus) { if (g.dauer) { const r = Math.max(0, g.dauer - g.t); $('guhr').textContent = Math.ceil(r); $('guhr').classList.toggle('knapp', r < 10); if (r <= 0) ende(g.d.zeit ? g.d.zeit(g) : g.q || 0); } } else if ((g.warte -= dt) < 0) { const q = g.q, id = g.id; const f = g.fakt; aus(); fertig(id, q, f); return; }
-    g.d.step(g, dt); fx.step(dt, World.r.domElement.height); World.draw(sc, cam, dt); g?.d.danach?.(g); // danach: z. B. das eigene Bild im Videoanruf
+    g.d.step(g, dt); fx.step(dt, World.r.domElement.height); World.draw(sc, cam, dt); g?.d.nachBild?.(g); // nachBild: z. B. das eigene Bild im Videoanruf
   }
   function ende(q, t) { if (!g || g.aus) return; g.aus = true; g.q = klemm(q, 0, 1); g.warte = 1.7; gui.innerHTML = ''; tipp(t || (q > .85 ? 'Wahnsinn!' : q > .6 ? 'Stark gemacht!' : q > .3 ? 'Gut gemacht!' : 'Schön, dass du es probiert hast!'), 0); if (q > .3) Snd.fanfare(); Snd.buzz(40); g.d.jubel?.(g); }
   function aus() { cancelAnimationFrame(raf); clearTimeout(tz); $('gneu')?.remove(); if (!g) return; g.d.ende?.(g); sc.remove(g.root); K.trash(g.root); g = null; Figur.leeren(); box.hidden = true; gui.innerHTML = ''; }

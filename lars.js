@@ -387,7 +387,7 @@ const Anruf = { los(o) {
   // Arme gehen weich von einer Haltung in die nächste (von Nahem sähe man sonst jeden Sprung)
   function sanft(g, u, dt = .016) { const w = 1 - Math.exp(-dt * 9), R = g.ruhe; let i = 0; for (const o of [...u.arm, ...u.ell]) for (const a of ['x', 'y', 'z']) { R[i] = R[i] === undefined ? o.rotation[a] : R[i] + (o.rotation[a] - R[i]) * w; o.rotation[a] = R[i++]; } }
   Spiel.neu('lars', {
-    tipp: () => '', schatten: 1.6, blick: AnrufBild.blick, danach: AnrufBild.danach,
+    tipp: () => '', schatten: 1.6, blick: AnrufBild.blick, nachBild: AnrufBild.danach,
     start(g) {
       const o = g.o = Anruf.o; Anruf.o = null; g.wer = o ? o.w : 'lars'; $('gname').textContent = FAMILIE[g.wer].name; $('game').classList.toggle('ziel', !!o?.ziel); g.q = []; g.ph = ''; g.pk = g.z = 0; if (S.vor === undefined) S.vor = 1;
       g.fig = Fig.mensch(g.wer, { fein: 1, rucksack: 0, tasche: 0 }); for (const a of [2, 3, 0]) g.fig.userData.mimik(a); g.root.add(g.fig); g.hoch = g.fig.userData.hoehe; g.ruhe = [];
