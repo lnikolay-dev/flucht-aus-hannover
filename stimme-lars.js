@@ -826,3 +826,17 @@ Object.assign(LARS_TON, {
 "Damit reparierst du jetzt dein Auto. Zuerst braucht es Räder.": "879dece61a4b-1k",
 "Meinen ersten Auftrag hast du schon geschafft: Du hast Tyson gestreichelt!": "230370774305-6"
 });
+// Erster Anruf nach der Einführung (28.12.2026)
+Object.assign(LARS_TON, {
+"Servus! Hier ist wieder der Onkel Lars. Na, wie war es mit Tyson?": "12eb9ec67d43-1",
+"Ha! Dann war er richtig glücklich.": "8afd30083457-4",
+"Und wie! Ihr zwei werdet ein super Team.": "1d645a34d7fe-3",
+"Jetzt kümmern wir uns um dein Auto. Was braucht es zuerst?": "26f7d2937647-5",
+"Genau! Ohne Räder kommst du nicht nach Bayern.": "ef002c1a4c45-5",
+"Ha! Erst die Räder, dann machen wir Krach.": "95b25b27eba2-3",
+"Hier kommt dein erster Auftrag: Hol dir die Räder und bau sie mit Tyson ein!": "013cb9ecab84-2",
+"Und dein Auto steht schon auf eigenen Rädern! Wie hast du das so schnell geschafft?": "a306dbe50dfb-3",
+"Das glaube ich! Er ist der beste Werkstatthund der Welt.": "9d1dc13bc59a-4",
+"Stark! So wird aus Schrott ein richtiges Auto.": "2cd78b41a15a-2",
+"Dafür schicke ich dir Geld. Damit kannst du weiterschrauben!": "a78d70cda1e1-1"
+});
