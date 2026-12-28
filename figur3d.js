@@ -1,5 +1,5 @@
 // Die überarbeiteten Figuren der Familie. Formen und Bilder sind fertig gebacken und liegen in figuren-klein.js (Haus)
-// und figur-<name>.js (Spiele). Gesichter, Augen und Zähne beruhen auf MakeHuman/MPFB (makehumancommunity.org), Lizenz CC0.
+// und figur-<name>.js (Spiele), Onkel Lars für die Spiele in lars.glb und lars3d.js. Gesichter, Augen und Zähne beruhen auf MakeHuman/MPFB (makehumancommunity.org), Lizenz CC0.
 // Figur.mensch() baut daraus dieselbe Gruppe wie früher: userData mit arm, ell, bein, knie, kopf, inn, mimik …, damit alle Szenen gleich bleiben.
 const Figur = (() => {
   const T = THREE, D = { nah: {}, klein: {} }, NAMEN = ['johanna', 'paulina', 'mareike', 'lars', 'fanny', 'dagmar', 'ulrich', 'johanna-bad', 'paulina-bad', 'mia', 'ben'], TYP = [Int16Array, Uint16Array, Int8Array, Uint8Array];
@@ -44,6 +44,24 @@ const Figur = (() => {
     if (L.length === 1) return L[0]; const g = new T.BufferGeometry(), n = L.reduce((a, x) => a + x.attributes.position.count, 0); for (const k of Object.keys(L[0].attributes)) { const a = L[0].attributes[k], o = new a.array.constructor(n * a.itemSize); let z = 0; for (const x of L) { o.set(x.attributes[k].array, z); z += x.attributes[k].array.length; } g.setAttribute(k, att(o, a.itemSize, a.normalized)); }
     const I = new (n > 65535 ? Uint32Array : Uint16Array)(L.reduce((a, x) => a + x.index.count, 0)); let z = 0, b = 0; for (const x of L) { const q = x.index.array; for (let i = 0; i < q.length; i++) I[z++] = q[i] + b; b += x.attributes.position.count; } g.setIndex(att(I, 1)); return g;
   }
+  // ---------- Feinschliff für Nahaufnahmen (Videoanruf) ----------
+  // Rohr entlang einer Linie an ein fertiges Netz anhängen. Farbe, Knochen usw. kommen von einem vorhandenen Punkt (vor).
+  function rohrAn(g, punkte, dick, vor) {
+    const r = new T.TubeGeometry(new T.CatmullRomCurve3(punkte.map(p => new T.Vector3(...p))), 20, dick, 7), n0 = g.attributes.position.count, n = r.attributes.position.count;
+    for (const k in g.attributes) { const a = g.attributes[k], s = a.itemSize, o = new a.array.constructor((n0 + n) * s), q = k === 'position' || k === 'normal' ? r.attributes[k].array : null, f = q && a.normalized ? 127 : 1; o.set(a.array); for (let i = 0; i < n * s; i++) o[n0 * s + i] = q ? q[i] * f : a.array[vor * s + i % s]; g.setAttribute(k, att(o, s, a.normalized)); }
+    const I = g.index.array, R = r.index.array, z = new I.constructor(I.length + R.length); z.set(I); for (let i = 0; i < R.length; i++) z[I.length + i] = R[i] + n0; g.setIndex(att(z, 1)); r.dispose();
+  }
+  function feiner(e) {
+    const g = e.geo.kopf, A = g.attributes, P = A.position, I = g.index.array, r = A.fx.array, uv = A.uv.array, c = A.color.array, w = new Map(), von = i => { let k = P.getX(i) + ',' + P.getY(i) + ',' + P.getZ(i); while (w.has(k) && w.get(k) !== k) k = w.get(k); w.set(k, k); return k; };
+    // Untere Wimpern weglassen: aus der Nähe waren das nur lose schwarze Stücke
+    const wimper = i => r[i * 3 + 2] === 7; for (let i = 0; i < I.length; i += 3) if (wimper(I[i])) { const a = von(I[i]), b = von(I[i + 1]); w.set(b, a); const d = von(I[i + 2]); w.set(d, von(I[i])); }
+    const hoch = new Map(); for (let i = 0; i < P.count; i++) if (wimper(i)) { const k = von(i), h = hoch.get(k) || [0, 0]; h[0] += P.getY(i); h[1]++; hoch.set(k, h); }
+    for (let i = 0; i < I.length; i += 3) if (wimper(I[i])) { const h = hoch.get(von(I[i])); if (h[0] / h[1] < e.J.augen - .003) I[i + 1] = I[i + 2] = I[i]; }
+    // Rachen, Gaumen und Zahnfleisch dunkelrot statt schwarz
+    for (let i = 0; i < P.count; i++) if (r[i * 3 + 2] === 0 && Math.abs(uv[i * 2] / 32767 - .197) < .002 && c[i * 3] < 170 && c[i * 3 + 1] < c[i * 3] * .6) { const t = c[i * 3] < 80 ? 0 : 1; c[i * 3] = t ? 176 : 138; c[i * 3 + 1] = t ? 84 : 52; c[i * 3 + 2] = t ? 82 : 54; }
+    // Omas Goldkette endete offen auf den Schultern: beide Enden laufen jetzt um den Hals
+    if (e.id === 'dagmar') { const l = e.geo.leib, q = l.attributes.position; let v = -1; for (let i = 0; i < q.count && v < 0; i++) if (Math.abs(q.getX(i) - .104) < .002 && Math.abs(q.getY(i) - 1.66) < .002 && Math.abs(q.getZ(i) - .064) < .002) v = i; if (v >= 0) for (const s of [-1, 1]) rohrAn(l, [[s * .11, 1.652, .078], [s * .111, 1.667, .05], [s * .108, 1.674, .015], [s * .096, 1.684, -.04], [s * .06, 1.692, -.095]], .0056, v); }
+  }
   const HUELLE = new T.Sphere(new T.Vector3(0, 1, 0), 1.6);
   function daten(id, stufe, J, bin, bild) {
     const e = D[stufe][id] = { J, stufe, id, bin, fertig: 0 }, i = e.img = new Image(); e.warte = new Promise(ok => { const da = () => { e.fertig = i.naturalWidth ? 1 : -1; if (e.fertig < 0) delete D[stufe][id]; ok(); }; i.onload = () => i.decode ? i.decode().then(da, da) : da(); i.onerror = () => { e.fertig = -1; delete D[stufe][id]; ok(); }; }); i.src = 'data:image/webp;base64,' + bild;
@@ -52,6 +70,7 @@ const Figur = (() => {
     if (e.geo) return e; const B = bytes(e.bin), N = e.J.netze; e.bin = 0; const G = e.geo = {}; e.grund = {};
     if (e.stufe === 'klein') { const l = [netz(B, N.n)]; if (N.haar) l.push(haar(B, N.haar, e.J.KO, e.J.KE)); G.leib = eins_(l); if (N.n.grund < N.n.i[2]) e.grund.leib = [N.n.grund, N.n.i[2]]; }
     else { const l = [netz(B, N.leib)]; if (N.haar) l.push(haar(B, N.haar, e.J.KO, e.J.KE)); G.leib = eins_(l); if (N.leib.grund < N.leib.i[2]) e.grund.leib = [N.leib.grund, N.leib.i[2]]; G.kopf = netz(B, N.kopf); if (N.kopf.grund < N.kopf.i[2]) e.grund.kopf = [N.kopf.grund, N.kopf.i[2]]; if (N.glas) { G.glas = netz(B, N.glas); if (N.glas.grund < N.glas.i[2]) e.grund.glas = [N.glas.grund, N.glas.i[2]]; } }
+    if (e.stufe === 'nah' && NAHBILD.includes(e.id)) feiner(e);
     for (const k in G) { G[k].boundingSphere = HUELLE; G[k].userData.fest = 1; }
     const t = e.tex = new T.Texture(e.img); t.flipY = false; t.encoding = T.sRGBEncoding; t.anisotropy = 4; t.needsUpdate = true; return e;
   }
@@ -85,8 +104,12 @@ const Figur = (() => {
   const BAD = { johanna: { oben: '#22305e', unten: '#22305e' }, paulina: { oben: '#22a39f', unten: '#22a39f' } };
   const kennung = (wer, z) => z.figur || (BAD[wer] && z.langarm && z.schuhe && z.schuhe === FAMILIE[wer].haut ? wer + '-bad' : wer);
   const da = (id, st) => { const e = D[st][id]; return e && e.fertig > 0 ? e : null; };
-  const W0 = new T.Matrix4(), RUHE = [0, .16, 0, 0], FORM = [RUHE, [0, .16, 1, 0], [.16, .6, .08, 0], [.6, 0, 0, .1]];
+  const W0 = new T.Matrix4(), RUHE = [0, .16, 0, 0], FORM = [RUHE, [0, .16, 1, 0], [.16, .6, .08, 0], [.6, 0, 0, .1]],
+    // Diese vier sieht man im Videoanruf ganz nah. Oma: Mund in Ruhe zu, Augen etwas weiter offen, beim Lachen und Reden der Mund nicht so weit auf
+    NAHBILD = ['dagmar', 'ulrich', 'johanna', 'paulina'], EIGENFORM = { dagmar: [[-.12, .04, -.24, 0], [-.1, .06, 1, 0], [.1, .4, -.14, 0], [.36, .06, -.22, .1]] };
   function mensch(wer, z = {}) {
+    // Onkel Lars aus der Nähe steht in lars3d.js, für das Haus gibt es ihn klein gebacken wie alle anderen
+    if (wer === 'lars' && !z.figur && !z.klein && Lars3D.da) return Lars3D.bauen({ ...FAMILIE.lars, ...z });
     const id = kennung(wer, z), e = (z.klein ? da(id, 'klein') || da(id, 'nah') : da(id, 'nah') || da(id, 'klein')) || (z.figur ? null : da(wer, 'nah') || da(wer, 'klein')); if (!e) return null; auspacken(e);
     const o = { ...FAMILIE[wer], ...z }, J = e.J, bad = /-bad$/.test(e.id), basis = EIGEN[e.id] || (bad ? { haut: FAMILIE[wer].haut, ...BAD[wer], brille: '#22a39f' } : FAMILIE[e.id] || FAMILIE[wer]), M = stoffe(e, bad ? { haut: z.haut, brille: z.brille } : z, basis);
     const f = new T.Group(), inn = new T.Group(), gr = (p, ziel) => { const q = new T.Group(); q.position.fromArray(p); ziel.add(q); return q; }, P = J.p; f.add(inn);
@@ -95,18 +118,20 @@ const Figur = (() => {
     const sk = new T.Skeleton(KN, e.inv), G = e.geo, voll = bad ? !!z.brille : !(z.rucksack === 0 || z.tasche === 0), nimm = k => voll ? G[k] : ohne(e, k), form = [0, 0, 0, 0]; let kopfN = null;
     for (const k in G) { const g = nimm(k); if (!g.index.count) continue; const x = new T.SkinnedMesh(g, M[k]); x.name = 'figur-' + k; x.castShadow = k !== 'glas'; x.receiveShadow = k !== 'glas'; x.frustumCulled = false; x.raycast = () => {}; if (k === 'glas') x.userData.keinAO = true; x.bind(sk, W0); f.add(x); if (k === 'kopf') { x.morphTargetInfluences = form; kopfN = x; } }
     // Müdes Gesicht (Mama auf dem Sofa): Lider halb zu
-    const matt = z.form === 'mareikematt' ? .42 : 0, stell = (k, w) => { const F = FORM[k] || RUHE; for (let i = 0; i < 4; i++) { let q = F[i]; if (matt) q = i === 2 ? Math.max(matt, q) : i === 1 ? -.25 : q; form[i] += (q - form[i]) * w; } };
+    const L = EIGENFORM[e.id] || FORM, matt = z.form === 'mareikematt' ? .42 : 0, stell = (k, w) => { const F = L[k] || L[0]; for (let i = 0; i < 4; i++) { let q = F[i]; if (matt) q = i === 2 ? Math.max(matt, q) : i === 1 ? -.25 : q; form[i] += (q - form[i]) * w; } };
     const skal = o.groesse || J.groesse, u = f.userData = { arm, bein, ell, knie, kopf: kb, hoehe: J.hoehe * skal, t0: zuf(0, 9), inn, augen: J.augen, groesse: skal, figur3d: e.stufe, kopfMitte: new T.Vector3(...J.KO).sub(kb.position), kopfMass: J.KE * (e.id === 'lars' ? 1.45 : 1) };
     inn.scale.setScalar(skal); u.mimik = k => stell(k, 1); u.auf = () => stell(0, 1); let zuletzt = 0;
     u.gesicht = k => { const n = performance.now(), dt = Math.min(.2, (n - zuletzt) / 1000); zuletzt = n; stell(k, k === 1 ? .7 : Math.min(1, dt * 16)); };
+    // Punkt zwischen den Augen, bewegt sich mit dem Kopf (z. B. für die Kamera beim Anruf)
+    u.augenmitte = gr([0, J.augen - P[9][1], J.KO[2] - P[9][2] + J.KE * 1.15], kb);
     stell(0, 1); u.fein3d = 1; return f;
   }
   // ---------- Laden ----------
   const datei = n => new Promise(ok => { const s = document.createElement('script'); s.src = n; s.async = true; s.onload = () => ok(true); s.onerror = () => { s.remove(); ok(false); }; document.head.append(s); });
   const lade = {}; const hole = (n, st, ids) => lade[n] ||= (async () => { for (let i = 0; i < 3; i++) { if (await datei(n + (i ? '?' + i : ''))) { await Promise.all(ids.map(k => D[st][k]?.warte)); return true; } await new Promise(r => setTimeout(r, 600 * (i + 1))); } delete lade[n]; return false; })();
-  const klein = () => hole('figuren-klein.js', 'klein', NAMEN), nah = id => hole('figur-' + id + '.js', 'nah', [id]);
+  const klein = () => hole('figuren-klein.js', 'klein', NAMEN), nah = id => id === 'lars' ? Lars3D.laden() : hole('figur-' + id + '.js', 'nah', [id]);
   let lauf = null, fertig = 0; const alle = () => lauf ||= (async () => { const w = window.S?.wer, L = [...NAMEN].sort((a, b) => (b === w) - (a === w)); for (const n of L) { await nah(n); fertig++; } })();
   // Grafikspeicher freigeben: Die großen Bilder braucht nur ein Spiel, nicht das Haus. Beim nächsten Spiel lädt three.js sie von selbst wieder hoch.
-  function leeren() { for (const k in D.nah) { const e = D.nah[k]; if (!e.geo) continue; e.tex.dispose(); for (const g in e.geo) e.geo[g].dispose(); for (const g of ['_leib', '_kopf', '_glas']) e[g]?.dispose(); } }
-  return { daten, mensch, klein, nah, alle, leeren, da: (id, st = 'nah') => !!da(id, st), get anteil() { return fertig / NAMEN.length; }, get bereit() { return fertig >= NAMEN.length; }, NAMEN };
+  function leeren() { Lars3D.leeren(); for (const k in D.nah) { const e = D.nah[k]; if (!e.geo) continue; e.tex.dispose(); for (const g in e.geo) e.geo[g].dispose(); for (const g of ['_leib', '_kopf', '_glas']) e[g]?.dispose(); } }
+  return { daten, mensch, klein, nah, alle, leeren, da: (id, st = 'nah') => id === 'lars' && st === 'nah' ? Lars3D.da : !!da(id, st), get anteil() { return fertig / NAMEN.length; }, get bereit() { return fertig >= NAMEN.length; }, NAMEN };
 })();

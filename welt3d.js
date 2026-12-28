@@ -39,7 +39,7 @@ const World = (() => {
   // Kleine Bilder für Karten und Sprechblasen: Modell einmal fotografieren.
   // Fertige Bilder merkt sich das Gerät (IndexedDB), damit es beim nächsten Öffnen nicht jede Figur neu bauen muss.
   // BILD_V hochzählen, sobald sich Aussehen von Figuren, Tieren oder Sachen ändert – dann werden alle Bilder neu gemalt.
-  const BILD_V = '2026-12-28a', FERTIG = window.FIGURENBILDER || {}, bilderC = { ...FERTIG }; let fs, fc, db = null;
+  const BILD_V = '2026-12-28d', FERTIG = window.FIGURENBILDER || {}, bilderC = { ...FERTIG }; let fs, fc, db = null;
   const lager = () => db ||= new Promise(ok => { try { const q = indexedDB.open('flucht-bilder', 1); q.onupgradeneeded = () => q.result.createObjectStore('b'); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); } catch { ok(null); } });
   async function bilderLaden() {
     const d = await lager(); if (!d) return;

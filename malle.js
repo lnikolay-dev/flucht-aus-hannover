@@ -20,7 +20,7 @@ const MLIEDER = typeof ECHTE_LIEDER !== 'undefined' ? ECHTE_LIEDER.malle : [
     ['dann springt er in die Wel-len rein', 'e4 g4 g4 a4 g4 c5.0.5 h4.0.5 a4.2', 'C Am', 1], ['und plantscht im gan-zen Meer!', 'f4 f4 e4 d4 e4 d4.3', 'Dm G', 1],
     ['Ty-son tanzt, Ty-son tanzt,', 'c5 a4 c5.2 c5 a4 c5.2', 'F C', 0, 1], ['mit dem Po im Takt!', 'g4 a4 h4 c5 d5.4', 'G C', 0, 1],
     ['Ty-son tanzt, Ty-son tanzt,', 'c5 a4 c5.2 c5 a4 c5.2', 'F C', 0, 1], ['bis die Win-del knackt!', 'd5 c5 h4 g4 c5.4', 'G C', 0, 1]] },
-  { id: 'lars', name: 'Onkel Lars, der Schlagerstar', bpm: 128, was: 'Mit Kappe, Pilotenbrille und den flachsten Witzen', art: 'disco', z: [
+  { id: 'lars', name: 'Onkel Lars, der Schlagerstar', bpm: 128, was: 'Mit Pilotenbrille, Hufeisenkette und den flachsten Witzen', art: 'disco', z: [
     ['Er trägt die Kap-pe schief,', 'c5 c5 a4 a4 g4 e4.3', 'C Am', 1], ['die Bril-le blitzt im Licht,', 'f4 f4 a4 a4 g4 d4.3', 'Dm G', 1],
     ['und wenn er auf die Büh-ne geht,', 'c5 c5 a4 a4 g4 a4.0.5 h4.0.5 c5.2', 'C Am', 1], ['dann glaubst du’s ein-fach nicht!', 'f4 f4 e4 d4 e4 c4.3', 'Dm G', 1],
     ['On-kel Lars, der Schla-ger-star,', 'c5 c5 a4 g4 c5 c5 d5.2', 'C F', 0, 1], ['singt so laut er kann!', 'a4 a4 g4 f4 g4.4', 'G C', 0, 1],

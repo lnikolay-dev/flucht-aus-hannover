@@ -19,8 +19,8 @@ const Spiel = (() => {
   }
   function ort(v) { const p = v.clone().project(cam); return [(p.x + 1) / 2 * host.clientWidth, (1 - p.y) / 2 * host.clientHeight]; }
   function wort(t, v, kl = '') { const [x, y] = v.isVector3 ? ort(v) : v, d = document.createElement('div'); d.className = 'wort ' + kl; d.textContent = t; worte.append(d); const b = d.offsetWidth / 2 + 8; d.style.left = klemm(x, b, host.clientWidth - b) + 'px'; d.style.top = klemm(y, 120, host.clientHeight - 60) + 'px'; setTimeout(() => d.remove(), kl.includes('lang') ? 2800 : 1300); }
-  // Kamera: w und h müssen ins Bild passen, egal wie das Handy gehalten wird. oben/unten: Platz für Anzeigen in Anteilen
-  function blick(o) { const asp = host.clientWidth / Math.max(1, host.clientHeight), tn = Math.tan(17 * Math.PI / 180), frei = 1 - (o.oben ?? .14) - (o.unten ?? .04), d = Math.max(o.h / 2 / tn / frei, o.w / 2 / (tn * asp)), r = v3(...o.von).normalize(), z = v3(...o.auf); cam.position.copy(z).addScaledVector(r, d); cam.lookAt(z); const sh = ((o.oben ?? .14) - (o.unten ?? .04)) / 2; cam.setViewOffset(1000, 1000, 0, -sh * 1000, 1000, 1000); cam.aspect = asp; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+  // Kamera: w und h müssen ins Bild passen, egal wie das Handy gehalten wird. oben/unten: Platz für Anzeigen in Anteilen, links: so viel rückt das Bild nach links
+  function blick(o) { const asp = host.clientWidth / Math.max(1, host.clientHeight), tn = Math.tan(17 * Math.PI / 180), frei = 1 - (o.oben ?? .14) - (o.unten ?? .04), d = Math.max(o.h / 2 / tn / frei, o.w / 2 / (tn * asp)), r = v3(...o.von).normalize(), z = v3(...o.auf); cam.position.copy(z).addScaledVector(r, d); cam.lookAt(z); const sh = ((o.oben ?? .14) - (o.unten ?? .04)) / 2; cam.setViewOffset(1000, 1000, (o.links || 0) * 1000, -sh * 1000, 1000, 1000); cam.aspect = asp; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
   const strahl = (x, y) => { nd.set(x / host.clientWidth * 2 - 1, 1 - y / host.clientHeight * 2); ray.setFromCamera(nd, cam); return ray; };
   const ebene = (p, y = 0) => { pl.constant = -y; return strahl(p.x, p.y).ray.intersectPlane(pl, v3(0, 0, 0)); };
   const wand = (p, z = 0) => strahl(p.x, p.y).ray.intersectPlane(new T.Plane(v3(0, 0, 1), -z), v3(0, 0, 0));
@@ -31,7 +31,7 @@ const Spiel = (() => {
   const FIGL = { schwimmen: ['johanna-bad', 'paulina-bad', 'fanny'] }, NURKIND = ['streicheln', 'fuettern', 'ball', 'haufen', 'gassi', 'windel']; let wartet = 0;
   // danach: läuft, sobald das Spiel wirklich da ist (nach dem Ladebalken), z. B. für das erste Spiel ohne Uhr
   function start(id, danach) {
-    const n = [...new Set(NURKIND.includes(id) ? [S.wer] : [S.wer, 'johanna', 'paulina', 'mareike', ...(FIGL[id] || ['lars', 'fanny', 'dagmar', 'ulrich', 'mia', 'ben'])])].filter(k => FAMILIE[k] || k.includes('-') || k === 'mia' || k === 'ben'), fehlt = () => n.filter(k => !Figur.da(k)).length;
+    const n = [...new Set(id === 'lars' ? [S.wer, Anruf.o?.w || 'lars'] : NURKIND.includes(id) ? [S.wer] : [S.wer, 'johanna', 'paulina', 'mareike', ...(FIGL[id] || ['lars', 'fanny', 'dagmar', 'ulrich', 'mia', 'ben'])])].filter(k => FAMILIE[k] || k.includes('-') || k === 'mia' || k === 'ben'), fehlt = () => n.filter(k => !Figur.da(k)).length;
     const los = () => { wartet = 0; $('figlade')?.remove(); startJetzt(id); danach?.(); }; if (!fehlt()) return los(); if (wartet) return; wartet = 1;
     const e = document.createElement('div'); e.id = 'figlade'; e.setAttribute('role', 'status'); e.innerHTML = '<b>Gleich geht es los!</b><p>Alle ziehen noch schnell ihre Schuhe an.</p><span class="balken"><i></i></span>'; document.body.append(e);
     const t0 = Date.now(), b = e.querySelector('i'); Promise.all(n.map(k => Figur.nah(k))).then(() => { t = 1; }); let t = 0;
@@ -52,7 +52,7 @@ const Spiel = (() => {
   function bild(ts) {
     raf = requestAnimationFrame(bild); const dt = Math.min(.05, prev ? (ts - prev) / 1000 : .016); prev = ts; if (!g || pau) return; blick(g.d.blick(g)); if (g.wart) { if (g.wart === 1) { g.wart = 2; g.d.step(g, .001); } World.draw(sc, cam, dt); return; }
     g.t += dt; if (!g.aus) { if (g.dauer) { const r = Math.max(0, g.dauer - g.t); $('guhr').textContent = Math.ceil(r); $('guhr').classList.toggle('knapp', r < 10); if (r <= 0) ende(g.d.zeit ? g.d.zeit(g) : g.q || 0); } } else if ((g.warte -= dt) < 0) { const q = g.q, id = g.id; const f = g.fakt; aus(); fertig(id, q, f); return; }
-    g.d.step(g, dt); fx.step(dt, World.r.domElement.height); World.draw(sc, cam, dt);
+    g.d.step(g, dt); fx.step(dt, World.r.domElement.height); World.draw(sc, cam, dt); g?.d.danach?.(g); // danach: z. B. das eigene Bild im Videoanruf
   }
   function ende(q, t) { if (!g || g.aus) return; g.aus = true; g.q = klemm(q, 0, 1); g.warte = 1.7; gui.innerHTML = ''; tipp(t || (q > .85 ? 'Wahnsinn!' : q > .6 ? 'Stark gemacht!' : q > .3 ? 'Gut gemacht!' : 'Schön, dass du es probiert hast!'), 0); if (q > .3) Snd.fanfare(); Snd.buzz(40); g.d.jubel?.(g); }
   function aus() { cancelAnimationFrame(raf); clearTimeout(tz); $('gneu')?.remove(); if (!g) return; g.d.ende?.(g); sc.remove(g.root); K.trash(g.root); g = null; Figur.leeren(); box.hidden = true; gui.innerHTML = ''; }

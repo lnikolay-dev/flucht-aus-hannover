@@ -302,7 +302,7 @@ const ECHTE_LIEDER = {
       ["Ty-son tanzt, Ty-son tanzt,", 1, "105.79:0.34:68 106.14:0.55:71 106.70:0.31:69 107.62:0.05:69 107.68:0.31:69 108.36:0.49:69"],
       ["bis die Win-del knackt!", 1, "109.54:0.22:59 110.00:0.52:61 110.54:1.09:62 111.64:0.42:59 112.07:0.13:57"],
     ] },
-    { "id": "lars", "name": "Onkel Lars, der Schlagerstar", "was": "Mit Kappe, Pilotenbrille und den flachsten Witzen", "stil": "Partyschlager (Schlager-Pop)", "bpm": 129.2, "b0": 0.204, "dauer": 122.75, "ref1": [22.64, 44.19], "mp3": {"karaoke": "musik/malle-lars-karaoke.mp3", "stimme": "musik/malle-lars-stimme.mp3"}, z: [
+    { "id": "lars", "name": "Onkel Lars, der Schlagerstar", "was": "Mit Pilotenbrille, Hufeisenkette und den flachsten Witzen", "stil": "Partyschlager (Schlager-Pop)", "bpm": 129.2, "b0": 0.204, "dauer": 122.75, "ref1": [22.64, 44.19], "mp3": {"karaoke": "musik/malle-lars-karaoke.mp3", "stimme": "musik/malle-lars-stimme.mp3"}, z: [
       ["Die Kap-pe auf, mit Lars da-rauf,", 0, "8.31:0.12:60 8.44:0.12:64 8.79:0.40:64 9.20:0.11:64 9.31:0.19:64 9.51:0.17:64 9.73:0.42:60 10.16:0.07:60"],
       ["die Bril-le gold und cool,", 0, "10.24:0.16:60 10.41:0.05:61 10.47:0.41:61 10.89:0.25:62 11.15:0.17:64 11.38:0.41:64"],
       ["er lacht so breit wie'n Dis-co-licht", 0, "12.04:0.04:59 12.09:0.36:59 12.57:0.20:59 12.78:0.28:59 13.07:0.19:59 13.27:0.13:59 13.47:0.05:62 13.53:0.45:62"],

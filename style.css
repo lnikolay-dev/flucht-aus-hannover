@@ -1920,3 +1920,118 @@ body:has(#modal:not([hidden])) #ruf{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#einf,.ef-dunkel,.ef-karte,.ef-karte.an{transition:none;transform:none}.wink{animation:none}}
 /* Kopf der Nachrichten-, Besuchs- und Geschenkkarten: runde Ecken wie alles andere */
 .klingelt.tuer,.klingelt.nachr,.klingelt.geschenk{border-radius:22px}
+/* ---------- Videoanruf ----------
+   Das Gegenüber füllt den ganzen Bildschirm. Darauf: Name und Zeit, Auflegen, Untertitel, Antworten, eigenes Bild (anruf-video.js).
+   --hoch = Höhe von Untertitel und Knöpfen, --frei = freie Höhe für das Gesicht, --tast = Bildschirmtastatur */
+#game.g-lars{background:#0f1f2b}
+.g-lars .gkopf{left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));max-width:none;justify-content:space-between}
+.g-lars .gkopf>div{flex:0 1 auto;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;min-height:48px;padding:6px 16px;border-radius:24px;background:#10232ab8;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:none;cursor:default}
+.g-lars .gkopf b{font:400 19px/1.2 var(--titel)}
+.g-lars.ziel .gkopf>div{border-radius:20px;padding:7px 16px 9px}
+.g-lars.ziel .gkopf p{flex:1 0 100%;min-width:min(220px,52vw);margin:0}
+.rufzeit{display:inline-flex;align-items:center;gap:6px;font:800 15px/1 Nunito,sans-serif;font-variant-numeric:tabular-nums;color:#e4fff2;white-space:nowrap}
+.rufzeit::before{content:"";width:9px;height:9px;border-radius:50%;background:#ffc928}
+.rufzeit.an::before{background:#5fe39a}
+.g-lars #gweg{width:52px;height:52px;background:#dc3340;color:#fff}
+#game.g-lars .tel{left:0;right:0;top:auto;bottom:var(--tast,0px);width:auto;height:calc(var(--hoch,300px) - var(--tast,0px));max-width:none;margin:0;border-radius:0;background:none;box-shadow:none;isolation:isolate}
+/* Dunkler Verlauf hinter Untertitel und Knöpfen. Er beginnt unter dem eigenen Bild */
+#game.g-lars .tel::before{content:"";position:absolute;inset:0 0 calc(-1*var(--tast,0px));z-index:-1;pointer-events:none;background:linear-gradient(#06121b00,#06121b80 34%,#06121bd9)}
+#game.g-lars .tchat{background:none;border-radius:0;box-shadow:none;flex:0 1 auto;max-width:640px;width:100%;margin:0 auto;padding:4px 12px 8px;gap:6px;align-items:center;-webkit-mask:none;mask:none;overscroll-behavior:contain}
+#game.g-lars .tchat>:first-child{margin-top:0}
+#game.g-lars .bz{max-width:100%;margin:0;display:none;align-self:center;transform-origin:50% 100%}
+#game.g-lars .bz .pf{display:none}
+#game.g-lars .bz.satz,#game.g-lars .bz.denkt{display:flex}
+#game.g-lars .bz p{border-radius:14px;padding:9px 15px 10px;font:800 18px/1.32 Nunito,sans-serif;text-align:center;text-wrap:balance;color:#fff;background:#081721db;box-shadow:none}
+#game.g-lars .bz.ich p{background:#0f5c3de0}
+#game.g-lars .bz.witz p{font:400 20px/1.25 var(--titel);border:0;box-shadow:inset 0 0 0 2px var(--gelb)}
+#game.g-lars .bz.pointe p{background:var(--gelb);color:var(--tinte);font:400 21px/1.2 var(--titel);padding:10px 16px 11px}
+#game.g-lars .bz.pointe p small{display:block;font:800 14px/1.25 Nunito,sans-serif;color:#5a4300;margin-bottom:4px}
+#game.g-lars .bz.auftr p{background:linear-gradient(#2c7355,#1f5842);box-shadow:inset 0 0 0 2px #7fe0b0}
+#game.g-lars .bz.auftr em{justify-content:center}
+#game.g-lars .tknopf{flex:none;width:100%;max-width:640px;margin:0 auto;gap:8px;padding:2px 12px calc(12px + var(--sb))}
+#game.g-lars .tknopf.mess{position:absolute;left:0;right:0;visibility:hidden;pointer-events:none}
+#game.g-lars .tknopf:empty{padding:0}
+#game.g-lars .tknopf .knopf{border-radius:16px;text-wrap:balance}
+.vleiste{position:absolute;left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));bottom:0;display:flex;align-items:flex-end;gap:9px;pointer-events:none;opacity:0;transform:translateY(calc(-1*var(--hoch,300px) - 6px));transition:transform .34s var(--aus),opacity .3s}
+.vleiste.an{opacity:1}
+.vleiste:not(.an) button{visibility:hidden}
+#game.g-lars .vorl{position:static;flex:none;width:48px;height:48px;background:#10232ac9}
+#game.g-lars .vorl[aria-pressed=true]{background:#167a4c}
+.vverlauf{flex:none;min-height:48px;padding:0 17px;border-radius:24px;background:#10232ac9;color:#fff;font:800 16px/1 Nunito,sans-serif;transition:transform .16s var(--aus)}
+.vverlauf:active,.vleiste .selbst:active{transform:scale(.96)}
+/* Eigenes Bild: Den Inhalt malt die Spielgrafik genau an diese Stelle, der Knopf ist nur der Rahmen */
+.vleiste .selbst{position:relative;margin-left:auto;flex:none;width:min(21vw,98px,calc(var(--frei,300px)*.42));aspect-ratio:3/4;border-radius:14px;box-shadow:0 0 0 2px #ffffffd9,0 6px 18px #06121b80;overflow:hidden;transition:width .26s var(--aus)}
+.vleiste .selbst.nah{width:min(32vw,160px,calc(var(--frei,300px)*.4))}
+.vleiste .selbst.weg{display:none}
+.vleiste .selbst span{position:absolute;inset:auto 0 0;padding:12px 4px 5px;text-align:center;font:800 13px/1 Nunito,sans-serif;color:#fff;background:linear-gradient(#0000,#06121bb8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Verbindungsaufbau */
+.vverb{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:12px;color:#fff;text-align:center;background:#14304a;overflow:hidden;transition:opacity .4s}
+.vverb::before{content:"";position:absolute;inset:-30px;background:linear-gradient(#0a1c2c66,#0a1c2ccc),var(--vb,none) center/cover;filter:blur(9px)}
+.vverb>*{position:relative}
+.vverb .pf{width:min(42vw,26vh,190px);height:auto;aspect-ratio:1;border-radius:50%;border:4px solid #fff;background:linear-gradient(#8fd0ff,#d5efff);box-shadow:0 0 0 12px #ffffff2b,0 0 0 26px #ffffff14;margin-bottom:24px;animation:klingel 1.1s infinite}
+.vverb.dran .pf{animation:none}
+.vverb b{font:400 32px/1.1 var(--titel)}
+.vverb span{font:800 17px/1.2 Nunito,sans-serif;color:#dcecff}
+.vverb.aus{opacity:0;pointer-events:none}
+.g-lars:has(.vverb:not(.aus)) .gkopf{z-index:3}
+.g-lars:has(.vverb:not(.aus)) .gkopf>div{visibility:hidden}
+/* Verlauf: das ganze Gespräch zum Nachlesen */
+#game.g-lars.verlauf .tel{top:calc(72px + var(--st));height:auto}
+#game.g-lars.verlauf .tel::before{background:#0b1c27e8;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#game.g-lars.verlauf .tchat{flex:1;align-items:stretch;padding:14px 14px 70px}
+#game.g-lars.verlauf .tchat>:first-child{margin-top:auto}
+#game.g-lars.verlauf .bz{display:flex;max-width:90%;align-self:flex-start;animation:none}
+#game.g-lars.verlauf .bz.ich{align-self:flex-end}
+#game.g-lars.verlauf .bz.tippt:not(.denkt){display:none}
+#game.g-lars.verlauf .bz .pf{display:block;width:40px;height:40px}
+#game.g-lars.verlauf .bz p{text-align:left;font-size:17px;background:#ffffff1f}
+#game.g-lars.verlauf .bz.ich p{background:#17784d}
+#game.g-lars.verlauf .bz.pointe p{background:var(--gelb)}
+#game.g-lars.verlauf .tknopf{display:none}
+#game.g-lars.verlauf .vleiste{transform:none;bottom:calc(12px + var(--sb))}
+#game.g-lars.verlauf .selbst{display:none}
+#game.g-lars.tastatur .vleiste{display:none}
+/* Quer und am Computer: Gespräch rechts, Gesicht links, eigenes Bild unten daneben */
+#game.g-lars.neben .tel{left:auto;right:max(12px,env(safe-area-inset-right,0px));top:calc(68px + var(--st));bottom:0;height:auto;width:clamp(330px,42vw,500px);justify-content:flex-end}
+#game.g-lars.neben .tel::before{inset:auto -40px 0 -60px;height:100%;background:linear-gradient(90deg,#06121b00,#06121b8c 30%,#06121bb8);-webkit-mask:linear-gradient(#0000,#000 30%);mask:linear-gradient(#0000,#000 30%)}
+#game.g-lars.neben .tchat{padding:4px 0 8px}
+#game.g-lars.neben .tknopf{padding:2px 0 calc(12px + var(--sb))}
+#game.g-lars.neben .vleiste{right:calc(max(12px,env(safe-area-inset-right,0px)) + clamp(330px,42vw,500px) + 14px);bottom:calc(12px + var(--sb));transform:none}
+#game.g-lars.neben .selbst{width:clamp(70px,15vh,130px)}
+#game.g-lars.neben .selbst.nah{width:clamp(120px,27vh,220px)}
+#game.g-lars.neben.tastatur .tel{bottom:var(--tast,0px)}
+#game.g-lars.neben.tastatur .vleiste{bottom:calc(8px + var(--tast,0px))}
+#game.g-lars.neben.verlauf .tchat{padding:14px 14px 12px}
+#game.g-lars.neben.verlauf .tel::before{inset:0;height:auto;border-radius:20px 20px 0 0;-webkit-mask:none;mask:none;background:#0b1c27e8}
+#game.g-lars.neben.verlauf .selbst{display:block}
+#game.g-lars .tfrei .knopf{grid-column:auto;min-width:58px}
+#game.g-lars.tastatur .tknopf{padding-bottom:8px}
+#game.g-lars.tastatur .tknopf .knopf[data-g=zurueck]{display:none}
+@media(orientation:portrait) and (max-height:700px),(max-width:350px){
+#game.g-lars .tknopf{gap:6px}
+#game.g-lars .tknopf .knopf{min-height:44px;font-size:15.5px;line-height:1.15;padding:4px 9px 7px}
+#game.g-lars .tknopf .halb{font-size:14px}
+#game.g-lars .tknopf .gross{font-size:19px}
+#game.g-lars .bz p{font-size:16.5px;padding:7px 12px 8px}
+#game.g-lars .bz.witz p{font-size:18px}
+#game.g-lars .bz.pointe p{font-size:18.5px}
+#game.g-lars .bz.auftr em{margin-top:4px}
+}
+@media(max-height:560px) and (orientation:landscape){
+#game.g-lars .gkopf{top:calc(8px + var(--st))}
+#game.g-lars.neben .tel{top:calc(62px + var(--st))}
+#game.g-lars .tknopf{gap:6px}
+#game.g-lars .tknopf .knopf{min-height:42px;font-size:15.5px;padding:3px 10px 6px}
+#game.g-lars .tknopf .halb{font-size:14.5px}
+#game.g-lars .tknopf .gross{font-size:18.5px}
+#game.g-lars.neben .tknopf{padding-bottom:calc(8px + var(--sb))}
+#game.g-lars .bz p{font-size:16.5px;padding:7px 13px 8px}
+#game.g-lars .bz.pointe p{font-size:19px}
+.vverb{gap:6px}.vverb .pf{margin-bottom:18px}
+}
+/* Sehr kleine Handys: „Verlauf“ nur als Symbol, damit die Kette frei bleibt */
+@media(max-width:350px){.vverlauf[aria-expanded=false]{width:48px;padding:0;font-size:0;position:relative}.vverlauf[aria-expanded=false]::before{content:"";position:absolute;inset:13px;background:#fff;-webkit-mask:var(--vs) center/contain no-repeat;mask:var(--vs) center/contain no-repeat;--vs:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 3h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-8l-6 5v-5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 4v2h10V7zm0 4v2h7v-2z' fill-rule='evenodd'/%3E%3C/svg%3E")}}
+/* Es klingelt: Onkel Lars ruft an, hinter ihm schon verschwommen die Berge */
+#blatt.handy:has(.klingelt:not(.nachr,.tuer,.geschenk,.tym)+.annehm){background:linear-gradient(#0d2b4a40,#0b1f35bf 62%,#0b1f35f2),url(anruf-bilder/alpen.jpg) 50% 40%/cover #1c3f63}
+.klingelt:not(.nachr,.tuer,.geschenk,.tym):has(+.annehm) :is(p,h2){text-shadow:0 2px 10px #06182ab3}
+@media(prefers-reduced-motion:reduce){.vleiste,.vleiste .selbst{transition:none}.vverb .pf{animation:none}}
