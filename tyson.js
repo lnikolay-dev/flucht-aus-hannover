@@ -66,7 +66,13 @@ const Bulldogge = (() => {
     const fN = feld(NASE, 'z'), nz = farbe(netz(fN, [.38, -.1, -.16], [.62, .12, .16], .0075), (x, y, z, nx, ny, nz) => zu(fN, tmp.copy(NASF).lerp(SCHWARZ, .5 * rausch(x * 60, y * 60, z * 60)), x, y, z, nx, ny, nz, .03, .12));
     // Strichrichtung: am Körper nach hinten unten, am Kopf vom Gesicht weg
     const hR = haerchen(r, 26000, .04, .0032, (x, y, z) => y < .05 ? null : [-1 + .9 * stufe(.8, .5, y), -.35 - 1.6 * stufe(.8, .5, y), 0, y < .5 ? .7 : 1], .4, .17), hK = haerchen(k, 15000, .026, .0022, (x, y, z) => { const a = Math.abs(z); if (Math.hypot(x - .38, y - .07, a - .265) < .085 || (x > .4 && a < .13 && y > -.08 && y < .08) || (x > .15 && anMaul(y, a) < .012)) return null; return y < .03 && x > .2 ? [-.5, -.8, Math.sign(z) * .8] : [-.9, y > .2 ? .35 : -.3, Math.sign(z) * .5]; }, .4, .2);
-    return FORM = { k, r, nz, hR, hK, o: [ohrG(false), ohrG(true)] };
+    const o = [ohrG(false), ohrG(true)];
+    // Kurze Haare an den Ohren
+    const flaum=o.map(g=>haerchen(g,1800,.019,.00155,(x,y,z)=>{
+      const rand=stufe(.045,.127,Math.abs(z-.06*y));
+      return [-.13,1,(z-.06*y)*5,.68+.48*rand]
+    },.36,.32));
+    return FORM = { k, r, nz, hR, hK, o, flaum };
   };
   // Wie stark folgt jeder Punkt welchem Knochen? 0 Rumpf, 1 Kopf, 2 bis 5 Beine
   function knochen(r, beine) {
@@ -75,7 +81,36 @@ const Bulldogge = (() => {
     r.setAttribute('skinIndex', new T.BufferAttribute(SI, 4)); r.setAttribute('skinWeight', new T.BufferAttribute(SG, 4));
   }
   // Auge: Weiß, bernsteinbraune Iris mit dunklem Rand, große Pupille, alles weich ineinander
-  const AG = {}; const auge = s => AG[s] ||= (() => { const g = new T.SphereGeometry(.0865, 44, 34), p = g.attributes.position, F = [], b = V(.9, .02, s * .43).normalize(), v = V(0, 0, 0), c = new T.Color(); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); const w = v.angleTo(b), r = rausch(v.x * 40, v.y * 40, v.z * 40); c.copy(C('#cfc4ba')).lerp(tmp.copy(C('#2a1710')), stufe(.9, .83, w)).lerp(tmp.copy(C('#a5692c')), stufe(.78, .66, w) * (.7 + .3 * r)).lerp(tmp.copy(C('#060405')), stufe(.46, .37, w)); F.push(c.r, c.g, c.b); } g.setAttribute('color', new T.Float32BufferAttribute(F, 3)); return g; })();
+  let augapfel;
+  function hornhaut(){
+    const m=new T.MeshStandardMaterial({roughness:.14,envMapIntensity:1.04});
+    m.customProgramCacheKey=()=>'tyson-hornhaut';
+    m.onBeforeCompile=s=>{
+      s.vertexShader='varying vec3 irisOrt;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+        irisOrt=position/.0865;
+      `);
+      s.fragmentShader='varying vec3 irisOrt;\n'+s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+        vec2 ir=irisOrt.zy;
+        float ab=length(ir),winkel=atan(ir.y,ir.x+.00001);
+        float px=max(.005,fwidth(ab));
+        float strahlen=sin(43.*winkel+ab*11.)+.57*sin(77.*winkel-ab*4.)+.4*cos(95.*winkel);
+        vec3 bernstein=mix(vec3(.085,.028,.009),vec3(.186,.073,.021),smoothstep(.41,.64,ab));
+        bernstein*=1.+.21*strahlen*(1.-smoothstep(.016,.09,px))-.45*ir.y;
+        vec3 ton=mix(vec3(.004,.002,.003),bernstein,smoothstep(.46-px,.485+px,ab));
+        ton=mix(ton,vec3(.019,.008,.006),smoothstep(.62,.735,ab));
+        ton=mix(ton,vec3(.235,.175,.133),smoothstep(.755-px,.81+px,ab));
+        diffuseColor.rgb*=mix(vec3(.28,.18,.15),ton,smoothstep(.0,.32,irisOrt.x));
+      `).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+        vec3 spiegel=reflect(-normalize(vViewPosition),normal);
+        float fleck=length(spiegel.xy-vec2(-.34,.51));
+        float rand=max(.022,fwidth(fleck));
+        float glanz=1.-smoothstep(.072,.124+rand,fleck);
+        float licht=1.-smoothstep(.035,.06+rand,length(spiegel.xy-vec2(.21,.30)));
+        totalEmissiveRadiance+=(vec3(.78,.89,1.)*glanz+.26*licht)*smoothstep(.1,.49,spiegel.z);
+      `);
+    };
+    return m
+  }
   // ---------- Windel: liegt genau auf dem Rumpf, geht mit Hüfte und Beinen mit ----------
   const WF = { blau: '#3f9bea', rosa: '#f0709f', gelb: '#f7b81c', gruen: '#37b673', gold: '#d99a1c' }, WGEO = {}, weichmax = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.max(a, b) + h * h * k * .25; }, saum = () => .56, loch = (x, y, a) => .3 - Math.hypot(x + .52, (y - .6) * .86) - (1 - stufe(.1, .2, a)) * .5; // Beinausschnitt
   function windelG(fa, voll) {
@@ -95,12 +130,32 @@ const Bulldogge = (() => {
     const gr = (p, ziel = inn) => { const g = new T.Group(); g.position.set(...p); ziel.add(g); return g; }, netzM = (g, m, ziel) => { const x = new T.Mesh(g, m); x.castShadow = x.receiveShadow = true; ziel.add(x); return x; };
     const hk = gr(HK), bein = [[...BV], [BV[0], BV[1], -BV[2]], [...BH], [BH[0], BH[1], -BH[2]]].map(p => gr(p)), sch = gr(SW);
     // Kopf
-    netzM(F.k, FELL, hk); netzM(F.hK, HAARM, hk).castShadow = false; netzM(F.nz, NASM ||= Optik.fein(new T.MeshStandardMaterial({ vertexColors: true, roughness: .5 }), 'haut'), hk); const d = new T.Group();
-    AUGM ||= new T.MeshStandardMaterial({ vertexColors: true, roughness: .04, envMapIntensity: 1.7 }); for (const s of [1, -1]) { const q = [.303, .07, s * .214]; netzM(auge(s), AUGM, hk).position.set(...q); sp(d, M('#ffffff', { e: '#ffffff' }), .0125, [q[0] + .076, q[1] + .033, q[2] + s * .012]); put(d, new T.SphereGeometry(.0915, 26, 12, 0, 6.2832, 0, PI / 2), M('#241b17', { roughness: .6 }), q, [s * -.22, 0, PI - .56]); }
-    cp(d, M('#efe6cf', { roughness: .3 }), [.0085, .018], [.452, -.168, .05], [0, 0, -.2]); for (const s of [1, -1]) for (let i = 0; i < 4; i++) cp(d, M('#2a2320'), [.0022, .14], [.4 - i * .02, -.09 - i * .02, s * (.27 + i * .004)], [s * (1.2 + i * .14), 0, .25]); hk.add(bake(d));
+    netzM(F.k, FELL, hk); netzM(F.hK, HAARM, hk).castShadow = false; netzM(F.nz, NASM ||= Optik.fein(new T.MeshStandardMaterial({ vertexColors: true, roughness: .31 }), 'hundenase'), hk); const d = new T.Group();
+    AUGM ||= hornhaut(); augapfel ||= new T.SphereGeometry(.0865, 40, 28); for (const s of [1, -1]) { const q = [.303, .07, s * .214]; const ga = netzM(augapfel, AUGM, hk); ga.position.set(...q); ga.rotation.set(0, s * -.33, .02, 'YXZ'); put(d, new T.SphereGeometry(.0915, 26, 12, 0, 6.2832, 0, PI / 2), M('#241b17', { roughness: .6 }), q, [s * -.22, 0, PI - .56]); }
+    cp(d, M('#efe6cf', { roughness: .3 }), [.0085, .018], [.452, -.168, .05], [0, 0, -.2]); 
+    // Tasthaare wachsen in versetzten Reihen und werden zur Spitze dünner.
+    for(const seite of [-1,1])for(let i=0;i<9;i++){
+      const reihe=i%3,oben=Math.floor(i/3),versatz=Math.sin(i*12.7+seite);
+      const x=.423-.032*reihe,y=-.082-.031*oben+.007*versatz;
+      const wurzel=V(x,y,seite*.17),laenge=.147+.016*reihe+.021*versatz;
+      const material=M(i%4===0?'#ab9783':'#4f443c',{roughness:.58});
+      let vor=wurzel;
+      for(let j=1;j<=6;j++){
+        const t=j/6;
+        const punkt=V(x+(.052-.041*reihe)*t-.046*t*t,
+          y+(.066-.039*oben)*t-.047*t*t,seite*(.17+laenge*t));
+        const strecke=punkt.clone().sub(vor);
+        const r=.0021-.00187*t;
+        const haar=new T.Mesh(new T.CylinderGeometry(r,r+.00187/6,strecke.length()+.00032,5,1,true),material);
+        haar.position.lerpVectors(vor,punkt,.5);
+        haar.quaternion.setFromUnitVectors(V(0,1,0),strecke.normalize());
+        d.add(haar);vor=punkt
+      }
+    }
+    hk.add(bake(d));
     const zunge = gr([.41, -.185, 0], hk), zk = new T.Group(); sp(zk, M('#e78a92', { roughness: .22 }), .075, [.03, -.045, 0], [.5, 1.15, .95], [0, 0, .35]); zunge.add(bake(zk)); zunge.visible = false;
     const lid = [1, -1].map(s => { const g = gr([.303, .07, s * .214], hk); put(g, new T.SphereGeometry(.0935, 26, 12, 0, 6.2832, 0, PI / 2), M('#1a1412', { roughness: .8, art: 'fell' })); g.rotation.x = s * .25; return g; });
-    const ohr = [1, -1].map((s, i) => { const g = gr([-.02, .345, s * .2], hk), m = netzM(F.o[i], FELL, g); m.material = OHR(); m.scale.z = s; m.rotation.set(s * .3, s * -.3, 0); return g; });
+    const ohr = [1, -1].map((s, i) => { const g = gr([-.02, .345, s * .2], hk), m = netzM(F.o[i], FELL, g); m.material = OHR(); netzM(F.flaum[i], OHM ||= new T.MeshStandardMaterial({ vertexColors: true, roughness: .72, side: T.DoubleSide }), m).castShadow = false; m.scale.z = s; m.rotation.set(s * .3, s * -.3, 0); return g; });
     // Krallen an den Pfoten
     bein.forEach((b, i) => { const s = i % 2 ? -1 : 1, g = new T.Group(), v = i < 2; for (let k = 0; k < 4; k++) { const z = (k - 1.5) * .062, w = -Math.abs(k - 1.5) * .022; cp(g, M(k % 3 ? '#e9c9b4' : '#8a7064', { roughness: .3 }), [.0125, .035], [(v ? .788 : -.364) + w - b.position.x, .035 - b.position.y, s * ((v ? .335 : .305) + z * (v ? 1 : .92)) - b.position.z], [0, 0, 1.05]); } b.add(bake(g)); });
     // Halsband aus Tau, wie auf den Fotos: gelb-orange mit Grün
@@ -125,7 +180,7 @@ const Bulldogge = (() => {
     };
     U.pose('', 0); return f;
   }
-  let OM; const OHR = () => OM ||= (() => { const m = Optik.fein(new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, side: T.DoubleSide }), 'haut'); return m; })();
+  let OM, OHM; const OHR = () => OM ||= (() => { const m = Optik.fein(new T.MeshStandardMaterial({ vertexColors: true, roughness: .78, side: T.DoubleSide }), 'haut'); return m; })();
   // Punkt auf dem Po, von hinten gesehen
   const po = (y, z) => { let x = -1.4; while (x < 0 && fR(x, y, z) > 0) x += .005; return [x, y, z]; };
   return { bau, po, WF };

@@ -26,7 +26,18 @@ const Spiel = (() => {
   const wand = (p, z = 0) => strahl(p.x, p.y).ray.intersectPlane(new T.Plane(v3(0, 0, 1), -z), v3(0, 0, 0));
   const triff = (p, l) => strahl(p.x, p.y).intersectObjects(l, true)[0];
   const stand = (k, t) => { $('gbalk').style.width = klemm(k, 0, 1) * 100 + '%'; if (t !== undefined) $('gzahl').textContent = t; };
-  function start(id) {
+  // Ein Spiel beginnt erst, wenn seine Figuren geladen sind. Sonst kommt kurz ein Balken. Nach 15 s geht es auch mit den kleinen Figuren los.
+  // Spiele nur mit Tyson und dem Kind selbst (darunter das allererste) warten auch nur auf diese eine Figur.
+  const FIGL = { schwimmen: ['johanna-bad', 'paulina-bad', 'fanny'] }, NURKIND = ['streicheln', 'fuettern', 'ball', 'haufen', 'gassi', 'windel']; let wartet = 0;
+  // danach: läuft, sobald das Spiel wirklich da ist (nach dem Ladebalken), z. B. für das erste Spiel ohne Uhr
+  function start(id, danach) {
+    const n = [...new Set(NURKIND.includes(id) ? [S.wer] : [S.wer, 'johanna', 'paulina', 'mareike', ...(FIGL[id] || ['lars', 'fanny', 'dagmar', 'ulrich', 'mia', 'ben'])])].filter(k => FAMILIE[k] || k.includes('-') || k === 'mia' || k === 'ben'), fehlt = () => n.filter(k => !Figur.da(k)).length;
+    const los = () => { wartet = 0; $('figlade')?.remove(); startJetzt(id); danach?.(); }; if (!fehlt()) return los(); if (wartet) return; wartet = 1;
+    const e = document.createElement('div'); e.id = 'figlade'; e.setAttribute('role', 'status'); e.innerHTML = '<b>Gleich geht es los!</b><p>Alle ziehen noch schnell ihre Schuhe an.</p><span class="balken"><i></i></span>'; document.body.append(e);
+    const t0 = Date.now(), b = e.querySelector('i'); Promise.all(n.map(k => Figur.nah(k))).then(() => { t = 1; }); let t = 0;
+    const q = () => { b.style.width = Math.round(100 * (1 - fehlt() / n.length)) + '%'; if (t || !fehlt() || Date.now() - t0 > 15000) return los(); setTimeout(q, 120); }; q();
+  }
+  function startJetzt(id) {
     buehne(); if (g) aus(); an = null; const d = SP[id], li = GAMES[id].lvv || id, lv = S.lv[li] || 0, schwer = klemm((S.p[GAMES[id].ber] ?? S.p[id] ?? 0) / 100, 0, 1);
     g = { id, d, lv, zeugs: li, gross: S.klasse === 'gross', schwer, t: 0, dauer: d.dauer || 0, aus: false, root: new T.Group(), figs: [] }; sc.add(g.root); { const c = sun.shadow.camera, s = d.schatten || 9; c.left = c.bottom = -s; c.right = c.top = s; c.updateProjectionMatrix(); } sc.userData = { sky: 1, ao: .5 }; Optik.him = ['#3f8fdb', '#bfe2f7']; sc.fog.near = 60; sun.position.set(-9, 20, 16); sun.target.position.set(0, 0, 0);
     box.hidden = false; box.className = 'g-' + id; gui.innerHTML = ''; worte.innerHTML = ''; $('gname').textContent = GAMES[id].name; stand(0, ''); $('guhr').hidden = !g.dauer; World.mount(host); letzt = ''; d.start(g); blick(d.blick(g)); zeug(); g.root.updateMatrixWorld(true); tipp(d.tipp(g), 8000); prev = 0; pau = false; cancelAnimationFrame(raf); raf = requestAnimationFrame(bild);
@@ -44,7 +55,7 @@ const Spiel = (() => {
     g.d.step(g, dt); fx.step(dt, World.r.domElement.height); World.draw(sc, cam, dt);
   }
   function ende(q, t) { if (!g || g.aus) return; g.aus = true; g.q = klemm(q, 0, 1); g.warte = 1.7; gui.innerHTML = ''; tipp(t || (q > .85 ? 'Wahnsinn!' : q > .6 ? 'Stark gemacht!' : q > .3 ? 'Gut gemacht!' : 'Schön, dass du es probiert hast!'), 0); if (q > .3) Snd.fanfare(); Snd.buzz(40); g.d.jubel?.(g); }
-  function aus() { cancelAnimationFrame(raf); clearTimeout(tz); $('gneu')?.remove(); if (!g) return; g.d.ende?.(g); sc.remove(g.root); K.trash(g.root); g = null; box.hidden = true; gui.innerHTML = ''; }
+  function aus() { cancelAnimationFrame(raf); clearTimeout(tz); $('gneu')?.remove(); if (!g) return; g.d.ende?.(g); sc.remove(g.root); K.trash(g.root); g = null; Figur.leeren(); box.hidden = true; gui.innerHTML = ''; }
   const pkt = e => { const r = host.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }; let an = null;
   host.addEventListener('pointerdown', e => { if (!g || g.aus) return; if (an !== null) { if (g.d.multi) g.d.down(g, pkt(e)); return; } an = e.pointerId; try { host.setPointerCapture(an); } catch {} const p = pkt(e); g.zuletzt = p; g.d.down?.(g, p); e.preventDefault(); });
   host.addEventListener('pointermove', e => { if (!g || g.aus || e.pointerId !== an) return; const p = pkt(e); g.d.move?.(g, p, g.zuletzt || p); g.zuletzt = p; });

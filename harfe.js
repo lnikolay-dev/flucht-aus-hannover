@@ -50,10 +50,17 @@ const hlName = t => t.replace(/\S+-\S+/g, w => `<span style="display:inline;whit
   const gesicht = (g, alle) => { if (typeof World === 'undefined' || !World.r) return; while (g.gs && g.gs.length) { const [f, i] = g.gs.shift(), tx = new Set(); f.userData.mimik(i); f.traverse(o => { if (o.material) nimm(o.material, tx); }); f.userData.mimik(0); for (const t of tx) World.r.initTexture(t); if (!alle) return; } };
   const GQ = []; let gqWer = '';
   const gPlan = () => { const s = typeof S !== 'undefined' && S && S.wer === 'johanna' ? 'paulina' : 'johanna'; if (gqWer === s) return; gqWer = s; GQ.length = 0; for (const i of [1, 2]) for (const w of ['mareike', s]) GQ.push({ w, i, s: 0 }); };
-  const gSchritt = () => { const q = GQ[0]; if (!q || typeof World === 'undefined' || !World.r || !World.r.initTexture || !Kopf.vor || typeof FAMILIE === 'undefined') return false; try { if (q.s === 0) q.t = Kopf.vor(FAMILIE[q.w], q.i); else if (q.s === 1) q.t.image.getContext('2d').getImageData(0, 0, 1, 1); else World.r.initTexture(q.t); } catch (e) { GQ.shift(); return true; } if (++q.s > 2) GQ.shift(); return true; };
+  const gSchritt = () => { const q = GQ[0]; if (!q || typeof World === 'undefined' || !World.r || !World.r.initTexture || !Kopf.vor || Figur.da('mareike', 'klein') || typeof FAMILIE === 'undefined') return false; try { if (q.s === 0) q.t = Kopf.vor(FAMILIE[q.w], q.i); else if (q.s === 1) q.t.image.getContext('2d').getImageData(0, 0, 1, 1); else World.r.initTexture(q.t); } catch (e) { GQ.shift(); return true; } if (++q.s > 2) GQ.shift(); return true; };
   const vorwaermen = (g, extra) => { const r = typeof World !== 'undefined' && World.r; if (!r || !r.initTexture) return; const tx = new Set(); while (gSchritt()); gesicht(g, 1); g.root.traverse(o => { if (o.material) [].concat(o.material).forEach(m => nimm(m, tx)); }); for (const t of tx) r.initTexture(t); if (extra) extra(true); try { r.compile(Spiel.sc, Spiel.cam); } catch {} if (extra) extra(false); };
   // Zuhörer werfen wie im Haus nur mit den Teilen mit Gelenken Schatten (Kopf, Haare, Zubehör nicht): spart viel Arbeit für die Grafik
   const ohneSchatten = f => f.traverse(o => { if (o.isMesh && !o.isSkinnedMesh) o.castShadow = false; });
+  // Frei zupfen: kein Lied, keine Punkte, nur ausprobieren. Hochkant 8 breite Saiten, quer und am Computer alle 15.
+  const freiN = () => Spiel.host.clientWidth >= 600 ? 15 : 8;
+  function frei(g, wieder) {
+    g.ph = 'frei'; g.falsch = g.ok = g.serie = 0; g.no = []; g.kug = []; g.lz = 0; const N = freiN(); if (g.N !== N) g.d.harfe(g, N);
+    Spiel.gui.innerHTML = `<div class="saiten n${N}">${[...Array(N)].map((_, i) => `<i data-s="${i}">${'cdefgah'[i % 7]}</i>`).join('')}</div><button class="knopf hell hl-buch" data-g="liste">Liederbuch</button>`; g.se = null;
+    $('gname').textContent = 'Frei zupfen'; Spiel.stand(0, `${N} Saiten`); g.d.leg(g); Snd.zupfVor?.([...Array(N)].map((_, i) => hz(i))); if (!wieder) Spiel.tipp('Zupf, was du magst! Du kannst auch über die Saiten streichen.', 4200);
+  }
   const BLICK = { von: [0, 0, 1], auf: [0, 2.6, 0], w: 4.5, h: 6.6, oben: .13, unten: .02 }; // fest, nicht jedes Bild neu
   Spiel.neu('harfe', {
     multi: 1, tipp: () => '', blick: () => BLICK,
@@ -73,7 +80,7 @@ const hlName = t => t.replace(/\S+-\S+/g, w => `<span style="display:inline;whit
       const zu = i => `<button class="knopf hell breit hl-lied zu" disabled><span>${hlName(LIEDER[i][0])}</span><i>${SCHLOSS}ab Level ${LIEDER[i][4]}</i></button>`;
       let html = ''; for (let s = L; s >= 1; s--) { const l = nr.filter(i => LIEDER[i][4] === s); if (l.length) html += `<h3>${s === L ? `Dein Level ${s}` : `Level ${s}`}</h3>${l.map(knopf).join('')}`; }
       const spaeter = nr.filter(i => LIEDER[i][4] > L), bald = spaeter.filter(i => LIEDER[i][4] <= L + 2).sort((a, b) => LIEDER[a][4] - LIEDER[b][4]), rest = spaeter.length - bald.length; if (bald.length) html += `<h3>Kommt noch</h3>${bald.map(zu).join('')}${rest ? `<p class="hl-mehr">Und noch ${rest} Lieder bis Level ${MAXL}.</p>` : ''}`;
-      Spiel.gui.innerHTML = `<div class="liedwahl hl-wahl"><div class="hl-kopf"><h2>Harfen-Level ${L}</h2><div class="hl-balken" role="img" aria-label="${ganz ? 'Höchstes Level' : `${h.p} von ${NEED[L]} Sternen`}"><i style="width:${ganz ? 100 : Math.round(h.p / NEED[L] * 100)}%"></i></div><small>${ganz ? 'Höchstes Level! Alle Lieder sind frei.' : `${h.p} von ${NEED[L]} Sternen bis Level ${L + 1}. Es zählen Lieder ab Level ${L}.`}</small></div><div class="hl-liste" data-mehr>${html}</div></div>`;
+      Spiel.gui.innerHTML = `<div class="liedwahl hl-wahl"><div class="hl-kopf"><h2>Harfen-Level ${L}</h2><div class="hl-balken" role="img" aria-label="${ganz ? 'Höchstes Level' : `${h.p} von ${NEED[L]} Sternen`}"><i style="width:${ganz ? 100 : Math.round(h.p / NEED[L] * 100)}%"></i></div><small>${ganz ? 'Höchstes Level! Alle Lieder sind frei.' : `${h.p} von ${NEED[L]} Sternen bis Level ${L + 1}. Es zählen Lieder ab Level ${L}.`}</small></div><div class="hl-liste" data-mehr><button class="knopf hell breit hl-frei" data-g="frei">♪ Frei zupfen</button>${html}</div></div>`;
     },
     los(g, li) {
       const L = LIEDER[li], st = STUFE[L[4]]; g.li = li; g.ph = 'spiel'; const spb = 60 / (L[1] * st.tf); g.spb = spb; g.no = noten(li, spb); g.lz = 0; g.ok = g.sum = g.serie = g.max = g.falsch = 0; g.ende = Math.max(...g.no.map(n => n.t)) * spb + 2.6;
@@ -115,11 +122,12 @@ const hlName = t => t.replace(/\S+-\S+/g, w => `<span style="display:inline;whit
       g.takt = [...Array(8)].map(() => { const l = new T.Mesh(new T.PlaneGeometry(g.x(N - 1) - g.x(0) + bw, .025), new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, fog: false })); l.position.z = .32; g.hg.add(l); return l; });
     },
     leg(g) { const l = Spiel.gui.querySelectorAll('.saiten i'); Spiel.cam.updateMatrixWorld(); l.forEach((e, i) => { const [x, y] = Spiel.ort(v3(g.x(i), .06, .65)); e.style.left = x + 'px'; e.style.top = y + 'px'; }); g.sx = [...Array(g.N)].map((_, i) => Spiel.ort(v3(g.x(i), g.yz, .4))[0]); },
-    knopf(g, k) { if (g.ph !== 'wahl') return; Snd.zupf(HZ[0], .5, 1); Snd.zupf(HZ[2], .4, 1); this.los(g, +k); },
+    knopf(g, k) { if (g.ph === 'frei' && k === 'liste') { Spiel.tipp(''); this.harfe(g, 8); return this.wahl(g); } if (g.ph !== 'wahl') return; if (k === 'frei') return frei(g); Snd.zupf(HZ[0], .5, 1); Snd.zupf(HZ[2], .4, 1); this.los(g, +k); },
     // Eine Saite klingt. Trifft sie eine fällige Perle, zählt der Ton (genau = 1, im Fenster = 0,88, knapp zu spät = 0,5).
     // Sonst klingt sie nur leise und zählt als daneben (siehe wert). Getippt daneben beendet die Serie, ganz ohne Meldung.
     zupf(g, i, wisch) {
-      const s = g.sai[i]; s.a = 1; s.w = 0; let b = null, dd = 9; for (const n of g.no) if (!n.ph && n.n === i) { const r = n.z - g.lz; if (r < g.tol && r > -g.tol * SPAET) { b = n; dd = Math.abs(r); } break; }
+      const s = g.sai[i]; s.a = 1; s.w = 0; if (g.ph === 'frei') { Snd.zupf(hz(i), .5, g.lv > 0); s.b = 1; Spiel.fx.funken(v3(g.x(i), g.yz, .6), wisch ? 2 : 5, [KF(i), '#ffffff'], .5); return; }
+      let b = null, dd = 9; for (const n of g.no) if (!n.ph && n.n === i) { const r = n.z - g.lz; if (r < g.tol && r > -g.tol * SPAET) { b = n; dd = Math.abs(r); } break; }
       Snd.zupf(hz(i), b ? .55 : .26, g.lv > 0); if (!b) { g.falsch = (g.falsch || 0) + 1; if (!wisch && g.serie) { g.serie = 0; this.serie(g); } return; }
       b.ph = 1; g.kug[g.no.indexOf(b)].visible = false; g.ok++; g.serie++; g.max = Math.max(g.max, g.serie); const perf = dd < g.tol * (g.lv > 4 ? .65 : .5) && !wisch; g.sum += perf ? 1 : dd < g.tol ? .88 : .5; s.b = 1;
       const p = v3(g.x(i), g.yz, .6); Spiel.fx.funken(p, perf ? 10 : 5, [KF(i), '#ffffff', '#ffd84a'], .55); if (perf) Spiel.fx.blitz(p, '#ffffff', .9); if (g.serie === 10 || g.serie === 25 || g.serie === 50 || g.serie === 100) { Spiel.wort(`${g.serie} am Stück!`, v3(0, 3.2, .6), 'lang'); Snd.buzz(30); if (g.serie === 10) Snd.wuff(); }
@@ -129,11 +137,12 @@ const hlName = t => t.replace(/\S+-\S+/g, w => `<span style="display:inline;whit
     serie(g) { const e = g.se; if (!e) return; const weg = g.serie < 5; if (e.hidden !== weg) e.hidden = weg; if (!weg) { const t = g.serie + ' am Stück'; if (t !== g.seT) { g.seT = t; e.textContent = t; } } },
     nah(g, x) { let b = 0; for (let i = 1; i < g.N; i++) if (Math.abs(g.sx[i] - x) < Math.abs(g.sx[b] - x)) b = i; return b; },
     // Getroffen wird die nächste Saite. Mit der Pedalharfe zählt auch knapp daneben für eine Perle, die gerade fällig ist.
-    down(g, p) { if (g.ph !== 'spiel') return; let i = this.nah(g, p.x); if (g.lv >= 4) { const ab = (g.sx[1] - g.sx[0]) * .9, n = g.no.filter(n => !n.ph && Math.abs(n.z - g.lz) < g.tol * 1.3 && Math.abs(g.sx[n.n] - p.x) < ab).sort((a, b) => Math.abs(g.sx[a.n] - p.x) - Math.abs(g.sx[b.n] - p.x))[0]; if (n) i = n.n; } g.li2 = i; this.zupf(g, i); },
-    move(g, p, a) { if (g.ph !== 'spiel') return; const v = Math.min(a.x, p.x), n = Math.max(a.x, p.x), l = [...Array(g.N).keys()].filter(i => g.sx[i] > v && g.sx[i] <= n); if (p.x < a.x) l.reverse(); for (const i of l) if (i !== g.li2) { g.li2 = i; this.zupf(g, i, 1); } },
-    taste(g, k) { const i = TASTEN.indexOf(String(k).toLowerCase()); if (i >= 0 && i < g.N && g.ph === 'spiel') this.zupf(g, i); },
+    // Bei 12 und 15 Saiten gilt das immer: Dort sind die Saiten auf dem Handy schmaler als ein Finger. Gilt genau so lange, wie der Ton auch zählt (siehe zupf).
+    down(g, p) { if (g.ph !== 'spiel' && g.ph !== 'frei') return; let i = this.nah(g, p.x); if (g.lv >= 4 || g.N > 8) { const ab = (g.sx[1] - g.sx[0]) * .9, n = g.no.filter(n => !n.ph && n.z - g.lz < g.tol && n.z - g.lz > -g.tol * SPAET && Math.abs(g.sx[n.n] - p.x) < ab).sort((a, b) => Math.abs(g.sx[a.n] - p.x) - Math.abs(g.sx[b.n] - p.x))[0]; if (n) i = n.n; } g.li2 = i; this.zupf(g, i); },
+    move(g, p, a) { if (g.ph !== 'spiel' && g.ph !== 'frei') return; const v = Math.min(a.x, p.x), n = Math.max(a.x, p.x), l = [...Array(g.N).keys()].filter(i => g.sx[i] > v && g.sx[i] <= n); if (p.x < a.x) l.reverse(); for (const i of l) if (i !== g.li2) { g.li2 = i; this.zupf(g, i, 1); } },
+    taste(g, k) { const i = TASTEN.indexOf(String(k).toLowerCase()); if (i >= 0 && i < g.N && (g.ph === 'spiel' || g.ph === 'frei')) this.zupf(g, i); },
     step(g, dt) {
-      if (Spiel.host.clientWidth !== g.wb) { g.wb = Spiel.host.clientWidth; this.leg(g); }
+      if (Spiel.host.clientWidth !== g.wb || Spiel.host.clientHeight !== g.hb) { g.wb = Spiel.host.clientWidth; g.hb = Spiel.host.clientHeight; if (g.ph === 'frei' && g.N !== freiN()) frei(g, 1); else this.leg(g); }
       if (g.ph === 'wahl' && g.t > .05 && gSchritt()) {} // Gesichter: ein kleiner Schritt pro Bild
       else if (g.ph === 'wahl' && g.gs && g.gs.length && g.t > .05) gesicht(g); // danach nur noch zuordnen (schon gemalt und hochgeladen, darum schnell)
       else if (g.ph === 'wahl' && (g.sv || 0) < 15) { Snd.zupfVor?.([hz(g.sv || 0)]); g.sv = (g.sv || 0) + 1; } // Klänge der Saiten nach und nach vorbereiten, solange die Liederliste offen ist

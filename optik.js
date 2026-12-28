@@ -20,6 +20,24 @@ const Optik = (() => {
     haar: 'float w=oN(q*vec3(1.3,26.,26.)),z=oN(q*vec3(2.2,64.,64.));c=vec3(.86+.26*w+.12*z);h=(w+z*.5)*.006;ro=-.06*w;',
     fell: 'float w=oF(q*3.),z=oN(q*vec3(16.,34.,34.)),y=oN(q*vec3(30.,70.,70.));c=vec3(.84+.18*w)*(.86+.2*z+.08*y);h=(z+y*.5)*.016;ro=.05;',
     kurzfell: 'float w=oF(q*4.),z=oN(q*vec3(26.,95.,95.)),y=oN(q*vec3(60.,190.,190.));c=vec3(.72+.22*w)*(.72+.42*z+.26*y);h=(z+y*.6)*.0052;ro=.1*(.5-z);',
+    // Unregelmäßige Felder des Nasenspiegels. Die Tiefe wird bei
+    // kleiner Abbildung ausgeblendet, damit die Glanzpunkte nicht flimmern.
+    hundenase: `
+      vec2 uv=vec2(q.z,q.y-.48*(q.x-.53))*145.;
+      float nah=1.-smoothstep(.24,1.1,length(fwidth(uv)));
+      vec2 id=floor(uv),lokal=fract(uv);
+      float d1=5.,d2=5.;
+      for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
+        vec2 e=vec2(float(i),float(j)),k=id+e;
+        vec2 v=e+.18+.64*vec2(oH(vec3(k,2.1)),oH(vec3(k,7.3)))-lokal;
+        float d=dot(v,v);
+        d2=min(d2,max(d,d1));d1=min(d1,d);
+      }
+      float feld=smoothstep(.018,.28,sqrt(d2)-sqrt(d1));
+      float nass=1.-smoothstep(.003,.052,q.y);
+      c=vec3(.86+.25*(feld-.56)*nah);
+      h=.00034*nah*(feld-.38*d1);
+      ro=.04-.085*nass+.085*(.6-feld)*nah;`,
     haut: 'float w=oF(q*4.);c=mix(vec3(1.02,.985,.97),vec3(1.,1.005,1.),w);h=0.;ro=.05*(w-.5);',
     std: 'float w=oF(q*5.);c=vec3(.975+.05*w);h=0.;ro=.07*(w-.5);',
   };

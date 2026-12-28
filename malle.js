@@ -129,14 +129,57 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
     return g.club;
   }
 
+  // ---------- Wertung nach der Musikzeit ----------
+  // Die Uhr des Tonmotors läuft unabhängig von der Bildrate. So gibt es auf langsamen und schnellen Handys gleich viele Punkte.
+  // Wechselt der Ton zwischen zwei Messungen, bekommt jede die Hälfte der Zeit dazwischen.
+  const rand = n => Math.min(.07, n.d * .45);
+  function werte(g, jetzt, m, tol) {
+    const alt = g.messung; g.messung = { t: jetzt, m }; if (!alt || jetzt <= alt.t || jetzt - alt.t > .18) return false;
+    const mitte = (alt.t + jetzt) / 2, N = g.plan.n; let gut = false; while (g.nr < N.length && N[g.nr].t + N[g.nr].d <= alt.t) g.nr++;
+    for (let i = g.nr; i < N.length && N[i].t < jetzt; i++) {
+      const n = N[i], q = rand(n), a = Math.max(alt.t, n.t + q * 4 / 7), b = Math.min(jetzt, n.t + n.d - q * 3 / 7); if (b <= a) continue; g.zeit[i] += b - a;
+      for (const [ton, von, bis] of [[alt.m, a, Math.min(mitte, b)], [m, Math.max(mitte, a), b]]) {
+        if (ton == null || bis <= von) continue; let c = ton - g.nm[i]; if (g.art === 'mikro') c -= 12 * Math.round(c / 12); if (!(Math.abs(c) <= tol)) continue;
+        gut = true; g.treff[i] += bis - von; const h = g.hit[i], l = h[h.length - 1]; if (l && von - l[1] < .06) l[1] = bis; else h.push([von, bis]);
+      }
+    }
+    return gut;
+  }
+  const anteil = (g, i) => klemm(g.treff[i] * 1.15 / (g.plan.n[i].d - rand(g.plan.n[i])), 0, 1);
+
+  // ---------- Pause und Weitersingen (auch beim App-Wechsel oder einem Anruf) ----------
+  const pknopf = (t, gross) => { const b = Spiel.gui.querySelector('.liedpause'); if (b) { b.textContent = t; b.classList.toggle('gross', !!gross); } };
+  function pause(g) {
+    if (g?.id !== 'malle') return; if (g.ph === 'lade') { g.lauf = null; return g.d.wahl(g); }
+    if (g.ph === 'weiter') { g.lauf = null; g.anfrage?.abort(); g.anfrage = null; g.ph = 'pause'; return pknopf('Weitersingen', 1); }
+    if (g.ph !== 'sing' || !g.sp) return; g.pauseT = Math.max(g.einsatz ?? -Infinity, g.ac.currentTime - g.sp.t0);
+    g.sp.aus(); g.sp = null; g.mi?.zu(); g.mi = null; g.fy = null; g.messung = null; g.ph = 'pause'; pknopf('Weitersingen', 1);
+  }
+  async function weiter(g) {
+    if (g.ph !== 'pause' || document.hidden) return; const id = g.lauf = {}, weg = () => Spiel.g !== g || g.lauf !== id; g.ph = 'weiter'; pknopf('Einen Moment …', 1);
+    try {
+      await Promise.race([g.ac.resume(), new Promise(ok => setTimeout(ok, 1500))]); if (weg()) return;
+      if (g.art === 'mikro') { let mi; try { g.anfrage = new AbortController(); mi = await Studio.mikro(g.ac, false, 0, g.anfrage.signal); } catch (e) { if (weg()) return; g.art = 'finger'; Spiel.gui.querySelector('.mart').textContent = FINGER; g.spuren = spuren(g); toast('Das Mikrofon ist aus. Du kannst mit dem Finger weiterspielen.'); }
+        if (weg()) return mi?.zu(); if (mi) { g.mi = mi; mi.an = true; g.ms = undefined; } }
+      if (document.hidden) { g.mi?.zu(); g.mi = null; g.ph = 'pause'; return pknopf('Weitersingen', 1); }
+      // Kurz Luft holen (0,9 Sekunden), dann geht es genau an derselben Stelle weiter
+      const ab = Math.max(0, g.pauseT); g.sp = Studio.spiel(g.ac, g.spuren, .9 + ab - g.pauseT, ab); g.einsatz = g.pauseT; g.ph = 'sing'; pknopf('Pause'); masse(g);
+    } catch (e) { console.warn(e); if (weg()) return; g.mi?.zu(); g.mi = null; g.ph = 'pause'; pknopf('Weitersingen', 1); toast('Der Ton ist noch nicht bereit. Versuch es noch einmal.'); }
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(Spiel.g); });
+  const FINGER = 'Finger hoch und runter: triff die Töne!';
+  // Band und Gesang mit angeglichener Lautstärke: jedes Lied klingt gleich laut. Beim Singen ins Mikrofon leiser, damit es dich gut hört.
+  const spuren = g => { const m = g.art === 'mikro', v = Studio.laut(g.li); return [[g.band, (m ? .6 : .95) * v], ...(g.stimme ? [[g.stimme, (m ? .32 : .8) * v]] : [])]; };
+
   // ---------- Notenbahn ----------
   function bahn(g) {
+    g.messung = null; g.nr = 0; g.ms = undefined; g.tick = 0;
     const P = g.plan; let m = P.n.map(n => midi(n.h));
     // Echte Lieder: einzelne Ausreißer (gemessen) um eine Oktave in den Hauptbereich holen, damit die Bahn nicht zu hoch wird
     if (P.echt && m.length > 20) { const o = [...m].sort((a, b) => a - b), u = o[Math.floor(o.length * .05)], h = o[Math.floor(o.length * .95)]; m = m.map(x => { if (x > h + 1) x -= 12 * Math.ceil((x - h - 1) / 12); if (x < u - 1) x += 12 * Math.ceil((u - 1 - x) / 12); return Math.min(h + 1, Math.max(u - 1, x)); }); }
     g.lo = Math.min(...m) - 2.5; g.hi = Math.max(...m) + 2.5; g.nm = m; g.gold = P.n.map(n => n.ref && n.d >= (P.echt ? Math.max(.5, P.s * 1.1) : P.s * 1.9));
     g.hit = P.n.map(() => []); g.zeit = P.n.map(() => 0); g.treff = P.n.map(() => 0); g.spur = []; g.zw = -1;
-    Spiel.gui.innerHTML = `<div class="malle-sing"><canvas class="mbahn" aria-hidden="true"></canvas><div class="mtext"><p class="zjetzt" aria-live="off"></p><p class="zdann"></p></div><small class="mart">${g.art === 'mikro' ? 'Sing ins Mikrofon!' : 'Finger hoch und runter: triff die Töne!'}</small></div>`;
+    Spiel.gui.innerHTML = `<div class="malle-sing"><canvas class="mbahn" aria-hidden="true"></canvas><div class="mtext"><p class="zjetzt" aria-live="off"></p><p class="zdann"></p></div><small class="mart">${g.art === 'mikro' ? 'Sing ins Mikrofon!' : FINGER}</small></div><button class="knopf hell liedpause" data-g="liedpause">Pause</button>`;
     g.cv = Spiel.gui.querySelector('canvas'); g.cx = g.cv.getContext('2d'); g.zi = -2; masse(g);
   }
   function masse(g) { const c = g.cv; if (!c) return; const r = c.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); c.width = Math.round(r.width * d); c.height = Math.round(r.height * d); g.cr = r; g.dp = d; const h = Spiel.host.getBoundingClientRect(); g.ua = klemm((h.bottom - r.top) / h.height + .02, .3, .75); }
@@ -172,10 +215,10 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
   const tanz = (f, t, art, takt, stark = 1) => { const u = f.userData; u.pose(art, t); if (art) return; const b = Math.sin(takt * Math.PI), w = Math.sin(takt * Math.PI / 2); u.inn.position.y = Math.abs(b) * .05 * stark; u.arm.forEach((a, i) => { const x = i ? 1 : -1; a.rotation.set(-.3 + w * x * .35 * stark, 0, x * (.35 + Math.abs(b) * .5 * stark)); }); u.ell.forEach((e, i) => e.rotation.set(-.9 - Math.abs(w) * .4, 0, 0)); u.kopf.rotation.z = w * .08; };
   Spiel.neu('malle', {
     schatten: 7, tipp: () => '',
-    blick(g) { if (g.ph === 'flug') return { von: [.42, .16, 1], auf: [0, 6.9, 0], w: 5.6, h: 3, oben: .32, unten: .06 }; const s = g.ph === 'sing'; const q = Spiel.host.clientWidth > Spiel.host.clientHeight; return { von: [0, .28, 1], auf: [0, s ? 1.55 : 1.4, -2], w: s ? 5.2 : 7.2, h: s ? (q ? 2.1 : 2.6) : 3.6, oben: q ? .26 : s ? .17 : .1, unten: s ? g.ua || .52 : q ? .1 : .4 }; },
+    blick(g) { if (g.ph === 'flug') return { von: [.42, .16, 1], auf: [0, 6.9, 0], w: 5.6, h: 3, oben: .32, unten: .06 }; const s = !!g.spuren; const q = Spiel.host.clientWidth > Spiel.host.clientHeight; return { von: [0, .28, 1], auf: [0, s ? 1.55 : 1.4, -2], w: s ? 5.2 : 7.2, h: s ? (q ? 2.1 : 2.6) : 3.6, oben: q ? .26 : s ? .17 : .1, unten: s ? g.ua || .52 : q ? .1 : .4 }; },
     start(g) {
       if (typeof Lars3D !== 'undefined') Lars3D.laden();
-      g.alt = { fog: Spiel.sc.fog.color.clone(), far: Spiel.sc.fog.far, l: [] }; Spiel.sc.traverse(o => { if (o.isLight && !g.root.getObjectById(o.id)) g.alt.l.push([o, o.intensity]); });
+      g.alt = { near: Spiel.sc.fog.near, fog: Spiel.sc.fog.color.clone(), far: Spiel.sc.fog.far, l: [] }; Spiel.sc.traverse(o => { if (o.isLight && !g.root.getObjectById(o.id)) g.alt.l.push([o, o.intensity]); });
       g.flug = flugszene(g); g.root.add(g.flug); club(g); g.club.visible = false; g.root.add(g.club); g.ph = 'flug'; g.f0 = 0; Optik.him = ['#3f8fdb', '#cfeaff'];
       Spiel.gui.innerHTML = `<div class="malle-flug"><div class="mroute"><b>Hannover</b><span><i></i><em>✈</em></span><b>Palma</b></div><p class="mbla"></p>${knopf('skip', 'Überspringen')}</div>`; g.bla = -1;
       if (direkt) { direkt = 0; this.landen(g); } else if (typeof Flug !== 'undefined' && Flug) { g.flug.visible = false; Flug.an(g, () => this.landen(g)); } else { Snd.wusch?.(); }
@@ -193,12 +236,12 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
     async los(g, L) {
       const ac = Snd.ac(); if (!ac) return toast('Der Ton ist aus. Schalte ihn in den Einstellungen an, dann spielt die Band!'); const id = g.lauf = {}; g.ac = ac; g.li = L; g.plan = liedplan(L); g.ph = 'lade'; $('gname').textContent = L.name;
       Spiel.gui.innerHTML = `<div class="pult kara"><h2>Die Band stimmt die Gitarren …</h2></div>`;
-      if (g.art === 'mikro') { try { g.mi = await Studio.mikro(ac, false); g.mi.an = true; } catch (e) { console.warn(e); g.mi = null; g.art = 'finger'; toast('Das Mikrofon geht gerade nicht. Du spielst mit dem Finger.'); } }
-      let B, F; try { [B, F] = await Promise.all([Studio.band(L, g.art === 'mikro' ? .12 : .45), L.mp3 ? Studio.fanny(ac, L).catch(() => null) : null]); } catch (e) { console.error(e); } if (Spiel.g !== g || g.lauf !== id) return g.mi?.zu?.();
-      if (!B) { toast('Die Musik lädt gerade nicht. Versuch es gleich noch mal.'); return this.wahl(g); }
-      g.ph = 'sing'; bahn(g); g.sp = Studio.spiel(ac, [[B, g.art === 'mikro' ? .6 : .95], ...(F ? [[F, g.art === 'mikro' ? .32 : .8]] : [])], Studio.vorlauf(g.plan)); g.fy = null; g.pk = 0; g.max = g.plan.n.reduce((a, n, i) => a + n.d / g.plan.s * (g.gold[i] ? 2 : 1), 0);
+      if (g.art === 'mikro') { try { g.anfrage = new AbortController(); const mi = await Studio.mikro(ac, false, 0, g.anfrage.signal); if (Spiel.g !== g || g.lauf !== id) return mi.zu(); g.mi = mi; mi.an = true; } catch (e) { if (Spiel.g !== g || g.lauf !== id) return; console.warn(e); g.mi = null; g.art = 'finger'; toast('Das Mikrofon geht gerade nicht. Du spielst mit dem Finger.'); } }
+      let B, F; try { [B, F] = await Promise.all([Studio.band(L, g.art === 'mikro' ? .12 : .45), L.mp3 ? Studio.fanny(ac, L).catch(() => null) : null]); } catch (e) { console.error(e); } if (Spiel.g !== g || g.lauf !== id) return;
+      if (!B) { this.stopp(g); toast('Die Musik lädt gerade nicht. Versuch es gleich noch mal.'); return this.wahl(g); }
+      g.ph = 'sing'; bahn(g); g.band = B; g.stimme = F; g.einsatz = null; g.spuren = spuren(g); g.sp = Studio.spiel(ac, g.spuren, Studio.vorlauf(g.plan)); g.fy = null; g.pk = 0; g.max = g.plan.n.reduce((a, n, i) => a + n.d / g.plan.s * (g.gold[i] ? 2 : 1), 0); if (document.hidden) pause(g);
     },
-    stopp(g) { g.sp?.aus(); g.sp = null; g.mi?.zu?.(); g.mi = null; },
+    stopp(g) { g.anfrage?.abort(); g.anfrage = null; g.spuren = g.band = g.stimme = null; g.einsatz = null; g.sp?.aus(); g.sp = null; g.mi?.zu?.(); g.mi = null; },
     step(g, dt) {
       const t = g.t;
       if (g.ph === 'flug') {
@@ -208,6 +251,8 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
         if (b !== g.bla) { g.bla = b; const p = Spiel.gui.querySelector('.mbla'); if (p) p.textContent = [[0, 'Onkel Lars: Anschnallen, Mädels!'], [2.6, 'Tyson schnarcht schon wieder …'], [5.2, 'Onkel Lars: Da unten! Mallorca!']][b]?.[1] || ''; }
         if (f > 8.4) this.landen(g); return;
       }
+      if (g.ph === 'pause' || g.ph === 'weiter') return; // Pause: alle halten kurz still
+      if (g.einsatz != null && g.sp) { if (g.ac.currentTime - g.sp.t0 < g.einsatz) return; g.einsatz = null; }
       // Im Club: alles tanzt im Takt
       const s = g.plan?.s || .5, T0 = g.sp && g.ac ? g.ac.currentTime - g.sp.t0 : t, takt = (T0 - (g.sp ? g.plan?.b0 || 0 : 0)) / s, schlag = takt - Math.floor(takt);
       g.kugel.rotation.y += dt * .6; g.kegel.forEach((k, i) => { k.rotation.z = Math.sin(t * .9 + i * 1.7) * .55; k.rotation.x = Math.sin(t * .6 + i) * .3; });
@@ -218,23 +263,26 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
         const P = g.plan, lag = g.art === 'mikro' ? (g.ac.outputLatency || .04) + .07 : 0, Te = T0 - lag, tol = S.klasse === 'gross' ? .75 : 1.05; let m = null;
         if (g.art === 'mikro') { if ((g.tick = (g.tick || 0) + 1) % 2 === 0 || g.ms === undefined) g.ms = tonhoehe(g); m = g.ms; } else if (g.fy != null && g.cr) { const h = g.cr.height, y = klemm(g.fy - (g.cr.top - Spiel.host.getBoundingClientRect().top), 8, h - 8); m = g.hi - (y - 8) / (h - 16) * (g.hi - g.lo); }
         singt = m != null; const i = P.n.findIndex(n => Te >= n.t && Te < n.t + n.d); let zeig = m;
-        if (i >= 0) { const n = P.n[i], z = g.nm[i]; if (Te > n.t + .04 && Te < n.t + n.d - .03) { g.zeit[i] += dt; if (m != null) { let c = m - z; if (g.art === 'mikro') { c -= 12 * Math.round(c / 12); zeig = z + c; } if (Math.abs(c) <= tol) { treffer = true; g.treff[i] += dt; const h = g.hit[i], l = h[h.length - 1]; if (l && Te - l[1] < .06) l[1] = Te; else h.push([Te, Te]); if (g.gold[i] && Math.random() < dt * 6) Spiel.fx.funken(v3(0, 2.2, -1.8), 2, ['#ffd84a', '#fff3b0'], .35); } } } }
+        treffer = werte(g, Te, m, tol);
+        if (i >= 0) { if (m != null && g.art === 'mikro') zeig = m - 12 * Math.round((m - g.nm[i]) / 12); if (treffer && g.gold[i] && Math.random() < dt * 6) Spiel.fx.funken(v3(0, 2.2, -1.8), 2, ['#ffd84a', '#fff3b0'], .35); }
         else if (m != null && g.art === 'mikro') { const n = P.n.find(n => n.t > Te) || P.n[P.n.length - 1], z = midi(n.h); let c = m - z; c -= 12 * Math.round(c / 12); zeig = z + c; }
         g.spur.push([T0, zeig]); if (g.spur.length > 400) g.spur.splice(0, 100);
         // Punkte: jeder Ton zählt nach Länge, goldene doppelt
-        let pk = 0; P.n.forEach((n, k) => { if (n.t + n.d < Te) pk += n.d / P.s * (g.gold[k] ? 2 : 1) * klemm(g.treff[k] / Math.max(.05, n.d - .07) * 1.15, 0, 1); }); g.pk = pk; const pts = Math.round(pk / g.max * 1000);
+        let pk = 0; P.n.forEach((n, k) => { if (n.t + n.d <= Te) pk += n.d / P.s * (g.gold[k] ? 2 : 1) * anteil(g, k); }); g.pk = pk; const pts = Math.round(pk / g.max * 1000);
         Spiel.stand(klemm(T0 / P.dauer, 0, 1), `${pts} Punkte`);
         // Nach jeder Zeile ein Urteil
-        let z = P.zeilen.findIndex(z => Te < z.bis + .1); if (z < 0) z = P.zeilen.length;
-        if (z !== g.zw) { if (g.zw >= 0) { const nn = P.n.map((n, k) => [n, k]).filter(([n]) => n.z === g.zw), mx = nn.reduce((a, [n]) => a + n.d, 0), q = nn.reduce((a, [n, k]) => a + n.d * klemm(g.treff[k] / Math.max(.05, n.d - .07) * 1.15, 0, 1), 0) / (mx || 1); Spiel.wort(q > .85 ? 'Wahnsinn!' : q > .6 ? 'Super!' : q > .35 ? 'Gut!' : q > .1 ? 'Weiter so!' : 'Lauter!', [Spiel.host.clientWidth / 2, Spiel.host.clientHeight * (1 - (g.ua || .5)) - 34], q > .6 ? 'gold lang' : 'lang'); if (q > .6) Snd.gut(3); } g.zw = z; }
-        const J = Spiel.gui.querySelector('.zjetzt'), D = Spiel.gui.querySelector('.zdann'), zz = P.zeilen.findIndex(z => T0 < z.bis + .1);
-        const zi = zz < 0 ? P.zeilen.length : zz; if (zi !== g.zi && J) { g.zi = zi; J.innerHTML = zi < P.zeilen.length ? P.n.filter(n => n.z === zi).map(n => `<span data-t="${n.t}">${n.x}${n.we ? ' ' : ''}</span>`).join('') : 'Bravo!'; D.textContent = P.zeilen[zi + 1]?.txt || ''; }
+        const z = Studio.zeile(P, Te);
+        if (z !== g.zw) { if (g.zw >= 0) { const nn = P.n.map((n, k) => [n, k]).filter(([n]) => n.z === g.zw), mx = nn.reduce((a, [n]) => a + n.d, 0), q = nn.reduce((a, [n, k]) => a + n.d * anteil(g, k), 0) / (mx || 1); Spiel.wort(q > .85 ? 'Wahnsinn!' : q > .6 ? 'Super!' : q > .35 ? 'Gut!' : q > .1 ? 'Weiter so!' : g.art === 'mikro' ? 'Lauter!' : 'Finger drauf!', [Spiel.host.clientWidth / 2, Spiel.host.clientHeight * (1 - (g.ua || .5)) - 34], q > .6 ? 'gold lang' : 'lang'); if (q > .6) Snd.gut(3); } g.zw = z; }
+        const J = Spiel.gui.querySelector('.zjetzt'), D = Spiel.gui.querySelector('.zdann');
+        const zi = Studio.zeile(P, T0); if (J && (zi !== g.zi || zi === P.zeilen.length && J.textContent === '♪ ♫ ♪')) { g.zi = zi; J.innerHTML = zi < P.zeilen.length ? P.n.filter(n => n.z === zi).map(n => `<span data-t="${n.t}">${n.x}${n.we ? ' ' : ''}</span>`).join('') : g.stimme && T0 < Studio.gesangBis(g.stimme) - 1.5 ? '♪ ♫ ♪' : 'Bravo!'; D.textContent = P.zeilen[zi + 1]?.txt || ''; }
         if (J) { J.querySelectorAll('span').forEach(e => e.classList.toggle('an', T0 >= +e.dataset.t - .03)); const von = P.zeilen[0].von, c = Math.ceil((von - T0) / s); if (T0 < von && c <= 4 && c > 0) { J.textContent = c + ' …'; g.zi = -2; } } // danach kommt die erste Zeile wieder
-        male(g, T0); if (T0 > P.dauer - .2) this.fertig(g);
+        male(g, T0); if (T0 >= P.dauer - .02 && Te >= P.n[P.n.length - 1].t + P.n[P.n.length - 1].d) this.fertig(g);
       }
       // Figuren
-      const u = g.ich.userData, sing = g.ph === 'sing'; u.mund = g.aus ? 2 : sing && singt ? (Math.sin(t * 17) > -.3 ? 3 : 2) : null; tanz(g.ich, t * 2, g.aus ? 'jubel' : '', takt, sing ? .6 : 1);
-      const ref = sing && g.plan.zeilen.some(z => z.ref && T0 > z.von && T0 < z.bis); g.lars.userData.mund = ref ? (Math.sin(t * 15) > 0 ? 3 : 2) : null; tanz(g.lars, t * 2, g.aus ? 'jubel' : '', takt + .5, 1.1); g.sw.userData.mund = ref ? (Math.sin(t * 16 + 1) > 0 ? 3 : 2) : null; tanz(g.sw, t * 2, g.aus ? 'jubel' : '', takt, .9);
+      // Der Mund folgt den Silben und der echten Gesangsspur: In Pausen und beim Atmen ist er zu
+      const sing = g.ph === 'sing' && !!g.sp, silbe = sing ? Studio.lippen(g.plan, T0) : 0, laut = g.stimme ? Studio.mund(g.stimme, T0, sing ? silbe || 3 : 0) : silbe, m1 = (f, m) => { f.userData.mund = g.aus ? 2 : sing ? Studio.form(f, m) : null; };
+      m1(g.ich, singt ? silbe : g.art === 'mikro' ? 0 : laut); tanz(g.ich, t * 2, g.aus ? 'jubel' : '', takt, sing ? .6 : 1);
+      const ref = sing && g.plan.zeilen.some(z => z.ref && T0 > z.von && T0 < z.bis); m1(g.lars, ref ? laut : 0); tanz(g.lars, t * 2, g.aus ? 'jubel' : '', takt + .5, 1.1); m1(g.sw, ref ? laut : 0); tanz(g.sw, t * 2, g.aus ? 'jubel' : '', takt, .9);
       g.ty.userData.gl = 1; g.ty.userData.pose(g.aus || treffer ? 'jubel' : 'sitzen', t);
       g.leute.forEach((p, i) => { const h = treffer || g.aus ? 1 : .45; p.position.y = Math.abs(Math.sin((takt + p.userData.ph) * Math.PI)) * .14 * h; p.userData.ar.forEach((a, k) => { a.rotation.z = (k ? -1 : 1) * (treffer || g.aus ? 2.6 + Math.sin(t * 6 + i) * .3 : .3 + Math.sin(takt * Math.PI + i) * .2); }); });
     },
@@ -245,12 +293,13 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
     move(g, p) { if (g.ph === 'sing' && g.art === 'finger' && g.fy != null) g.fy = p.y; },
     up(g) { g.fy = null; },
     knopf(g, x) {
+      if (x === 'liedpause') return g.ph === 'sing' ? pause(g) : weiter(g);
       Snd.klack(); if (x === 'skip') return this.landen(g);
       if (x.startsWith('a:')) { g.art = x.slice(2); (S.malle ||= {}).art = g.art; speichern(); return this.wahl(g); }
       if (x.startsWith('l:')) { const L = MLIEDER.find(l => l.id === x.slice(2)); if (L) this.los(g, L); }
     },
     ende(g) {
-      this.stopp(g); g.lauf = null; Spiel.sc.fog.color.copy(g.alt.fog); Spiel.sc.fog.far = g.alt.far; for (const [l, i] of g.alt.l) l.intensity = i;
+      this.stopp(g); g.lauf = null; Spiel.sc.fog.color.copy(g.alt.fog); Spiel.sc.fog.near = g.alt.near; Spiel.sc.fog.far = g.alt.far; for (const [l, i] of g.alt.l) l.intensity = i;
     },
   });
   addEventListener('resize', () => { const g = Spiel.g; if (g?.id === 'malle' && g.ph === 'sing') setTimeout(() => masse(g), 50); });

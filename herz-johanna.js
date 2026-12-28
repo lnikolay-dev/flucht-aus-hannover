@@ -296,13 +296,13 @@ Was möchtest du heute Abend noch Schönes machen?|Lesen|Kuscheln|Mit der Famili
   // Haare kommen je Grundfigur (wer), Gesicht über form: so entstehen neue Kinder, die nicht wie die Familie aussehen
   const KIND = (wer, z) => () => Fig.mensch(wer, { ...FAMILIE.paulina, form: 'paulina', bauch: 0, trikot: 0, shirt: 1, halstuch: 0, ohrring: 0, kette: 0, gipfel: 0, sprossen: 0, ...z });
   const LEUTE = {
-    mia: KIND('mareike', { oben: '#f08a3c', aermel: '#f6b26b', haut: '#e8b08a', augen: '#6b4a32', brauen: '#3b2618', unten: '#3a4f8a', groesse: .86 }),
-    ben: KIND('fanny', { form: 'johanna', ...{ kind: .45 }, oben: '#2f6f8f', jacke: '#5aa06a', aermel: '#5aa06a', langarm: 1, unten: '#34466b', haut: '#f0c3a0', augen: '#4a6a4a', brauen: '#503d30', groesse: .9, kurz: 0, schuhe: '#e0453f' }),
-    emma: KIND('mareike', { form: 'johanna', kind: .45, oben: '#b58cff', aermel: '#8a63e0', haut: '#b9805a', augen: '#3a2a20', brauen: '#2a1c14', unten: '#1f2a44', groesse: .88 }),
-    lio: KIND('fanny', { oben: '#e0453f', aermel: '#e0453f', haut: '#f3c7a8', unten: '#2f3d5c', groesse: .84, sprossen: 1 }),
-    lehrerin: () => Fig.mensch('mareike', { form: 'fanny', bauch: 0, oben: '#4f7fbf', unten: '#3a3f4a', haut: '#ecbb98' }),
-    verkaeuferin: () => Fig.mensch('mareike', { form: 'dagmar', bauch: 0, oben: '#f4f1ea', unten: '#6b4a32' }),
-    nachbar: () => Fig.mensch('lars', { form: 'ulrich', bartvoll: 0, pilot: 0, kette: 0, haare: '#8a8a8a', oben: '#c0504d', unten: '#3a3f4a', kurz: 0 }),
+    mia: KIND('mareike', { figur: 'mia', oben: '#f08a3c', aermel: '#f6b26b', haut: '#e8b08a', augen: '#6b4a32', brauen: '#3b2618', unten: '#3a4f8a', groesse: .86 }),
+    ben: KIND('fanny', { figur: 'ben', haare: '#6b4a2e', form: 'johanna', ...{ kind: .45 }, oben: '#5aa06a', jacke: '#5aa06a', aermel: '#5aa06a', langarm: 1, unten: '#34466b', haut: '#f0c3a0', augen: '#4a6a4a', brauen: '#503d30', groesse: .9, kurz: 0, schuhe: '#e0453f' }),
+    emma: KIND('mareike', { figur: 'mia', haare: '#2e2018', schuhe: '#f4f1ea', form: 'johanna', kind: .45, oben: '#b58cff', aermel: '#8a63e0', haut: '#b9805a', augen: '#3a2a20', brauen: '#2a1c14', unten: '#1f2a44', groesse: .88 }),
+    lio: KIND('fanny', { figur: 'ben', haare: '#b98a4a', schuhe: '#34466b', oben: '#e0453f', aermel: '#e0453f', haut: '#f3c7a8', unten: '#2f3d5c', groesse: .84, sprossen: 1 }),
+    lehrerin: () => Fig.mensch('mareike', { figur: 'fanny', haare: '#7a3f28', form: 'fanny', bauch: 0, oben: '#4f7fbf', unten: '#3a3f4a', haut: '#ecbb98' }),
+    verkaeuferin: () => Fig.mensch('mareike', { figur: 'dagmar', haare: '#6b5240', rucksack: 0, tasche: 0, form: 'dagmar', bauch: 0, oben: '#f4f1ea', unten: '#6b4a32' }),
+    nachbar: () => Fig.mensch('lars', { figur: 'ulrich', form: 'ulrich', bartvoll: 0, pilot: 0, kette: 0, haare: '#8a8a8a', oben: '#c0504d', unten: '#3a3f4a', kurz: 0 }),
     mama: () => Fig.mensch('mareike'), lars: () => Fig.mensch('lars'), oma: () => Fig.mensch('dagmar'), opa: () => Fig.mensch('ulrich'),
     schwester: () => Fig.mensch(S.wer === 'paulina' ? 'johanna' : 'paulina'), tyson: () => Fig.tyson(),
   };

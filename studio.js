@@ -33,11 +33,32 @@ const Studio = (() => {
   // vor = Sekunden Stille vor dem Lied (Vorlauf zum Einzählen). t0 ist der Liedanfang, liegt also in der Zukunft.
   // Alles, was gerade spielt, merkt sich das Studio: So kann „Noch mal“ sicher alles anhalten, auch wenn ein Stopp-Griff verloren ging.
   const LAEUFT = new Set();
-  function spiel(ac, spuren, vor = 0) { try { if (navigator.audioSession) navigator.audioSession.type = ac.mikro ? 'play-and-record' : 'playback'; } catch {} const t0 = ac.currentTime + .12 + vor, l = spuren.map(([b, v]) => { const o = ac.createBufferSource(), g = ac.createGain(); o.buffer = b; g.gain.value = v; o.connect(g).connect(ac.destination); o.start(t0); return [o, g]; });
+  // ab = ab dieser Sekunde im Lied anfangen (Weitersingen nach einer Pause)
+  function spiel(ac, spuren, vor = 0, ab = 0) { try { if (navigator.audioSession) navigator.audioSession.type = ac.mikro ? 'play-and-record' : 'playback'; } catch {} const wann = ac.currentTime + .12 + vor, t0 = wann - ab, l = spuren.map(([b, v]) => { const o = ac.createBufferSource(), g = ac.createGain(); o.buffer = b; g.gain.value = v; o.connect(g).connect(ac.destination); o.start(wann, ab); return [o, g]; });
     const h = { t0, aus() { if (!LAEUFT.delete(h)) return; for (const [o, g] of l) { try { o.stop(); } catch {} try { g.disconnect(); } catch {} } // zusätzlich abklemmen: dann ist es sofort still
       // „Nur abspielen“ wieder lösen, sonst verweigert Safari danach das Mikrofon („AudioSession category is not compatible with audio capture“)
       if (!ac.mikro && !LAEUFT.size) try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch {} } };
     LAEUFT.add(h); return h; }
+  // Lautstärke angleichen: gemessene Lautheit je Lied in LUFS [Band + Gesang, Band allein]. Die Dateien bleiben, wie sie sind, nur das Abspielen wird angepasst.
+  const LAUT = { abzeichen: [-14.8, -15.2], baby: [-14.9, -17.5], 'bald-da': [-15.2, -16.4], bayern: [-14.6, -15.4], gesund: [-15.9, -17.4], harfe: [-14.6, -15.5], pilze: [-15.1, -16.7], schwestern: [-14.7, -16.5], stinker: [-16.8, -17.6],
+    eincremen: [-14.6, -15.6], 'fraentastic-tours': [-14.6, -16], hoch: [-14.7, -16.3], kapitaen: [-14.6, -16.8], lars: [-14.6, -16.4], limo: [-14.6, -16.2], malle: [-14.5, -16.2], moewe: [-14.5, -15.7], 'oma-dagi': [-15.3, -16.7], 'opa-uli': [-14.6, -16.3], tyson: [-14.7, -16], virus: [-15, -16.9], walchensee: [-14.5, -15.7] };
+  const laut = (L, band = 0) => { const l = L?.mp3 && LAUT[L.id]; return l ? Math.min(band ? 1.16 : 1.09, Math.pow(10, ((band ? -16.4 : -15.2) - l[band ? 1 : 0]) / 20)) : 1; }; // Obergrenze: sonst würden die lautesten Stellen übersteuern
+  // Mund nach der echten Gesangsspur: Pegel je 10 ms, einmal je Lied gemessen. 0 = zu (Pause, Atmen), 3 = offen, 4 = rund (nur wenn die Silbe rund ist).
+  const SPUR = new WeakMap();
+  function pegelspur(b) { let s = SPUR.get(b); if (s) return s; const x = b.getChannelData(0), h = b.sampleRate / 100, n = Math.ceil(x.length / h), e = new Float32Array(n); s = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { const von = Math.floor(i * h), bis = Math.min(x.length, Math.floor((i + 1) * h)); let q = 0, c = 0; for (let j = von; j < bis; j += 4) { q += x[j] * x[j]; c++; } e[i] = q / (c || 1); }
+    let sp = .035; for (let i = 0; i < n; i++) { const w = Math.sqrt(((e[i - 2] || 0) + (e[i - 1] || 0) + e[i] + (e[i + 1] || 0) + (e[i + 2] || 0)) / 5); sp = Math.max(.035, sp * .991, w); s[i] = w < Math.max(.003, sp * .16) ? 0 : 3; }
+    SPUR.set(b, s); return s; }
+  const mund = (b, t, silbe = 3) => { if (!b || !silbe) return 0; const v = t >= 0 ? pegelspur(b)[Math.floor(t * 100)] || 0 : 0; return v && silbe === 4 ? 4 : v; };
+  // Bis wann in der Aufnahme gesungen wird (manche Lieder klingen nach der letzten Textzeile noch mit Gesang aus)
+  const gesangBis = b => { const s = pegelspur(b); if (s.bis == null) { let i = s.length - 1; while (i > 0 && !(s[i] && s[i - 20])) i--; s.bis = i / 100; } return s.bis; };
+  // Lippenform je Silbe aus dem Text: runde Laute (o, u, ö, ü), bei au/eu am Ende rund, bei b/m/p am Schluss kurz zu. Haltetöne behalten die Form.
+  function lippen(P, t) { if (!P.lippen) { let alt = 3; P.lippen = P.n.map(n => { const v = n.x?.toLowerCase().match(/au|eu|äu|ei|ie|[aeiouäöüy]/)?.[0]; if (v) alt = /^[ouöü]$/.test(v) ? 4 : 3; const form = alt, rund = v === 'au' || v === 'eu' || v === 'äu'; if (rund) alt = 4; return { form, rund, ende: /[bmp][.!?,]*$/i.test(n.x || '') }; }); }
+    const i = P.n.findIndex(n => t >= n.t && t < n.t + n.d); if (i < 0) return 0; const n = P.n[i], k = (t - n.t) / n.d, s = P.lippen[i]; return s.ende && k > .88 ? 0 : s.rund && k > .57 ? 4 : s.form; }
+  // Welche Zeile ist dran? Eine Zeile bleibt nach dem letzten Ton noch kurz stehen, außer die nächste fängt schon an. Nach dem Lied: Anzahl der Zeilen.
+  const zeile = (P, t) => { const i = P.zeilen.findIndex((z, k, l) => t < (l[k + 1] ? Math.min(z.bis + .1, Math.max(z.bis - .02, l[k + 1].von - .04)) : z.bis + .1)); return i < 0 ? P.zeilen.length : i; };
+  // Die runde Form (4) können nur die neuen Figuren (die haben handgriff). Bei den alten Köpfen wird daraus der offene Mund.
+  const form = (f, m) => m === 4 && !f.userData.handgriff ? 3 : m;
   const stille = () => { for (const h of [...LAEUFT]) h.aus(); };
   // ---------- Mikrofon ----------
   // Das Worklet sammelt 1024 Werte und schickt sie dann auf einmal (früher jeden 128er-Block einzeln: rund 375 Nachrichten pro Sekunde).
@@ -45,7 +66,14 @@ const Studio = (() => {
   const MERK = 'class A extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1024);this.n=0;this.t=0}process(e){const c=e[0],m=c.length,b=this.b;if(!this.n)this.t=currentTime;if(m){const x=c[0],L=x.length;b.set(x,this.n);this.n+=L}else{b.fill(0,this.n,this.n+128);this.n+=128}if(this.n>=1024){this.port.postMessage([this.t,b.slice(0,this.n)]);this.n=0}return true}}registerProcessor("merk2",A)';
   // Für Vergleiche am Gerät: In der Fehlersuche lässt sich die Echo-Sperre wieder einschalten (wird gemerkt).
   const echoWunsch = () => { try { return localStorage.getItem('fanny-echo') === '1'; } catch { return false; } };
-  async function mikro(ac, kh, sing = 0) {
+  // signal: Abbruch-Signal. Wird abgebrochen, während das iPhone noch fragt, geht das Mikrofon danach sofort wieder aus und bleibt nie heimlich an.
+  async function mikro(ac, kh, sing = 0, signal) {
+    let st, zu = false, aktiv = false; const schliessen = () => { for (const t of st?.getTracks?.() || []) t.stop(); };
+    const pruefen = () => { if (signal?.aborted) { const e = new Error('Aufnahme beendet'); e.name = 'AbortError'; throw e; } };
+    const oeffnen = async o => { pruefen(); const x = await navigator.mediaDevices.getUserMedia(o); if (signal?.aborted) { for (const t of x.getTracks()) t.stop(); pruefen(); } return x; };
+    signal?.addEventListener('abort', schliessen, { once: true });
+    try {
+    pruefen();
     // Erst mit Wunsch-Einstellungen fragen, sonst ganz einfach. Manche Geräte kennen die Einstellungen nicht.
     // iPhone: Steht die Tonart auf „nur abspielen“ (beim Vorsingen gesetzt), gibt Safari das Mikrofon nicht her
     try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}
@@ -53,16 +81,16 @@ const Studio = (() => {
     // Die zerhackt Gesang über Musik (klingt verwaschen, wie unter Wasser). Die Musik, die das Mikrofon dann mithört, rechnet Fanny später selbst heraus (ohneBand).
     // Rauschfilter und automatische Lautstärke beim Singen auch aus. Malle (nur Tonhöhe messen) behält die alten Einstellungen.
     // Keine feste Abtastrate verlangen: das Mikrofon soll so laufen wie der Tonmotor, sonst rechnet der Browser um.
-    const ec = sing ? !kh && echoWunsch() : !kh, fil = sing ? false : !kh, wunsch = { echoCancellation: ec, noiseSuppression: fil, autoGainControl: fil, channelCount: 1 }; let st;
-    try { st = await navigator.mediaDevices.getUserMedia({ audio: wunsch }); } catch (e) { if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') throw e;
+    const ec = sing ? !kh && echoWunsch() : !kh, fil = sing ? false : !kh, wunsch = { echoCancellation: ec, noiseSuppression: fil, autoGainControl: fil, channelCount: 1 };
+    try { st = await oeffnen({ audio: wunsch }); } catch (e) { if (e?.name === 'NotAllowedError' || e?.name === 'SecurityError') throw e;
       // Notweg: auch hier die Filter wie gewünscht. Ein nacktes „audio: true“ würde alles anschalten (Telefonklang), auch mit Kopfhörern.
-      try { st = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: ec, noiseSuppression: fil, autoGainControl: fil } }); } catch (e2) { if (e2?.name === 'NotAllowedError' || e2?.name === 'SecurityError') throw e2; st = await navigator.mediaDevices.getUserMedia({ audio: true }); } }
+      try { st = await oeffnen({ audio: { echoCancellation: ec, noiseSuppression: fil, autoGainControl: fil } }); } catch (e2) { if (e2?.name === 'NotAllowedError' || e2?.name === 'SecurityError') throw e2; st = await oeffnen({ audio: true }); } }
     // AirPods & Co.: Nimmt das iPhone über das Bluetooth-Mikrofon auf, schaltet es auf Telefonqualität (schmal und dumpf). Dann lieber das eingebaute Mikrofon nehmen.
-    let bt = 0; if (sing && kh) [st, bt] = await eingebaut(st, wunsch);
+    let bt = 0; if (sing && kh) [st, bt] = await eingebaut(st, wunsch, oeffnen);
     // Hat der Browser die Echo-Sperre trotzdem an (Notweg „audio: true“), noch einmal nachdrücklich ausschalten (bekannte Abhilfe für Safari)
     if (sing && !ec) try { const tr = st.getAudioTracks()[0]; if (tr?.getSettings?.().echoCancellation) await tr.applyConstraints({ echoCancellation: false, noiseSuppression: false, autoGainControl: false }); } catch {}
-    ac.mikro = 1; if (ac.state !== 'running') await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 1500))]);
-    const q = ac.createMediaStreamSource(st), M = { l: [], pegel: 0, t0: 0, sr: ac.sampleRate, an: false, bt, luecke: { n: 0, s: 0 } }, still = ac.createGain(); still.gain.value = 0; let k, nw = 0;
+    pruefen(); ac.mikro = (ac.mikro || 0) + 1; aktiv = true; if (ac.state !== 'running') await Promise.race([ac.resume(), new Promise(r => setTimeout(r, 1500))]);
+    pruefen(); const q = ac.createMediaStreamSource(st), M = { l: [], pegel: 0, t0: 0, sr: ac.sampleRate, an: false, bt, luecke: { n: 0, s: 0 } }, still = ac.createGain(); still.gain.value = 0; let k, nw = 0;
     // Die Stücke werden aneinandergehängt. Verglichen wird mit der Gesamtzahl der Werte seit dem Start (nicht mit dem vorigen Stück):
     // Liegt die Uhr des Tonmotors mehr als 20 ms vor der gezählten Zeit, hat der Tonmotor wirklich nichts geliefert (gemessen: 1,3 s beim Anlaufen). Genau diese Zeit wird mit Stille gefüllt.
     // Grobe oder wackelnde Zeitstempel erzeugen so keine erfundene Stille mehr (die liegen hinter der gezählten Zeit oder unter 20 ms). Früher reichten 2 ms Abweichung zum vorigen Stück.
@@ -76,17 +104,21 @@ const Studio = (() => {
     try { const tr = st.getAudioTracks()[0]; M.info = { name: tr?.label || '', ...(tr?.getSettings?.() || {}), tonmotor: ac.sampleRate, bt, wunschEcho: ec }; console.info('Mikrofon', M.info); } catch {}
     // Der moderne Weg zuerst. Klappt er nicht (manche Safaris), der alte.
     try { if (!ac.audioWorklet) throw 0; if (!ac.merkDa2) { const u = URL.createObjectURL(new Blob([MERK], { type: 'text/javascript' })); try { await ac.audioWorklet.addModule(u); } catch { await ac.audioWorklet.addModule('data:text/javascript,' + encodeURIComponent(MERK)); } URL.revokeObjectURL(u); ac.merkDa2 = 1; } k = new AudioWorkletNode(ac, 'merk2'); k.port.onmessage = e => nimm(...e.data); M.weg = 'worklet'; } catch { k = ac.createScriptProcessor(4096, 1, 1); k.onaudioprocess = e => nimm(e.playbackTime > 0 ? e.playbackTime - 4096 / ac.sampleRate : NaN, e.inputBuffer.getChannelData(0).slice(0)); M.weg = 'scriptprocessor'; }
-    q.connect(k).connect(still).connect(ac.destination); M.zu = () => { M.ende(); for (const t of st.getTracks()) t.stop(); try { q.disconnect(); k.disconnect(); still.disconnect(); } catch {} ac.mikro = 0; /* erst „nur abspielen“ (volle Qualität, Lautsprecher), kurz danach wieder automatisch, wenn nichts mehr läuft */ try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; setTimeout(() => { try { if (!ac.mikro && !LAEUFT.size) navigator.audioSession.type = 'auto'; } catch {} }, 400); } } catch {} };
+    pruefen(); q.connect(k).connect(still).connect(ac.destination); M.zu = () => { if (zu) return; zu = true; signal?.removeEventListener('abort', schliessen); M.ende(); schliessen(); try { q.disconnect(); k.disconnect(); still.disconnect(); } catch {} ac.mikro = Math.max(0, ac.mikro - 1); if (ac.mikro) return; /* erst „nur abspielen“ (volle Qualität, Lautsprecher), kurz danach wieder automatisch, wenn nichts mehr läuft */ try { if (navigator.audioSession) { navigator.audioSession.type = 'playback'; setTimeout(() => { try { if (!ac.mikro && !LAEUFT.size) navigator.audioSession.type = 'auto'; } catch {} }, 400); } } catch {} };
     // Zweiter Weg (nur beim Singen): der eingebaute Rekorder des Browsers. Nur Notnagel, wenn der Tonmotor nichts oder viel zu wenig geliefert hat (siehe quelle). Seine Startzeit ist nie genau.
     if (sing) try { if (window.MediaRecorder) { const ch = [], r = (() => { try { return new MediaRecorder(st, { audioBitsPerSecond: 192000 }); } catch { return new MediaRecorder(st); } })(); r.ondataavailable = e => e.data?.size && ch.push(e.data); r.onstart = () => { M.rt0 = ac.currentTime - .05; }; M.rt0 = ac.currentTime; r.start(500); M.rec = r;
         M.stopp = () => new Promise(ok => { let da = 0; const fertig = () => { if (da++) return; M.rt1 = ac.currentTime; ok(ch.length ? new Blob(ch, { type: r.mimeType || ch[0].type }) : null); }; if (r.state === 'inactive') return fertig(); r.onstop = () => setTimeout(fertig, 0); try { r.stop(); } catch { fertig(); } setTimeout(fertig, 2500); }); } } catch {}
-    M.band = () => { const n = M.l.reduce((a, x) => a + x.length, 0), y = new Float32Array(n); let o = 0; for (const x of M.l) { y.set(x, o); o += x.length; } return y; }; return M;
+    M.band = () => { const n = M.l.reduce((a, x) => a + x.length, 0), y = new Float32Array(n); let o = 0; for (const x of M.l) { y.set(x, o); o += x.length; } return y; };
+    // Aufnahme beenden, Mikrofon aus, aber das Aufgenommene behalten (Fertig oder App-Wechsel)
+    M.abschluss = () => { if (zu) return; M.ende(); if (M.stopp) { const datei = M.stopp(); M.stopp = () => datei; } schliessen(); };
+    return M;
+    } catch (e) { signal?.removeEventListener('abort', schliessen); schliessen(); if (aktiv) ac.mikro = Math.max(0, ac.mikro - 1); throw e; }
   }
   const BT = /airpods|bluetooth|beats|buds|\bbt\b/i;
-  async function eingebaut(st, wunsch) { let wahl; try { const tr = st.getAudioTracks()[0]; if (!tr || !BT.test(tr.label || '')) return [st, 0];
+  async function eingebaut(st, wunsch, oeffnen) { let wahl; try { const tr = st.getAudioTracks()[0]; if (!tr || !BT.test(tr.label || '')) return [st, 0];
       wahl = (await navigator.mediaDevices.enumerateDevices()).find(x => x.kind === 'audioinput' && x.deviceId && !BT.test(x.label || '') && /iphone|ipad|eingebaut|built-?in|integriert|intern/i.test(x.label || '')); } catch { return [st, 0]; }
     if (!wahl) return [st, 1]; for (const t of st.getTracks()) t.stop(); // das iPhone nimmt nur ein Mikrofon auf einmal
-    try { return [await navigator.mediaDevices.getUserMedia({ audio: { ...wunsch, deviceId: { exact: wahl.deviceId } } }), 2]; } catch { return [await navigator.mediaDevices.getUserMedia({ audio: wunsch }), 1]; } }
+    try { return [await oeffnen({ audio: { ...wunsch, deviceId: { exact: wahl.deviceId } } }), 2]; } catch { return [await oeffnen({ audio: wunsch }), 1]; } }
   // ---------- Aus der Aufnahme wird ein Song ----------
   const pause = () => new Promise(r => setTimeout(r, 0));
   // Lautsprecher und Mikrofon sind immer ein bisschen zu spät. Wie viel, verrät der Vergleich mit den Silben.
@@ -316,5 +348,5 @@ const Studio = (() => {
   const warum = () => !navigator.mediaDevices?.getUserMedia || !window.isSecureContext ? 'browser' : 'claude';
   // Echte Lieder, bei denen der Gesang fast sofort losgeht: 3 s Vorlauf, damit man den Countdown sieht
   const vorlauf = P => P?.echt ? Math.max(0, 3 - (P.n[0]?.t || 0)) : 0;
-  return { gesperrt, warum, band, fanny, spiel, stille, vorlauf, mikro, quelle, mische, wav, pegel, saeubere, leiser, ablage, _t: { ohneBand, bandLage, bandSpur, begrenze, zuMono, versatz, umrechne, entrausche, verzug }, ADRESSE: 'https://lnikolay-dev.github.io/flucht-aus-hannover/' };
+  return { gesperrt, warum, band, fanny, spiel, stille, laut, mund, gesangBis, lippen, form, zeile, vorlauf, mikro, quelle, mische, wav, pegel, saeubere, leiser, ablage, _t: { ohneBand, bandLage, bandSpur, begrenze, zuMono, versatz, umrechne, entrausche, verzug }, ADRESSE: 'https://lnikolay-dev.github.io/flucht-aus-hannover/' };
 })();

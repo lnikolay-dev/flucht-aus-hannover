@@ -72,7 +72,9 @@ const Schrott = (() => {
     const UM = [[-1.98, .36], ...bogen(-RX), ...bogen(RX), [2, .36], [2.05, .6], [2.02, .86], [1.92, .95], [.92, 1.04], [.86, 1.07], [.37, 1.49], [.28, 1.53], [-1.7, 1.53], [-1.86, 1.47], [-2.06, 1.02], [-2.08, .6]];
     for (const s of [1, -1]) { platte(g, L, UM, [TUER, HF], .045, s * .775, .03); for (const x of [RX, -RX]) to(g, x > 0 && s > 0 ? G : F, [.43, .035, PI], [x, .36, s * .81]); cp(g, neu ? CHROM : ROST, [.014, 1.5], [1.2, .9, s * .82], [0, 0, PI / 2 - .06]).scale.y = .42; }
     if (!neu) platte(g, G, [[1.66, .4], [2, .4], [2.03, .84], [1.9, .93], [1.2, .99], [1.22, .83], [1.5, .74], [1.64, .55]], [], .01, .815, .008);
-    bx(g, DUNKEL, [3.94, .07, 1.5], [0, .4, 0], undefined, .02); for (const x of [RX, -RX]) for (const s of [-1, 1]) cy(g, '#0c0e11', [.43, .43, .3, 20], [x, .42, s * .4], [PI / 2, 0, 0]);
+    bx(g, DUNKEL, [3.94, .07, 1.5], [0, .4, 0], undefined, .02); 
+    // Radkästen. Ohne Räder nur der obere Bogen, sonst sehen die dunklen Scheiben aus wie Reifen.
+    for (const x of [RX, -RX]) for (const s of [-1, 1]) da.raeder ? cy(g, '#0c0e11', [.43, .43, .3, 20], [x, .42, s * .4], [PI / 2, 0, 0]) : put(g, new T.CylinderGeometry(.43, .43, .3, 20, 1, false, PI / 2, PI), '#0c0e11', [x, .42, s * .4], [PI / 2, 0, 0]);
     bx(g, F, [2.14, .07, 1.56], [-.72, 1.53, 0], [0, 0, 0], .034); bx(g, F, [.1, .09, 1.55], [.89, 1.02, 0], undefined, .03); bx(g, DUNKEL, [.06, .56, 1.46], [.9, .72, 0], undefined, .01); bx(g, M('#3b3128', { roughness: .85 }), [.26, .22, 1.44], [.72, .95, 0], undefined, .06); cy(g, '#f5f0e2', [.07, .07, .02, 20], [.6, 1.02, .36], [0, 0, PI / 2 + .3]); cy(g, neu ? CHROM : ROST, [.02, .02, .34, 8], [.6, .95, .36], [0, 0, 1.1]);
     bx(g, F, [.1, .52, 1.52], [1.99, .66, 0], undefined, .045); bx(g, DUNKEL, [.03, .24, .66], [2.045, .74, 0], undefined, .02); for (let i = 0; i < 4; i++) if (neu || i !== 2) cp(g, neu || i % 2 ? CHROM : ROST, [.012, .6], [2.065, .66 + i * .055, 0], [PI / 2, 0, 0]);
     const stoss = da.tuev || neu ? CHROM : ROST; cp(g, stoss, [.065, 1.5], [2.1, .42, 0], [PI / 2, 0, 0]); cp(g, stoss, [.065, 1.5], [-2.14, .42, 0], [PI / 2, 0, da.raeder ? 0 : .06]);

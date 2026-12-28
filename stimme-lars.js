@@ -813,3 +813,16 @@ const LARS_TON = {
 "Aus der Schrottkiste ist ein richtiges Auto geworden. Jetzt kommt ihr zu mir nach Weyarn!": "d7b36db01a3d-1",
 "Direkt vom Schrottplatz, für null Euro! Räder fehlen. Motor auch. Bau es mit Tyson wieder auf, dann fahrt ihr zu mir nach Weyarn!": "ec866bcdeb77-2"
 };
+// Einführung und erster Auftrag (28.12.2026), nachträglich gesprochen. Paket siehe unten in stimme-lars-pack.js
+Object.assign(LARS_TON, {
+"Wann hast du Geburtstag? Dann passen die Aufgaben genau zu dir.": "4ae4b8c237ac-1k",
+"Servus, hier ist dein Onkel Lars! Euer Ziel: raus aus Hannover und ab zu mir nach Bayern.": "f310f375bde0-3",
+"Das ist dein Auto. Leider ist es noch Schrott: Die Räder fehlen, und der Motor auch.": "c440737f030c-3",
+"Für jedes Spiel bekommst du Geld. Damit kaufst du neue Teile für dein Auto.": "1d8afdfb6410-1",
+"Ganz wichtig: Du hast alle Zeit der Welt. Kaputtgehen kann hier nichts, und Pausen sind immer gut.": "9c4da1153293-9",
+"Und wenn du in echt mal ein Problem hast: Sprich mit Mama oder einem Erwachsenen, dem du vertraust.": "e198f1a93ee3-4",
+"Das ist Tyson, und er braucht dich. Komm, wir streicheln ihn zusammen!": "20b158e27e19-6",
+"Das hast du toll gemacht! Tyson freut sich, und du hast dein erstes Geld verdient.": "8c8b0234e065-2k",
+"Damit reparierst du jetzt dein Auto. Zuerst braucht es Räder.": "879dece61a4b-1k",
+"Meinen ersten Auftrag hast du schon geschafft: Du hast Tyson gestreichelt!": "230370774305-6"
+});

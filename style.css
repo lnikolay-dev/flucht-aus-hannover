@@ -536,7 +536,7 @@ button.knopf:active{transform:scale(.97)}
 .kachel b{text-align:center;text-wrap:balance}.kachel img{width:88px;height:88px}.kachel{padding:9px 12px 13px;gap:6px}
 @media(min-height:561px){.kachel:last-child:nth-child(odd){grid-template-columns:84px 1fr;text-align:left;justify-items:start}.kachel:last-child:nth-child(odd) img{grid-row:1/3;width:80px;height:80px}.kachel:last-child:nth-child(odd) b{align-self:end}.kachel:last-child:nth-child(odd) .balken{align-self:start}}
 @media(max-height:560px) and (orientation:landscape){.herz{height:84px;margin:0 0 20px}.herz svg{width:62px}.herz i{width:58px;height:58px}.hammer{height:104px}.glas{height:88px}}
-.kara .knopf.hell{color:#1d2b53}.pult .ueber,.platte small{color:#fff}
+.kara .knopf.hell,.kara .knopf.gelb{color:#1d2b53}.pult .ueber,.platte small{color:#fff}
 @media(max-height:560px) and (orientation:landscape){.phase.seitlich{left:max(12px,env(safe-area-inset-left,0px));transform:none;top:78px;flex-direction:column}.g-innen #gtipp{left:12px;transform:none;max-width:25%;text-align:left}}
 
 .meine h3{margin:8px 0 2px;font:400 19px/1.1 var(--titel);color:#54397c}
@@ -1875,3 +1875,48 @@ body:has(#modal:not([hidden])) #ruf{visibility:hidden}
 #ghost .h-abend,#ghost .h-flut{position:absolute;inset:0;pointer-events:none}
 #ghost .h-abend{background:linear-gradient(180deg,rgba(255,120,60,.38),rgba(255,150,80,.12) 45%,rgba(120,40,80,.12))}
 #ghost .h-flut{background:radial-gradient(ellipse 70% 62% at 50% 58%,rgba(10,16,45,0) 45%,rgba(10,16,45,.62) 100%)}
+/* Kurzer Balken, falls die Figuren beim ersten Spiel noch laden */
+#figlade{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;background:#8fd0f0;color:#1d3b57;text-align:center}
+#figlade b{font:400 28px "Lilita One",sans-serif}#figlade p{margin:0;font-size:17px;font-weight:700}#figlade .balken{display:block;width:min(260px,70vw);height:16px;border-radius:9px;background:#fff;overflow:hidden}#figlade .balken i{display:block;height:100%;width:0;border-radius:9px;background:#39a845;transition:width .3s}
+/* Lieder: Pause/Weitersingen im Limokönig und freies Zupfen an der Harfe */
+#gui .liedpause{position:absolute;top:calc(84px + var(--st,0px));right:max(12px,env(safe-area-inset-right,0px));min-height:44px;padding:4px 16px 7px;font-size:16px;pointer-events:auto;z-index:3;touch-action:manipulation}
+#gui .liedpause.gross{top:34%;left:50%;right:auto;transform:translate(-50%,-50%);min-height:62px;padding:8px 28px 12px;font-size:22px;white-space:nowrap;background:#ffd23a;color:#1d2b53;box-shadow:0 10px 30px #0008}
+#gui .hl-buch{position:absolute;top:calc(126px + var(--st,0px));right:max(12px,env(safe-area-inset-right,0px));min-height:44px;padding:4px 16px 7px;font-size:16px;pointer-events:auto;z-index:3}
+.liedwahl .hl-frei{min-height:46px;font-size:17px;background:#efe8ff;color:#4b3390}
+@media(max-height:560px) and (orientation:landscape){#gui .liedpause,#gui .hl-buch{top:calc(62px + var(--st,0px))}.hl-liste .hl-frei{grid-column:1/-1;min-height:44px}}
+/* ---------- Einführung (einfuehrung.js): dunkler Schleier mit Ausschnitt um die echte Sache, dazu eine Sprechkarte. Bewegt werden nur transform und opacity. ---------- */
+#einf{position:fixed;inset:0;z-index:9;overflow:hidden;padding:var(--st) env(safe-area-inset-right,0px) var(--sb) env(safe-area-inset-left,0px);transition:opacity .2s ease}
+#einf.fort{opacity:0;pointer-events:none}
+.ef-dunkel{position:absolute;inset:0;overflow:hidden;opacity:0;transition:opacity .26s ease;pointer-events:none}
+.ef-dunkel.an{opacity:1}
+.ef-dunkel i{position:absolute;border-radius:24px;box-shadow:0 0 0 3px #ffffffd9,0 0 0 11px #ffffff38,0 0 0 200vmax #0d1b44a6}
+.ef-dunkel.ohne{background:#0d1b44a6}.ef-dunkel.ohne i{display:none}
+.ef-karte{position:absolute;left:12px;top:12px;width:min(calc(100% - 24px),420px);max-height:calc(100% - 24px);overflow-y:auto;display:grid;gap:11px;padding:14px 16px 16px;border-radius:26px;background:#fff;box-shadow:0 16px 40px #0a153873;opacity:0;transform:translateY(8px);transition:opacity .15s ease,transform .15s ease;pointer-events:none;outline:0}
+.ef-karte.an{opacity:1;transform:none;pointer-events:auto;transition:opacity .22s var(--aus),transform .26s var(--aus)}
+.ef-kopf{display:flex;align-items:center;gap:10px}
+.ef-kopf .pf{width:50px;height:50px}
+.ef-kopf>b{flex:1;white-space:nowrap;font:400 19px/1.1 var(--titel)}
+.ef-laut{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px 0 10px;border-radius:22px;background:var(--creme);color:var(--blau2);font-weight:800;font-size:14px;white-space:nowrap;transition:transform .16s var(--aus)}
+.ef-laut:active{transform:scale(.96)}
+.ef-mitte{min-height:78px;display:grid;gap:9px;align-content:center}
+#ef-text{font-size:19px;line-height:1.36;font-weight:800;text-wrap:pretty}
+#ef-dazu:empty{display:none}
+.ef-dazu{color:var(--leise);font-size:16px}
+.ef-geld{display:flex;align-items:center;gap:8px;font:400 26px/1 var(--titel);color:var(--gruen2)}.ef-geld .muenze{width:32px;height:32px}
+.ef-teil{display:flex;align-items:center;gap:12px;padding:8px 12px 8px 8px;border-radius:18px;background:var(--creme);font-size:16px;line-height:1.3}.ef-teil img{width:62px;height:62px;object-fit:contain;flex:none}.ef-teil b{display:block;font:400 18px/1.2 var(--titel)}
+.ef-punkte{display:flex;justify-content:center;gap:7px}.ef-punkte i{width:8px;height:8px;border-radius:50%;background:#d3dcf0}.ef-punkte i.da{background:#9db4e0}.ef-punkte i.an{background:var(--blau);transform:scale(1.35)}
+.ef-knoepfe{display:grid;grid-template-columns:auto 1fr;gap:10px}
+.ef-knoepfe [data-e=weiter]{transition:transform .16s var(--aus),opacity .25s ease}.ef-knoepfe [aria-disabled]{opacity:.45;cursor:default}
+.ef-fuss{display:flex;align-items:center;justify-content:space-between;height:30px}
+.ef-tyson #pin-werk b{visibility:hidden}
+.ef-weg{height:44px;padding:0 4px 0 18px;color:var(--leise);font-size:15px;font-weight:800}
+#einf .leer{visibility:hidden}#einf [data-e=zurueck].leer{display:none}#einf [data-e=zurueck].leer~*{grid-column:1/-1}
+.wink{animation:ef-wink .28s ease}@keyframes ef-wink{50%{transform:scale(1.04)}}
+/* Geburtstag als erster Schritt */
+.ef-geb{display:grid;gap:10px}.ef-geb h2{text-align:center}.ef-geb p{text-wrap:balance}
+@media(orientation:portrait) and (max-height:620px){.ef-karte{gap:4px;padding:6px 13px 10px;border-radius:22px}.ef-kopf .pf{width:38px;height:38px}.ef-laut{margin-right:-4px}.ef-mitte{min-height:66px;gap:5px}#ef-text{font-size:17px;line-height:1.28}.ef-dazu{display:none}.ef-knoepfe .knopf{min-height:46px;font-size:18px}.ef-fuss{height:28px}.ef-weg{font-size:14px}.ef-teil{font-size:15px;line-height:1.22;padding:5px 10px 5px 6px}.ef-teil img{width:44px;height:44px}.ef-teil b{font-size:17px}}
+@media(max-width:350px){.ef-laut span{display:none}.ef-laut{padding:0 12px}}
+@media(max-height:560px) and (orientation:landscape){.ef-karte{width:min(46%,380px);gap:7px;padding:10px 14px 12px;border-radius:22px}.ef-kopf .pf{width:40px;height:40px}.ef-mitte{min-height:92px;gap:6px}#ef-text{font-size:17px;line-height:1.3}.ef-knoepfe .knopf{min-height:48px;font-size:18px}.ef-weg{font-size:14px}.ef-teil img{width:48px;height:48px}.ef-geb{grid-template-columns:auto 1fr;align-items:center}.ef-geb .sagt{font-size:16px}#blatt.login:has([data-l=nichtjetzt]) .login-bild{display:none}}
+@media(prefers-reduced-motion:reduce){#einf,.ef-dunkel,.ef-karte,.ef-karte.an{transition:none;transform:none}.wink{animation:none}}
+/* Kopf der Nachrichten-, Besuchs- und Geschenkkarten: runde Ecken wie alles andere */
+.klingelt.tuer,.klingelt.nachr,.klingelt.geschenk{border-radius:22px}

@@ -371,9 +371,11 @@ const { StaerkenGarten, Truhe, Mission } = (() => {
   // Wartende Briefchen losschicken, sobald Internet da ist
   async function nachsenden() { if (!online() || !window.S) return; const d = td(); let ok = false; for (const r of d.raus) if (r.wartet) { const id = await Netz.truheSende(r.txt, r.an, S.wer, r.id); if (id) { delete r.wartet; ok = true; } } if (ok) speichern(); const fw = famWarte(); if (fw.length) { const rest = []; for (const m of fw) if (!(await Netz.truheSende(m.txt, m.an, m.von, m.id))) rest.push(m); famWarteSetze(rest); } }
   const ungelesen = () => window.S?.wer ? td().briefe.filter(b => b.neu).length : 0;
-  window.truheNeu = () => { const n = abholen(); const g = Spiel.g; if (g?.id === 'truhe') { zettelNeu(g); if (g.ansicht === 'alle') alleBriefe(g); } if (n) { Snd.gut?.(5); Snd.buzz?.(30); toast(n > 1 ? 'Neue Briefchen in deiner Schatztruhe!' : 'Ein neues Briefchen in deiner Schatztruhe!'); } };
+  // Während der Einführung und bis nach dem nächsten Spiel meldet sich niemand. Das Briefchen bleibt liegen und wird danach gemeldet.
+  const still = () => typeof Einf !== 'undefined' && Einf.ruhig();
+  window.truheNeu = () => { if (still() && Spiel.g?.id !== 'truhe') return; const n = abholen(); const g = Spiel.g; if (g?.id === 'truhe') { zettelNeu(g); if (g.ansicht === 'alle') alleBriefe(g); } if (n) { Snd.gut?.(5); Snd.buzz?.(30); toast(n > 1 ? 'Neue Briefchen in deiner Schatztruhe!' : 'Ein neues Briefchen in deiner Schatztruhe!'); } };
   // Familienbriefe und Briefchen vom selben Gerät auch ohne Netz bemerken, ganz leise im Hintergrund
-  setInterval(() => { if (window.S?.wer && $('modal')?.hidden && !Spiel.g) { const n = abholen(); if (n) toast('Ein neues Briefchen liegt in deiner Schatztruhe.'); nachsenden(); } }, 45000);
+  setInterval(() => { if (window.S?.wer && $('modal')?.hidden && !Spiel.g && !still()) { const n = abholen(); if (n) toast('Ein neues Briefchen liegt in deiner Schatztruhe.'); nachsenden(); } }, 45000);
 
   function truheModell() {
     const q = new T.Group(), H = M(HOLZ), D = M(HOLZD), Gd = K.GOLD;
