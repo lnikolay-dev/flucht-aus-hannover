@@ -62,6 +62,8 @@ const Spiel = (() => {
   const los = e => { if (e.pointerId !== an) return; an = null; if (g && !g.aus) g.d.up?.(g, pkt(e)); }; host.addEventListener('pointerup', los); host.addEventListener('pointercancel', los);
   gui.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b && g && !g.aus) g.d.knopf?.(g, b.dataset.g, b); });
   addEventListener('keydown', e => { if (g && !g.aus && !e.repeat) g.d.taste?.(g, e.key); });
+  // Taste losgelassen (oder Fenster gewechselt, dann ''): für Spiele, in denen man hält statt tippt
+  addEventListener('keyup', e => { if (g && !g.aus) g.d.tasteLos?.(g, e.key); }); addEventListener('blur', () => { if (g && !g.aus) g.d.tasteLos?.(g, ''); });
   box.querySelector('.gkopf>div').addEventListener('click', () => { if (g && !g.aus && letzt) tipp(letzt); });
   $('gweg').addEventListener('click', () => { aus(); zurueck(); }); document.addEventListener('visibilitychange', () => { pau = document.hidden; prev = 0; });
   // Gemeinsame Kulissen

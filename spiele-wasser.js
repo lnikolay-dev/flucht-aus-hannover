@@ -109,7 +109,8 @@
     rest: g => g.dir > 0 ? L - RAND - g.px : g.px - RAND,
     strecke: g => g.dir > 0 ? g.px : L - g.px,
     down(g) { g.fing = 1; if (g.bahn < 2 && !g.kopf && this.rest(g) < 2.3) return this.wende(g, this.rest(g) < 1.15 ? 2 : 1); g.halt = true; }, up(g) { g.fing = 0; g.halt = false; },
-    taste(g, k) { if (k === ' ' || k === 'ArrowDown') g.halt ? this.up(g) : this.down(g); else if (k === 'ArrowUp') this.up(g); },
+    // Tasten wie der Finger: halten = tauchen, loslassen = auftauchen
+    taste(g, k) { if (k === ' ' || k === 'ArrowDown') this.down(g); else if (k === 'ArrowUp') this.up(g); }, tasteLos(g, k) { if (g.fing && (!k || k === ' ' || k === 'ArrowDown')) this.up(g); },
     // gut: 2 = perfekt, 1 = gut, 0 = verpasst
     wende(g, gut) {
       const p = v3(0, g.y, .4); g.halt = false; if (g.fing) setTimeout(() => { if (Spiel.g === g && g.fing && !g.aus) g.halt = true; }, 350); /* Finger bleibt unten: nach der Wende weiter tauchen */ g.wp += gut; g.bahnen[g.bahn].q.visible = false; g.bahn++; const b = g.bahnen[g.bahn]; b.q.visible = true; g.fans[1].visible = b.art !== 'freund'; g.dir *= -1; g.schub = gut * .75; g.brems = gut ? 0 : .5; g.luft = Math.min(g.max, g.luft + g.max * .25 * gut); g.roll = .5; Snd.wusch(); sag(g, gut === 2 ? 'Perfekte Wende!' : gut ? 'Gute Wende!' : 'Wand! Das war spät.', OBEN_WO(g, g.dir * .5), gut ? '' : 'rot', 2); g.ansage = 1.2; if (b.art === 'blasen') g.blTipp = 1; /* die Bahn-Ansage erklärt die Blasen schon */ if (gut) { Snd.gut(gut * 3); Spiel.fx.funken(p, 10 * gut, ['#ffffff', '#8fd3f5'], .6); Snd.buzz(20); } else Snd.klack(); Spiel.stand(g.bahn / 3, `Bahn ${g.bahn + 1}: ${b.kurz}`); g.gez = 0;
@@ -135,8 +136,8 @@
         if (g.mag) for (const r of b.ringe) { if (r.weg) continue; const p = r.m.position, dx = g.px + g.dir * .35 - p.x, dy = g.y - p.y, d = Math.hypot(dx, dy); if (!r.zieh && d < g.mag) { r.zieh = 1; Snd.wisch(); } if (r.zieh) { const w = Math.min(d, (v0 + 5 + (r.zieh += dt * 3) * 2) * dt); p.x += dx / (d || 1) * w; p.y += dy / (d || 1) * w; r.y = p.y; r.s = g.dir > 0 ? p.x : L - p.x; if (Math.random() < dt * 22) Spiel.fx.blitz(v3(p.x - g.px, p.y, .4), g.lv > 4 ? '#ffd84a' : '#ffb3c0', .4); } }
         // Abstoß-Gürtel: Enten und Bälle prallen ab, bevor sie stören. Nudeln und die Schwester muss man selbst umschwimmen, sie schubsen aber nur kurz
         if (g.lv > 3) for (const o of b.alle) { if (o.weg || (o.art !== 'ente' && o.art !== 'ball')) continue; const ds = o.s - s; if (ds < 2.1 && ds > -.6 && g.y > -1.5) { o.weg = 1; o.fort = .001; g.puls = 1; Snd.blub(); Snd.klack(); Snd.buzz(15); sag(g, 'Boing!', HINTEN(g), '', 0, 1); Spiel.fx.staub(v3(g.dir * 1.2, g.y + .3, .5), 8, '#ffffff', .9); } }
-        // Goldene Flossen: die Wende klappt von allein
-        if (g.lv > 4 && g.bahn < 2 && this.rest(g) < .9) return this.wende(g, 2);
+        // Die Wende klappt immer von allein. Wer am Rand selbst tippt, bekommt mehr Schwung; mit goldenen Flossen ist sie immer perfekt
+        if (g.bahn < 2 && this.rest(g) < (g.lv > 4 ? .9 : .5)) return this.wende(g, g.lv > 4 ? 2 : 1);
         for (const r of b.ringe) { if (r.weg) continue; if (!r.zieh && r.amp) { r.y = r.y0 + Math.sin(t * 1.8 + r.ph) * r.amp; r.m.position.y = r.y; }
           if (Math.abs(r.s - s - .25) < .62 && Math.abs(r.y - g.y) < .6) { r.weg = 1; g.pk += r.gold ? 3 : 1; g.kette++; const p = v3(r.m.position.x - g.px, r.y, .4); Snd.gut(r.gold ? 9 : g.kette % 9); Spiel.fx.funken(p, r.gold ? 24 : 6, r.gold ? ['#ffd84a', '#ffffff'] : ['#ffffff', '#8fd3f5'], r.gold ? .9 : .45); if (r.gr && ++r.gr.got === r.gr.n) { g.pk += 2; Snd.gut(8); Spiel.fx.funken(p, 16, ['#ffd84a', '#ff8fa3', '#8fd3f5'], .8); sag(g, 'Ganze Kette! +2', HINTEN(g), '', .8, 1); } else if (r.gold) { sag(g, 'Gold! +3', HINTEN(g), '', .8, 1); Snd.buzz(30); } }
           else if (!r.vor && !r.zieh && s > r.s + 1.2) { r.vor = 1; g.kette = 0; } }
@@ -145,7 +146,7 @@
         for (const o of b.alle) { if (o.weg) continue; const ds = Math.abs(o.s - s - .15);
           if (o.art === 'ente' ? ds < .95 && g.y > -.85 : o.art === 'ball' ? ds < .5 + .4 * o.r && g.y > -.6 - .4 * o.r : o.art === 'nudel' ? ds < .42 && Math.abs(o.y - g.y) < 1 : ds < .85 && Math.abs(o.y - g.y) < .7) this.treffer(g, o, { ente: 'Quak! Drunter durch!', ball: 'Plopp! Unter dem Ball durch!', nudel: 'Huch, eine Nudel!', freund: 'Hoppla! Weich aus!' }[o.art]); }
         if (g.ansage && (g.ansage -= dt) <= 0) { g.ansage = 0; sag(g, b.name, OBEN_WO(g, g.dir * .8), 'lang', 1.5); }
-        const re = this.rest(g); if (re < 2.3 && !g.gez && g.bahn < 2 && g.lv < 5) { g.gez = 1; sag(g, 'Jetzt tippen!', OBEN_WO(g, g.dir * .6), 'lang', 2); } if (re <= 0) { if (g.bahn < 2) this.wende(g, 0); else { const q = Math.min(1, g.pk / g.voll) * .86 + g.wp * .035 - Math.min(.12, g.stoss * .03); Snd.klack(); document.getElementById('gworte')?.replaceChildren(); return Spiel.ende(q, `${g.pk} Punkte in ${Math.round(g.t)} Sekunden! ${q > .85 ? 'Wie ein Delfin!' : 'Angeschlagen!'}`); } }
+        const re = this.rest(g); if (re < 2.3 && !g.gez && g.bahn < 2 && g.lv < 5) { g.gez = 1; sag(g, 'Tippen gibt Schwung!', OBEN_WO(g, g.dir * .6), 'lang', 2); } if (re <= 0) { if (g.bahn < 2) this.wende(g, 0); else { const q = Math.min(1, g.pk / g.voll) * .86 + g.wp * .035 - Math.min(.12, g.stoss * .03); Snd.klack(); document.getElementById('gworte')?.replaceChildren(); return Spiel.ende(q, `${g.pk} Punkte in ${Math.round(g.t)} Sekunden! ${q > .85 ? 'Wie ein Delfin!' : 'Angeschlagen!'}`); } }
         Spiel.stand((g.bahn + this.strecke(g) / L) / 3);
       } else { g.y += (-.15 - g.y) * Math.min(1, dt * 4); g.vy = 0; }
       // Bewegung von Ringen, Hindernissen, Reifen und Blasen (nur auf der sichtbaren Bahn)
