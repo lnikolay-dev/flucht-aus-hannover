@@ -28,14 +28,17 @@ const Spiel = (() => {
   const stand = (k, t) => { $('gbalk').style.width = klemm(k, 0, 1) * 100 + '%'; if (t !== undefined) $('gzahl').textContent = t; };
   // Ein Spiel beginnt erst, wenn seine Figuren geladen sind. Sonst kommt kurz ein Balken. Nach 15 s geht es auch mit den kleinen Figuren los.
   // Spiele nur mit Tyson und dem Kind selbst (darunter das allererste) warten auch nur auf diese eine Figur.
-  const FIGL = { schwimmen: ['johanna-bad', 'paulina-bad', 'fanny'] }, NURKIND = ['streicheln', 'fuettern', 'ball', 'haufen', 'gassi', 'windel']; let wartet = 0;
+  const FIGL = { schwimmen: ['johanna-bad', 'paulina-bad', 'fanny'] }, NURKIND = ['streicheln', 'fuettern', 'ball', 'haufen', 'gassi', 'windel']; let wartet = 0, lahm = false; // lahm: schon einmal vergeblich gewartet, danach nur noch kurz
   // danach: läuft, sobald das Spiel wirklich da ist (nach dem Ladebalken), z. B. für das erste Spiel ohne Uhr
   function start(id, danach) {
     const n = [...new Set(id === 'lars' ? [S.wer, Anruf.o?.w || 'lars'] : NURKIND.includes(id) ? [S.wer] : [S.wer, 'johanna', 'paulina', 'mareike', ...(FIGL[id] || ['lars', 'fanny', 'dagmar', 'ulrich', 'mia', 'ben'])])].filter(k => FAMILIE[k] || k.includes('-') || k === 'mia' || k === 'ben'), fehlt = () => n.filter(k => !Figur.da(k)).length;
     const los = () => { wartet = 0; $('figlade')?.remove(); startJetzt(id); danach?.(); }; if (!fehlt()) return los(); if (wartet) return; wartet = 1;
     const e = document.createElement('div'); e.id = 'figlade'; e.setAttribute('role', 'status'); e.innerHTML = '<b>Gleich geht es los!</b><p>Alle ziehen noch schnell ihre Schuhe an.</p><span class="balken"><i></i></span>'; document.body.append(e);
-    const t0 = Date.now(), b = e.querySelector('i'); Promise.all(n.map(k => Figur.nah(k))).then(() => { t = 1; }); let t = 0;
-    const q = () => { b.style.width = Math.round(100 * (1 - fehlt() / n.length)) + '%'; if (t || !fehlt() || Date.now() - t0 > 15000) return los(); setTimeout(q, 120); }; q();
+    const t0 = Date.now(), b = e.querySelector('i'); let ab = 0;
+    // Dauert es lange (schlechtes Netz), kommt man hier auch wieder heraus
+    setTimeout(() => { if (!e.isConnected) return; const z = document.createElement('button'); z.className = 'knopf hell'; z.textContent = 'Zurück'; z.addEventListener('click', () => { ab = 1; wartet = 0; e.remove(); zurueck(); }); e.append(z); }, 4000);
+     Promise.all(n.map(k => Figur.nah(k))).then(() => { t = 1; }); let t = 0;
+    const q = () => { if (ab) return; const zuLang = Date.now() - t0 > (lahm ? 3000 : 15000); b.style.width = Math.round(100 * (1 - fehlt() / n.length)) + '%'; if (t || !fehlt() || zuLang) { lahm = !!fehlt(); return los(); } setTimeout(q, 120); }; q();
   }
   function startJetzt(id) {
     buehne(); if (g) aus(); an = null; const d = SP[id], li = GAMES[id].lvv || id, lv = S.lv[li] || 0, schwer = klemm((S.p[GAMES[id].ber] ?? S.p[id] ?? 0) / 100, 0, 1);
@@ -56,14 +59,23 @@ const Spiel = (() => {
     fx.step(Math.min(.05, dt), World.r.domElement.height); World.draw(sc, cam, Math.min(.05, dt)); g.d.nachBild?.(g); // nachBild: z. B. das eigene Bild im Videoanruf
   }
   function schritt(dt) {
-    g.t += dt; if (!g.aus) { if (g.dauer) { const r = Math.max(0, g.dauer - g.t); $('guhr').textContent = Math.ceil(r); $('guhr').classList.toggle('knapp', r < 10); if (r <= 0) ende(g.d.zeit ? g.d.zeit(g) : g.q || 0); } } else if ((g.warte -= dt) < 0) { const q = g.q, id = g.id; const f = g.fakt; aus(); fertig(id, q, f); return; }
+    g.t += dt; if (!g.aus) { if (g.dauer) { const r = Math.max(0, g.dauer - g.t); $('guhr').textContent = Math.ceil(r); $('guhr').classList.toggle('knapp', r < 10); if (r <= 0) ende(g.d.zeit ? g.d.zeit(g) : g.q || 0); } } else if ((g.warte -= dt) < 0) { const q = g.q, id = g.id; const f = g.fakt; aus(); try { fertig(id, q, f); } catch (e) { merke(e, 'Nach dem Spiel'); zurueck(); } return; }
     g.d.step(g, dt);
   }
   function ende(q, t) { if (!g || g.aus) return; g.aus = true; g.q = klemm(q, 0, 1); g.warte = 1.7; gui.innerHTML = ''; tipp(t || (q > .85 ? 'Wahnsinn!' : q > .6 ? 'Stark gemacht!' : q > .3 ? 'Gut gemacht!' : 'Schön, dass du es probiert hast!'), 0); if (q > .3) Snd.fanfare(); else Snd.gut(2); Snd.buzz(40); g.d.jubel?.(g); }
-  function aus() { cancelAnimationFrame(raf); clearTimeout(tz); $('gneu')?.remove(); if (!g) return; g.d.ende?.(g); sc.remove(g.root); K.trash(g.root); g = null; Figur.leeren(); box.hidden = true; gui.innerHTML = ''; }
-  const pkt = e => { const r = host.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }; let an = null;
-  host.addEventListener('pointerdown', e => { if (!g || g.aus) return; if (an !== null) { if (g.d.multi) g.d.down(g, pkt(e)); return; } an = e.pointerId; try { host.setPointerCapture(an); } catch {} const p = pkt(e); g.zuletzt = p; g.d.down?.(g, p); e.preventDefault(); });
-  host.addEventListener('pointermove', e => { if (!g || g.aus || e.pointerId !== an) return; const p = pkt(e); g.d.move?.(g, p, g.zuletzt || p); g.zuletzt = p; });
+  const merke = (e, wo) => { if (typeof Notiz !== 'undefined') Notiz.fehler(e, wo); else console.error(e); };
+  // Das Spielfenster geht immer zu, auch wenn beim Aufräumen etwas schiefgeht. Sonst hilft nicht einmal das X.
+  function aus() {
+    cancelAnimationFrame(raf); clearTimeout(tz); $('gneu')?.remove(); if (!g) { box.hidden = true; return; } const w = g;
+    try { w.d.ende?.(w); } catch (e) { merke(e, 'Spielende'); } g = null; box.hidden = true; gui.innerHTML = '';
+    try { sc.remove(w.root); K.trash(w.root); Figur.leeren(); } catch (e) { merke(e, 'Aufräumen'); }
+  }
+  const pkt = e => { const r = host.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }; let an = null, anT = 0, anP = null;
+  // Ein Finger liegt nur ruhig auf dem Bild (Daumen beim Halten): Dann zählt der neue Finger. In diesen Spielen ist Stillhalten gewollt, dort bleibt es beim ersten. Ebenso, wenn er gerade etwas festhält.
+  const HALTEN = ['schwimmen', 'streicheln', 'sorge', 'malle', 'garten', 'haufen', 'auto', 'innen', 'gassi', 'windel', 'aufbau'], ruht = () => performance.now() - anT > 1200 && !g.hold && !(g.zug && g.id !== 'ball') && !g.zieh && !g.k?.halt && !HALTEN.includes(g.id) && !g.id.startsWith('wl-');
+  const loslassen = () => { const p = g?.zuletzt; an = null; if (g && !g.aus && p) g.d.up?.(g, p); };
+  host.addEventListener('pointerdown', e => { if (!g || g.aus) return; if (an !== null) { if (g.d.multi && !e.isPrimary) { g.d.down(g, pkt(e)); return; } /* erster Finger auf dem Glas: der alte ist sicher weg, sein Loslassen kam nur nie an */ if (e.isPrimary && e.pointerType === 'touch' || !g.d.multi && ruht()) loslassen(); else { if (g.d.multi) g.d.down(g, pkt(e)); return; } } an = e.pointerId; anT = performance.now(); anP = pkt(e); try { host.setPointerCapture(an); } catch {} const p = pkt(e); g.zuletzt = p; g.d.down?.(g, p); e.preventDefault(); });
+  host.addEventListener('pointermove', e => { if (!g || g.aus || e.pointerId !== an) return; const p = pkt(e); if (anP && Math.hypot(p.x - anP.x, p.y - anP.y) > 12) { anT = performance.now(); anP = p; } g.d.move?.(g, p, g.zuletzt || p); g.zuletzt = p; });
   const los = e => { if (e.pointerId !== an) return; an = null; if (g && !g.aus) g.d.up?.(g, pkt(e)); }; host.addEventListener('pointerup', los); host.addEventListener('pointercancel', los);
   gui.addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b && g && !g.aus) g.d.knopf?.(g, b.dataset.g, b); });
   addEventListener('keydown', e => { if (g && !g.aus && !e.repeat) g.d.taste?.(g, e.key); });

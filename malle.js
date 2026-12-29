@@ -228,14 +228,16 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
       for (const [l, i] of g.alt.l) l.intensity = i * .3; this.wahl(g); Spiel.tipp('Willkommen im Limokönig!', 2600);
     },
     wahl(g) {
-      g.ph = 'wahl'; this.stopp(g); Spiel.stand(0, ''); $('gname').textContent = 'Limokönig'; const B = S.malle?.best || {}, frei = !Studio.gesperrt(), art = g.art || S.malle?.art || (frei ? 'mikro' : 'finger');
+      g.ph = 'wahl'; g.lauf = null; this.stopp(g); Spiel.stand(0, ''); $('gname').textContent = 'Limokönig'; const B = S.malle?.best || {}, frei = !Studio.gesperrt(), art = g.art || S.malle?.art || (frei ? 'mikro' : 'finger');
       Spiel.gui.innerHTML = `<div class="pult kara malle-wahl"><h2>Welcher Hit?</h2>${MLIEDER.map(L => `<button class="knopf hell lz" data-g="l:${L.id}"><span>${L.name}<small>${L.was}${B[L.id] ? ` · ${'★'.repeat(B[L.id] >= .85 ? 3 : B[L.id] >= .55 ? 2 : 1)}` : ''}</small></span></button>`).join('')}
-        <div class="mwie">${frei ? `${knopf('a:mikro', '🎤 Singen', art === 'mikro' ? 'gelb' : 'hell')}${knopf('a:finger', '☝️ Finger', art === 'finger' ? 'gelb' : 'hell')}` : `<p class="klein">Hier geht nur der Finger: Das Mikrofon ist auf dieser Seite gesperrt. Mit Stimme singen kannst du unter <a href="${Studio.ADRESSE}" target="_blank" rel="noopener">${Studio.ADRESSE.replace('https://', '')}</a></p>`}</div></div>`;
+        <div class="mwie">${frei ? `${knopf('a:mikro', '🎤 Singen', art === 'mikro' ? 'gelb' : 'hell')}${knopf('a:finger', '☝️ Finger', art === 'finger' ? 'gelb' : 'hell')}` : `<p class="klein">Hier geht nur der Finger: Das Mikrofon ist auf dieser Seite gesperrt. Mit Stimme singen kannst du unter <a href="${Studio.ADRESSE}" target="_blank" rel="noopener">${Studio.ADRESSE.replace('https://', '')}</a></p>`}</div>${S.ton ? '' : knopf('tonan', 'Ton anmachen', 'gelb')}</div>`;
       g.art = frei ? art : 'finger';
     },
     async los(g, L) {
       const ac = Snd.ac(); if (!ac) return toast('Der Ton ist aus. Schalte ihn in den Einstellungen an, dann spielt die Band!'); const id = g.lauf = {}; g.ac = ac; g.li = L; g.plan = liedplan(L); g.ph = 'lade'; $('gname').textContent = L.name;
-      Spiel.gui.innerHTML = `<div class="pult kara"><h2>Die Band stimmt die Gitarren …</h2></div>`;
+      Spiel.gui.innerHTML = `<div class="pult kara"><h2>Die Band stimmt die Gitarren …</h2>${knopf('andere', 'Anderes Lied')}</div>`;
+      // Bleibt die Frage nach dem Mikrofon offen, geht es auch mit dem Finger weiter
+      if (g.art === 'mikro') setTimeout(() => { if (Spiel.g === g && g.lauf === id && g.ph === 'lade' && !g.mi) Spiel.gui.querySelector('.pult')?.insertAdjacentHTML('beforeend', `<p class="klein">Das dauert lange. Kommt eine Frage zum Mikrofon? Dann tippe auf „Erlauben“.</p>${knopf('fingerlos', 'Mit dem Finger spielen', 'gelb')}`); }, 8000);
       if (g.art === 'mikro') { try { g.anfrage = new AbortController(); const mi = await Studio.mikro(ac, false, 0, g.anfrage.signal); if (Spiel.g !== g || g.lauf !== id) return mi.zu(); g.mi = mi; mi.an = true; } catch (e) { if (Spiel.g !== g || g.lauf !== id) return; console.warn(e); g.mi = null; g.art = 'finger'; toast('Das Mikrofon geht gerade nicht. Du spielst mit dem Finger.'); } }
       let B, F; try { [B, F] = await Promise.all([Studio.band(L, g.art === 'mikro' ? .12 : .45), L.mp3 ? Studio.fanny(ac, L).catch(() => null) : null]); } catch (e) { console.error(e); } if (Spiel.g !== g || g.lauf !== id) return;
       if (!B) { this.stopp(g); toast('Die Musik lädt gerade nicht. Versuch es gleich noch mal.'); return this.wahl(g); }
@@ -251,6 +253,8 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
         if (b !== g.bla) { g.bla = b; const p = Spiel.gui.querySelector('.mbla'); if (p) p.textContent = [[0, 'Onkel Lars: Anschnallen, Mädels!'], [2.6, 'Tyson schnarcht schon wieder …'], [5.2, 'Onkel Lars: Da unten! Mallorca!']][b]?.[1] || ''; }
         if (f > 8.4) this.landen(g); return;
       }
+      // Steht die Tonuhr (nach einem Anruf oder Siri), liefe das Lied nie weiter: dann von selbst in die Pause, „Weitersingen“ weckt den Ton
+      if (g.ph === 'sing' && g.sp) { const u = g.ac.currentTime; if (u !== g.tonU) { g.tonU = u; g.tonS = 0; } else if ((g.tonS = (g.tonS || 0) + dt) > 3) { g.tonS = 0; pause(g); } }
       if (g.ph === 'pause' || g.ph === 'weiter') return; // Pause: alle halten kurz still
       if (g.einsatz != null && g.sp) { if (g.ac.currentTime - g.sp.t0 < g.einsatz) return; g.einsatz = null; }
       // Im Club: alles tanzt im Takt
@@ -294,7 +298,8 @@ const Malle = typeof THREE === 'undefined' ? null : (() => {
     up(g) { g.fy = null; },
     knopf(g, x) {
       if (x === 'liedpause') return g.ph === 'sing' ? pause(g) : weiter(g);
-      Snd.klack(); if (x === 'skip') return this.landen(g);
+      Snd.klack(); if (x === 'skip') return this.landen(g); if (x === 'andere') return this.wahl(g); if (x === 'fingerlos') { const L = g.li; g.art = 'finger'; this.wahl(g); g.art = 'finger'; return this.los(g, L); }
+      if (x === 'tonan') { S.ton = 1; speichern(); return this.wahl(g); }
       if (x.startsWith('a:')) { g.art = x.slice(2); (S.malle ||= {}).art = g.art; speichern(); return this.wahl(g); }
       if (x.startsWith('l:')) { const L = MLIEDER.find(l => l.id === x.slice(2)); if (L) this.los(g, L); }
     },

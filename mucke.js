@@ -27,12 +27,14 @@ const Mucke = (() => {
     return RUHIG.has(g.id) || GAMES[g.id]?.herz ? 'ruhig' : 'spiel';
   }
 
-  // ---------- Laden: höchstens zwei Stücke entpackt im Speicher (je rund 25 MB) ----------
+  // ---------- Laden: höchstens zwei Stücke entpackt im Speicher (je rund 17 MB) ----------
   const hol = s => roh[s.f] ||= fetch(`mucke/${s.f}.mp3`).then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }).catch(e => { delete roh[s.f]; throw e; });
+  // Entpackt wird mit 32 kHz: spart ein Drittel Speicher, bei leiser Musik nicht zu hören
+  let kleinAc = null; const klein = () => { const O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!kleinAc && O) try { kleinAc = new O(2, 1, 32000); } catch {} return kleinAc || ac; };
   function entpackt(s) {
     if (puffer.has(s.f)) return puffer.get(s.f);
     for (const k of [...puffer.keys()]) if (puffer.size > 1 && k !== akt?.s.f) puffer.delete(k);
-    const p = hol(s).then(b => new Promise((ok, nein) => { const q = ac.decodeAudioData(b.slice(0), ok, nein); q?.then?.(ok, nein); })); puffer.set(s.f, p); p.catch(() => { if (puffer.get(s.f) === p) puffer.delete(s.f); delete roh[s.f]; }); return p;
+    const p = hol(s).then(b => new Promise((ok, nein) => { const q = klein().decodeAudioData(b.slice(0), ok, nein); q?.then?.(ok, nein); })); puffer.set(s.f, p); p.catch(() => { if (puffer.get(s.f) === p) puffer.delete(s.f); delete roh[s.f]; }); return p;
   }
   // Das nächste Stück jeder Gruppe schon mal holen (nur die kleine Datei, nicht entpackt), eins nach dem anderen
   async function vorholen() { if (bereit) return; bereit = true; for (const k of ['spiel', 'ruhig']) { await new Promise(r => setTimeout(r, 5000)); try { await hol(STUECKE[k][nun[k]]); } catch {} } }

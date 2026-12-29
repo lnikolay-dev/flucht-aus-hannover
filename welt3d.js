@@ -31,7 +31,7 @@ const World = (() => {
     else if (lahm) { vorher = mittel; if (pr <= hoch) hoch = 1.25; if (pr > 1.3) schalt(1.25, 1); else if (Optik.tier > 1) { Optik.tier = 1; schalt(pr, 2); } else if (pr > 1) schalt(1, 2); else { Optik.FEIN.value = 0; merkT(); } }
   }
   // Nimmt das Handy dem Spiel den Grafikspeicher weg, lädt es neu. Der Spielstand ist gespeichert.
-  let weg = 0; r.domElement.addEventListener('webglcontextlost', () => { weg = setTimeout(() => location.reload(), 2500); }); r.domElement.addEventListener('webglcontextrestored', () => clearTimeout(weg));
+  let weg = 0; r.domElement.addEventListener('webglcontextlost', () => { weg = setTimeout(() => { if (typeof Notiz !== 'undefined') Notiz.neu('Grafik war weg, Seite neu geladen'); location.reload(); }, 2500); }); r.domElement.addEventListener('webglcontextrestored', () => clearTimeout(weg));
   function light(scene, o = {}) {
     K.sky(scene, r); scene.add(new T.HemisphereLight(K.col('#dcecff'), K.col('#a89a7c'), .5)); const ri = new T.DirectionalLight(K.col('#9fc8ff'), .45); ri.position.set(14, 12, -18); scene.add(ri);
     const d = new T.DirectionalLight(K.col('#ffe9c6'), o.i || 1.5); d.position.set(...(o.pos || [-9, 20, 16])); d.castShadow = true; d.shadow.mapSize.set(1024, 1024); const s = o.s || 10, c = d.shadow.camera; c.left = c.bottom = -s; c.right = c.top = s; c.far = 90; d.shadow.bias = -.0005; d.shadow.normalBias = .03; scene.add(d, d.target); return d;

@@ -72,14 +72,17 @@ const Login = (() => {
     }
     return d;
   }
+  // Zwei Schwestern, ein Name: Liegt online nur die andere Figur, gehört dieser Stand nicht zu diesem Gerät. Gibt deren Kennung zurück, sonst ''.
+  const eigene = () => { try { const w = LSO.getItem(SPK + 'fest'); return (w === 'johanna' || w === 'paulina') && LSO.getItem(SPK + w) !== null ? w : ''; } catch { return ''; } };
+  const fremd = sp => { const w = eigene(), l = (Array.isArray(sp) ? sp : []).map(s => s?.wer).filter(x => x === 'johanna' || x === 'paulina'); return !w || !l.length || l.includes(w) ? '' : l[0]; };
   // Ersetzt den Spielstand auf diesem Gerät. Vorher wird der alte als Sicherung aufgehoben. Klappt etwas nicht, bleibt alles, wie es war.
   function ersetzen(daten, grund) {
-    const alt = sammeln();
+    const alt = sammeln(), ich = grund === 'vor-zurueckholen' ? '' : eigene(), da = sauber(daten); if (ich && da[SPK + ich]) da[SPK + 'fest'] = da[SPK + 'wer'] = ich; // wer hier spielt, bestimmt dieses Gerät
     if (Object.keys(alt).length && !sicherungLegen(alt, grund)) return false;
     gesperrt = true; // bis zum Neuladen schreibt das alte Spiel nichts mehr dazwischen
     try {
       for (const k of Object.keys(alt)) roh.rem.call(LSO, k);
-      for (const [k, v] of Object.entries(sauber(daten))) roh.set.call(LSO, k, v);
+      for (const [k, v] of Object.entries(da)) roh.set.call(LSO, k, v);
       return true;
     } catch {
       try { for (const k of Object.keys(sammeln())) roh.rem.call(LSO, k); for (const [k, v] of Object.entries(alt)) roh.set.call(LSO, k, v); } catch {}
@@ -127,14 +130,15 @@ const Login = (() => {
     if (r.version === L.version || r.von_mir || (!r.version && !L.version)) { zeigStatus(L.dirty ? 'warte' : 'gesichert'); if (L.dirty) plane(); return; }
     // Online liegt noch gar kein Spielstand (z. B. Anmelden ohne Netz abgebrochen): einfach diesen hier sichern
     if (!(Array.isArray(r.meta?.sp) && r.meta.sp.length)) { L.version = Number(r.version) || 0; L.dirty = 1; merkeL(); return void sichern({ immer: 1 }); }
-    if (L.dirty) { stopp = true; zeigStatus('konflikt'); return spaeter(() => konfliktBlatt(r)); }
+    if (L.dirty || fremd(r.meta.sp)) { stopp = true; zeigStatus('konflikt'); return spaeter(() => konfliktBlatt(r)); }
     // Hier wurde seitdem nichts verändert: der Online-Stand ist einfach neuer
     if (aufTitel()) return holen('Dein neuester Spielstand ist jetzt da.');
     stopp = true; spaeter(() => neuerBlatt());
   }
-  async function holen(text, grund = 'online-geholt') {
+  async function holen(text, grund = 'online-geholt', gewollt = false) {
     const s = await rpc('stand_laden', { p_name: L.name, p_token: L.token });
     if (!s.ok) { stopp = false; return behandle(s, 'laden'); }
+    const fw = !gewollt && fremd(meta(s.stand?.daten).sp); if (fw) { stopp = true; zeigStatus('konflikt'); wahl = { version: Number(s.version) || 0 }; spaeter(() => fremdBlatt(fw)); return false; }
     if (!ersetzen(s.stand?.daten || {}, grund)) { stopp = false; toast('Das hat nicht geklappt. Auf diesem Gerät ist zu wenig Platz.'); return false; }
     L.version = Number(s.version) || 0; L.dirty = 0; merkeL(); neuLaden(text); return true;
   }
@@ -198,7 +202,16 @@ const Login = (() => {
   function wahlBlatt(w) {
     wahl = w; zeigBlatt(`<h2 class="mitte">Welcher Spielstand soll bleiben?</h2><p class="mitte">${w.konflikt ? 'Auf einem anderen Gerät wurde inzwischen auch gespielt.' : 'Auf diesem Gerät und online liegt jeweils ein Spielstand.'} Such dir aus, welcher bleiben soll.</p><div class="lkarten">${karte('Auf diesem Gerät', w.lokal, '<button class="knopf hell breit" data-l="nimmlokal">Diesen nehmen</button>', 'lokal')}${karte('Online gespeichert', w.online, '<button class="knopf hell breit" data-l="nimmonline">Diesen nehmen</button>', 'online')}</div><p class="leise mitte">Keine Sorge: Den anderen Stand hebe ich auf diesem Gerät als Sicherung auf.</p><button class="knopf hell breit" data-l="spaeter">Später entscheiden</button>`);
   }
-  function konfliktBlatt(r) { const lokal = meta(sammeln()), online = r.meta && Array.isArray(r.meta.sp) ? r.meta : { sp: [] }; wahlBlatt({ konflikt: 1, lokal, online, version: Number(r.version) || 0 }); }
+  function konfliktBlatt(r) { const lokal = meta(sammeln()), online = r.meta && Array.isArray(r.meta.sp) ? r.meta : { sp: [] }, w = { konflikt: 1, lokal, online, version: Number(r.version) || 0 }, fw = fremd(online.sp); if (fw) { wahl = w; return fremdBlatt(fw); } wahlBlatt(w); }
+  // Unter diesem Namen spielt schon die Schwester: nichts ersetzen, sondern einen eigenen Namen machen
+  function fremdBlatt(w) {
+    const sie = FAMILIE[w].name, ich = FAMILIE[eigene()]?.name || 'du';
+    zeigBlatt(`<div class="login-bild">${Fig.bild(w)}</div><h2 class="mitte">Unter diesem Namen spielt schon ${sie}</h2><p class="mitte">Auf diesem Gerät spielt ${ich}. Mach dir einen <b>eigenen Spielernamen</b>. Dann behaltet ihr beide euer Spiel.</p><button class="knopf gruen breit" data-l="fremdneu">Eigenen Namen machen</button><button class="knopf hell breit" data-l="spaeter">Später</button><button class="knopf hell breit" data-l="fremdholen">Ich bin ${sie}: mein Spiel holen</button><p class="leise mitte">Das Spiel von ${ich} bleibt auf diesem Gerät als Sicherung.</p>`);
+  }
+  // Wurde das eigene Spiel früher durch das der Schwester ersetzt? Dann liegt es hier noch als Sicherung.
+  function altesSpiel() { const w = eigene(); if (!w) return null; const l = lies(SK)?.liste; for (const s of (Array.isArray(l) ? l : []).slice().reverse()) { if (!/^online-(geholt|genommen)$/.test(s?.grund)) continue; const m = meta(s.daten), f = s.daten?.[SPK + 'fest'], sp = m.sp.find(x => x.wer === f) || m.sp[0]; if (sp && sp.wer !== w && !m.sp.some(x => x.wer === w)) return { s, m, sp }; } return null; }
+  function altZeile() { if (modus !== 'an') return ''; const a = altesSpiel(); return a ? `<div class="zeile"><span><b>Altes Spiel zurückholen</b><small>Das Spiel von ${e_(a.sp.name)} (${a.sp.p} %) liegt noch auf diesem Gerät.</small></span><button class="knopf hell" data-l="altesspiel">Ansehen</button></div>` : ''; }
+  function altBlatt() { const a = altesSpiel(); if (!a) return zurueck(); zeigBlatt(`<h2 class="mitte">Altes Spiel zurückholen?</h2><p class="mitte">Danach spielt hier wieder ${e_(a.sp.name)}.</p><div class="lkarten">${karte('Altes Spiel', a.m, '', 'lokal')}</div><button class="knopf gruen breit" data-l="altja">Ja, zurückholen</button><button class="knopf hell breit" data-l="zurueck">Nein</button><p class="leise mitte">Das Spiel von jetzt wird vorher auch aufgehoben. Danach bist du abgemeldet und machst dir am besten einen eigenen Spielernamen.</p>`); }
   function neuerBlatt() { zeigBlatt(`<div class="login-bild gross">${WOLKE}</div><h2 class="mitte">Neuer Spielstand da!</h2><p class="mitte">Auf einem anderen Gerät hast du weitergespielt. Soll ich den neuesten Stand holen?</p><button class="knopf gruen breit" data-l="holen">Ja, holen</button><button class="knopf hell breit" data-l="spaeter">Später</button>`); }
   // Gleich nach der Figurenwahl: PIN festlegen, damit der Spielstand nie mehr verloren geht. "Später" fragt erst am nächsten Tag wieder.
   const GK = 'flucht-login-gefragt', heute = () => new Date().toDateString();
@@ -239,7 +252,7 @@ const Login = (() => {
       if (!ersetzen(online, 'anmelden')) return fehler('Auf diesem Gerät ist zu wenig Platz. Frag Onkel Lars.');
       L.version = v; L.dirty = 0; merkeL(); return neuLaden(`Willkommen zurück, ${L.name}! Dein Spielstand ist da.`);
     }
-    stopp = true; wahlBlatt({ lokal: meta(lokal), online: meta(online), version: v, daten: online });
+    stopp = true; const w = { lokal: meta(lokal), online: meta(online), version: v, daten: online }, fw = fremd(w.online.sp); if (fw) { wahl = w; zeigStatus('konflikt'); return fremdBlatt(fw); } wahlBlatt(w);
   }
   async function nimmLokal() {
     if (!wahl || !L) return; warte(true);
@@ -249,10 +262,10 @@ const Login = (() => {
     L.version = wahl.version; L.dirty = 1; merkeL(); stopp = false; wahl = null; const ok = await sichern({ immer: 1, zeig: 1 }); warte(false);
     if (ok) { zurueck(); toast('Prima! Dieser Spielstand bleibt und ist jetzt online gesichert.'); } else if (!stopp) { zurueck(); toast('Gerade ist kein Internet da. Ich sichere später.'); }
   }
-  async function nimmOnline() {
+  async function nimmOnline(gewollt = false) {
     if (!wahl || !L) return; warte(true); let ok = false;
     if (wahl.daten) { ok = ersetzen(wahl.daten, 'online-genommen'); if (ok) { L.version = wahl.version; L.dirty = 0; merkeL(); neuLaden(`Willkommen zurück, ${L.name}! Dein Spielstand ist da.`); } else toast('Auf diesem Gerät ist zu wenig Platz. Frag Onkel Lars.'); }
-    else ok = await holen(`Willkommen zurück, ${L.name}! Dein Spielstand ist da.`, 'online-genommen');
+    else ok = await holen(`Willkommen zurück, ${L.name}! Dein Spielstand ist da.`, 'online-genommen', gewollt === true);
     if (!ok) warte(false); else wahl = null;
   }
   async function abmelden() {
@@ -260,11 +273,15 @@ const Login = (() => {
     rpc('abmelden', { p_name: alt.name, p_token: alt.token }); warte(false); zurueck(); toast(ok ? 'Abgemeldet. Dein Spiel bleibt auf diesem Gerät.' : 'Abgemeldet. Das Neueste ist nur auf diesem Gerät, online ist der Stand von vorher.');
   }
 
+  // Vom gemeinsamen Namen trennen, ohne etwas zu ändern: weder hier noch online
+  function trennen() { const a = L; L = null; merkeL(); stopp = false; wahl = null; status = ''; clearTimeout(uhr); if (a) rpc('abmelden', { p_name: a.name, p_token: a.token }); }
   const TUN_L = {
+    fremdneu: () => { trennen(); neuBlatt(); }, fremdholen: () => nimmOnline(true),
+    altesspiel: () => { neuHerkunft(); altBlatt(); }, altja: () => { const a = altesSpiel(); if (!a) return zurueck(); trennen(); if (!ersetzen(a.s.daten, 'vor-zurueckholen')) return toast('Auf diesem Gerät ist zu wenig Platz. Frag Onkel Lars.'); neuLaden('Dein altes Spiel ist wieder da.'); },
     start: () => { neuHerkunft(); startBlatt(); }, an: anBlatt, neu: neuBlatt, github: () => { neuHerkunft(); githubBlatt(); }, zurueck,
     jetzt: async () => { warte(true); const ok = await sichern({ immer: 1, zeig: 1 }); warte(false); startBlatt(); if (!ok && !stopp) toast('Gerade ist kein Internet da. Ich sichere später.'); },
     nichtjetzt: () => { schreib(GK, heute()); zurueck(); },
-    ab: abmelden, nimmlokal: nimmLokal, nimmonline: nimmOnline,
+    ab: abmelden, nimmlokal: nimmLokal, nimmonline: () => nimmOnline(),
     holen: async () => { warte(true); if (!(await holen('Dein neuester Spielstand ist jetzt da.'))) { warte(false); zurueck(); } },
     spaeter: () => { zeigStatus('konflikt'); zurueck(); },
     // Nach "Später" oder geschlossenem Auswahl-Blatt: noch einmal nachsehen und fragen
@@ -288,7 +305,7 @@ const Login = (() => {
     });
   }
   return {
-    modus, titelKnopf, einstZeile, pinFrage,
+    modus, titelKnopf, einstZeile, altZeile, pinFrage,
     get angemeldet() { return !!L; }, get name() { return L?.name || ''; }, get status() { return status; },
     // Für Onkel Lars in der Konsole: Login.sicherungen() zeigt die Sicherungen, Login.zurueckholen(0) holt die älteste zurück (der jetzige Stand wird vorher selbst gesichert)
     sicherungen: () => (lies(SK)?.liste || []).map((s, i) => ({ i, wann: new Date(s.t).toLocaleString('de-DE'), grund: s.grund, meta: meta(s.daten) })),

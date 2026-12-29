@@ -24,8 +24,19 @@ const Studio = (() => {
   }
   const render = ac => new Promise((ok, nein) => { ac.oncomplete = e => ok(e.renderedBuffer); const p = ac.startRendering(); p?.then?.(ok, nein); });
   // MP3s erst laden, wenn das Lied gespielt wird. Entpackt ist ein Lied rund 70 MB groß, darum bleiben nur die letzten 3 Dateien im Speicher.
+  // Kommt 15 Sekunden lang gar nichts mehr an, aufgeben: dann greift die Meldung „lädt gerade nicht“. Langsames Netz darf so lange laden, wie es braucht.
+  async function holeDatei(u) {
+    const st = typeof AbortController === 'function' ? new AbortController() : null; let h, nein; const halt = new Promise((_, n) => { nein = n; }); halt.catch(() => {});
+    const wache = (ms = 15000) => { clearTimeout(h); h = setTimeout(() => { nein(Error(u + ': keine Antwort')); st?.abort(); }, ms); };
+    try {
+      wache(); const r = await Promise.race([fetch(u, { signal: st?.signal }), halt]); if (!r.ok) throw Error(u + ': ' + r.status);
+      if (!r.body?.getReader) { wache(60000); return await Promise.race([r.arrayBuffer(), halt]); }
+      const l = [], rd = r.body.getReader(); let n = 0; for (;;) { wache(); const { done, value } = await Promise.race([rd.read(), halt]); if (done) break; l.push(value); n += value.length; }
+      const b = new Uint8Array(n); let o = 0; for (const x of l) { b.set(x, o); o += x.length; } return b.buffer;
+    } finally { clearTimeout(h); }
+  }
   const MP3 = new Map(), lade = (ac, u) => { let p = MP3.get(u); if (p) { MP3.delete(u); MP3.set(u, p); return p; }
-    p = fetch(u).then(r => { if (!r.ok) throw Error(u + ': ' + r.status); return r.arrayBuffer(); }).then(b => new Promise((ok, nein) => { const q = (ac || new OAC(2, 1, 44100)).decodeAudioData(b, ok, nein); q?.then?.(ok, nein); }));
+    p = holeDatei(u).then(b => new Promise((ok, nein) => { const q = (ac || new OAC(2, 1, 44100)).decodeAudioData(b, ok, nein); q?.then?.(ok, nein); }));
     p.catch(() => { if (MP3.get(u) === p) MP3.delete(u); }); MP3.set(u, p); while (MP3.size > 3) MP3.delete(MP3.keys().next().value); return p; };
   // Fannys Gesang allein (ohne Band): zum Vorsingen und als zweite Stimme im Refrain
   const fanny = (ac, L) => L.mp3 ? lade(ac, L.mp3.stimme) : Promise.reject(Error('Kein Gesang für ' + L.id));

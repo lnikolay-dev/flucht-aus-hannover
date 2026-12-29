@@ -627,6 +627,8 @@ Was möchtest du heute Abend noch Schönes machen?|Lesen|Kuscheln|Mit der Famili
     }
     function gelandet(g, s) {
       Snd.klack(); Snd.buzz(15); if (s.zone === 'rucksack') g.quetsch = .25;
+      if (g.phase === 'ende') return schluss(g); // Schlussseite: der Knopf zum Fertigwerden bleibt immer da
+      if (g.phase !== 'sortieren' || !g.fig) return; // der Gast geht oder kommt gerade: jetzt gibt es nichts zu verabschieden
       const gast = s.gast, re = zieh('rucksack', 're-' + s.soll + '-' + s.zone, RE[s.soll][s.zone]).replace(/\$/g, name(gast)), passt = (s.soll === 'tragen' && s.zone === 'rucksack') || (s.soll === 'bleiben' && s.zone === 'bleiben') || (s.soll === 'erwachsen' && s.zone === 'oma');
       g.gezeigt.add(s.b); if (s.zone === 'oma') g.gezeigt.add(5); const offen = g.steine.filter(t => t.gast === gast && !t.zone).length, schwer = gewicht(g) >= 5;
       let h = `<div class="hj-rueck ${passt ? 'gut' : 'auch'}"><p class="hj-erkl">${esc(re)}</p><p class="hj-kern">${esc(BOT[s.b])}</p>`;
@@ -637,6 +639,7 @@ Was möchtest du heute Abend noch Schönes machen?|Lesen|Kuscheln|Mit der Famili
       pult(g, h);
     }
     function abschied(g) {
+      if (!g.fig || g.phase !== 'sortieren') return; // schon verabschiedet
       const gast = g.gast, f = g.fig, mit = g.steine.filter(s => s.gast === gast && (s.zone === 'bleiben' || !s.zone));
       g.geht = { f, t: 0, mit }; for (const s of mit) { s.art = 'mit'; s.el.remove(); }
       for (const s of g.steine.filter(t => t.zone === 'oma' && !t.weg)) { s.weg = 1; s.art = 'oma'; s.t = 0; s.el.remove(); }
@@ -696,7 +699,7 @@ Was möchtest du heute Abend noch Schönes machen?|Lesen|Kuscheln|Mit der Famili
       up(g) {
         const s = g.halt; if (!s) return; g.halt = null; const k = zoneBei(s.m.position.x, s.m.position.z);
         if (k) { s.zone = k; s.art = 'flug'; s.t = 0; s.von = s.m.position.clone(); s.nach = platz(g, k, s); s.weg = 0; }
-        else { s.art = 'fall'; s.v.y = .5; s.dreh.set(s.v.z * 2, 0, -s.v.x * 2); if (s.vorher) pult(g, `<p class="hj-ruck-text">Der Stein liegt jetzt neben dir. Zieh ihn dorthin, wo er für dich passt.</p>`); }
+        else { s.art = 'fall'; s.v.y = .5; s.dreh.set(s.v.z * 2, 0, -s.v.x * 2); if (g.phase === 'ende') schluss(g); else if (s.vorher && g.phase === 'sortieren' && g.fig) pult(g, `<p class="hj-ruck-text">Der Stein liegt jetzt neben dir. Zieh ihn dorthin, wo er für dich passt.</p>`); }
       },
       knopf(g, w) {
         if (w === 'hoeren') { g.gehoert = 1; const m = herz3d(g.root, '#ff6f9a', .12, [g.fig ? g.fig.position.x : 1.3, 1.9, .2], [0, 0, 0], .6); m.material = m.material.clone(); m.material.transparent = true; g.herz = { m, t: 0 }; Snd.gut(4); g.gezeigt.add(0); Spiel.wort('Zuhören hilft!', v3(1.2, 2.1, .2)); const b = Spiel.gui.querySelector('[data-g="hoeren"]'); b?.remove(); if (g.pult && !g.pult.querySelector('.hj-dank')) { const p = document.createElement('p'); p.className = 'hj-kern hj-dank'; p.textContent = `${name(g.gast)}: „${zieh('rucksack', 'dank', HOER)}“`; g.pult.prepend(p); messe(g, g.pult); } return; }
