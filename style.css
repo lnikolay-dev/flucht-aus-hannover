@@ -1881,10 +1881,11 @@ body:has(#modal:not([hidden])) #ruf{visibility:hidden}
 #figlade b{font:400 28px "Lilita One",sans-serif}#figlade p{margin:0;font-size:17px;font-weight:700}#figlade .balken{display:block;width:min(260px,70vw);height:16px;border-radius:9px;background:#fff;overflow:hidden}#figlade .balken i{display:block;height:100%;width:0;border-radius:9px;background:#39a845;transition:width .3s}
 /* Lieder: Pause/Weitersingen im Limokönig und freies Zupfen an der Harfe */
 #gui .liedpause{position:absolute;top:calc(84px + var(--st,0px));right:max(12px,env(safe-area-inset-right,0px));min-height:44px;padding:4px 16px 7px;font-size:16px;pointer-events:auto;z-index:3;touch-action:manipulation}
+#gui .liedandere{position:absolute;top:calc(84px + var(--st,0px));left:max(12px,env(safe-area-inset-left,0px));min-height:44px;padding:4px 16px 7px;font-size:16px;pointer-events:auto;z-index:3;touch-action:manipulation}
 #gui .liedpause.gross{top:34%;left:50%;right:auto;transform:translate(-50%,-50%);min-height:62px;padding:8px 28px 12px;font-size:22px;white-space:nowrap;background:#ffd23a;color:#1d2b53;box-shadow:0 10px 30px #0008}
 #gui .hl-buch{position:absolute;top:calc(126px + var(--st,0px));right:max(12px,env(safe-area-inset-right,0px));min-height:44px;padding:4px 16px 7px;font-size:16px;pointer-events:auto;z-index:3}
 .liedwahl .hl-frei{min-height:46px;font-size:17px;background:#efe8ff;color:#4b3390}
-@media(max-height:560px) and (orientation:landscape){#gui .liedpause,#gui .hl-buch{top:calc(62px + var(--st,0px))}.hl-liste .hl-frei{grid-column:1/-1;min-height:44px}}
+@media(max-height:560px) and (orientation:landscape){#gui .liedpause,#gui .liedandere,#gui .hl-buch{top:calc(62px + var(--st,0px))}.hl-liste .hl-frei{grid-column:1/-1;min-height:44px}}
 /* ---------- Einführung (einfuehrung.js): dunkler Schleier mit Ausschnitt um die echte Sache, dazu eine Sprechkarte. Bewegt werden nur transform und opacity. ---------- */
 #einf{position:fixed;inset:0;z-index:9;overflow:hidden;padding:var(--st) env(safe-area-inset-right,0px) var(--sb) env(safe-area-inset-left,0px);transition:opacity .2s ease}
 #einf.fort{opacity:0;pointer-events:none}

@@ -82,7 +82,8 @@ const Spiel = (() => {
   // Taste losgelassen (oder Fenster gewechselt, dann ''): für Spiele, in denen man hält statt tippt
   addEventListener('keyup', e => { if (g && !g.aus) g.d.tasteLos?.(g, e.key); }); addEventListener('blur', () => { if (g && !g.aus) g.d.tasteLos?.(g, ''); });
   box.querySelector('.gkopf>div').addEventListener('click', () => { if (g && !g.aus && letzt) tipp(letzt); });
-  $('gweg').addEventListener('click', () => { aus(); zurueck(); }); document.addEventListener('visibilitychange', () => { pau = document.hidden; prev = 0; });
+  // Das X verlässt das Spiel. Hat ein Spiel eine eigene Zwischenstation (Malle: Liedauswahl), sagt xweg(g) mit true: erst einmal dorthin.
+  $('gweg').addEventListener('click', () => { try { if (g?.d.xweg?.(g)) return; } catch (e) { merke(e, 'X im Spiel'); } aus(); zurueck(); }); document.addEventListener('visibilitychange', () => { pau = document.hidden; prev = 0; });
   // Gemeinsame Kulissen
   const eb = (g, m, w, h, p, r = [0, 0, 0]) => { const q = new T.Mesh(new T.PlaneGeometry(w, h), m); q.position.set(...p); q.rotation.set(...r); q.receiveShadow = true; g.add(q); return q; };
   const rasen = (r, farbe, w = 60) => { if (farbe) return K.cy(r, M(farbe, { roughness: 1, art: 'gras' }), [w, w, 1, 48], [0, -.5, 0]); const b = new T.Mesh(new T.CircleGeometry(w, 48), Tx.rasen(w / 3.2, w / 3.2)); b.rotation.x = -Math.PI / 2; b.receiveShadow = true; r.add(b); return b; };
