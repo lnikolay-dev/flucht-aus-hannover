@@ -45,7 +45,7 @@ const Spiel = (() => {
   // Ausrüstung: kleines Bild oben. Nach einem Kauf erklärt eine Karte einmal, was jetzt besser geht.
   function zeug() {
     const G = GAMES[g.zeugs], e = $('gaus'); e.hidden = !G.kann; if (!G.kann) return; e.src = foto(g.zeugs, g.lv); if (!S.frisch?.[g.zeugs] || !g.lv) return; delete S.frisch[g.zeugs]; speichern(); g.wart = 1;
-    const k = document.createElement('div'); k.id = 'gneu'; k.innerHTML = `<div role="dialog" aria-label="Neue Ausrüstung"><em>Neu</em><img alt="" src="${foto(g.zeugs, g.lv)}"><h2>${G.st[g.lv]}</h2><p>${G.kann[g.lv]}</p><button class="knopf gelb breit">Ausprobieren</button></div>`; box.append(k); Snd.kauf(); k.querySelector('button').addEventListener('click', () => { k.remove(); if (g) { g.wart = 0; prev = 0; tipp(g.d.tipp(g), 8000); } });
+    const k = document.createElement('div'); k.id = 'gneu'; k.innerHTML = `<div role="dialog" aria-label="Neue Ausrüstung"><em>Neu</em><img alt="" src="${foto(g.zeugs, g.lv)}"><h2>${G.st[g.lv]}</h2><p>${G.kann[g.lv]}</p><button class="knopf gelb breit">Ausprobieren</button></div>`; box.append(k); Snd.gut(5); k.querySelector('button').addEventListener('click', () => { k.remove(); if (g) { g.wart = 0; prev = 0; tipp(g.d.tipp(g), 8000); } });
   }
   // Einmal unsichtbar zeichnen, solange der Titel lädt: dann startet das erste Spiel ohne Wartezeit
   function waerme() { buehne(); const q = new T.Group(); garten(q); zimmer(q); q.add(Fig.tyson(), Fig.mensch('paulina')); sc.add(q); sc.userData = { sky: 1, ao: .5 }; cam.position.set(0, 3, 14); cam.lookAt(0, 1, 0); World.draw(sc, cam, .016); sc.remove(q); K.trash(q); }
@@ -59,7 +59,7 @@ const Spiel = (() => {
     g.t += dt; if (!g.aus) { if (g.dauer) { const r = Math.max(0, g.dauer - g.t); $('guhr').textContent = Math.ceil(r); $('guhr').classList.toggle('knapp', r < 10); if (r <= 0) ende(g.d.zeit ? g.d.zeit(g) : g.q || 0); } } else if ((g.warte -= dt) < 0) { const q = g.q, id = g.id; const f = g.fakt; aus(); fertig(id, q, f); return; }
     g.d.step(g, dt);
   }
-  function ende(q, t) { if (!g || g.aus) return; g.aus = true; g.q = klemm(q, 0, 1); g.warte = 1.7; gui.innerHTML = ''; tipp(t || (q > .85 ? 'Wahnsinn!' : q > .6 ? 'Stark gemacht!' : q > .3 ? 'Gut gemacht!' : 'Schön, dass du es probiert hast!'), 0); if (q > .3) Snd.fanfare(); Snd.buzz(40); g.d.jubel?.(g); }
+  function ende(q, t) { if (!g || g.aus) return; g.aus = true; g.q = klemm(q, 0, 1); g.warte = 1.7; gui.innerHTML = ''; tipp(t || (q > .85 ? 'Wahnsinn!' : q > .6 ? 'Stark gemacht!' : q > .3 ? 'Gut gemacht!' : 'Schön, dass du es probiert hast!'), 0); if (q > .3) Snd.fanfare(); else Snd.gut(2); Snd.buzz(40); g.d.jubel?.(g); }
   function aus() { cancelAnimationFrame(raf); clearTimeout(tz); $('gneu')?.remove(); if (!g) return; g.d.ende?.(g); sc.remove(g.root); K.trash(g.root); g = null; Figur.leeren(); box.hidden = true; gui.innerHTML = ''; }
   const pkt = e => { const r = host.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }; let an = null;
   host.addEventListener('pointerdown', e => { if (!g || g.aus) return; if (an !== null) { if (g.d.multi) g.d.down(g, pkt(e)); return; } an = e.pointerId; try { host.setPointerCapture(an); } catch {} const p = pkt(e); g.zuletzt = p; g.d.down?.(g, p); e.preventDefault(); });

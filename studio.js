@@ -73,7 +73,7 @@ const Studio = (() => {
     const oeffnen = async o => { pruefen(); const x = await navigator.mediaDevices.getUserMedia(o); if (signal?.aborted) { for (const t of x.getTracks()) t.stop(); pruefen(); } return x; };
     signal?.addEventListener('abort', schliessen, { once: true });
     try {
-    pruefen();
+    pruefen(); if (typeof Mucke !== 'undefined') Mucke.mikroAn(); // Hintergrundmusik sofort ganz aus, bevor das Mikrofon angeht
     // Erst mit Wunsch-Einstellungen fragen, sonst ganz einfach. Manche Geräte kennen die Einstellungen nicht.
     // iPhone: Steht die Tonart auf „nur abspielen“ (beim Vorsingen gesetzt), gibt Safari das Mikrofon nicht her
     try { if (navigator.audioSession) navigator.audioSession.type = 'play-and-record'; } catch {}

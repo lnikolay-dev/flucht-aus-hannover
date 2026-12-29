@@ -264,7 +264,7 @@ const Flug = typeof THREE === 'undefined' ? null : (() => {
 
   // ---------- Ton: leises Triebwerksrauschen ----------
   function motor(F) {
-    const ac = Snd.ac(); if (!ac) return; try { const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .96 + (Math.random() * 2 - 1) * .04; d[i] = l * 6; } n.buffer = b; n.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 200; const gn = ac.createGain(); gn.gain.value = 0; n.connect(f).connect(gn).connect(ac.destination); n.start(); F.ton = { n, f, gn, ac }; } catch {}
+    const ac = Snd.ac(); if (!ac) return; try { const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = l * .96 + (Math.random() * 2 - 1) * .04; d[i] = l * 6; } n.buffer = b; n.loop = true; const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 200; const gn = ac.createGain(); gn.gain.value = 0; n.connect(f).connect(gn).connect(Snd.aus()); n.start(); F.ton = { n, f, gn, ac }; } catch {}
   }
   function tonStep(F) { const o = F.ton; if (!o) return; const k = klemm(F.v / VMAX, 0, 1), boden = F.ph === 'rollen' || F.ph === 'rollaus'; o.f.frequency.setTargetAtTime(160 + k * 520 + (F.gas ? 200 : 0), o.ac.currentTime, .2); o.gn.gain.setTargetAtTime(!S.ton || document.hidden ? 0 : F.ph === 'intro' || F.ph === 'fertig' ? .03 : (boden ? .05 + k * .1 : .07), o.ac.currentTime, .3); }
 

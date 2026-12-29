@@ -74,25 +74,47 @@ const World = (() => {
 })();
 const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const Snd = (() => {
-  let ac, rausch; const an = () => { if (window.S && !S.ton) return null; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); return ac; } catch { return null; } };
-  for (const e of ['touchend', 'click']) addEventListener(e, an, { capture: true, passive: true }); // Handys geben den Ton erst beim Antippen frei, auch nach einem Anruf oder App-Wechsel
-  function ton(f0, f1, d, v, ty = 'sine', w = 0) { const a = an(); if (!a) return; const t = a.currentTime + w, o = a.createOscillator(), g = a.createGain(); o.type = ty; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d); }
-  function luft(f0, f1, d, v, q = 1, w = 0) { const a = an(); if (!a) return; if (!rausch) { rausch = a.createBuffer(1, a.sampleRate * .6, a.sampleRate); const x = rausch.getChannelData(0); for (let i = 0; i < x.length; i++) x[i] = Math.random() * 2 - 1; } const t = a.currentTime + w, o = a.createBufferSource(), b = a.createBiquadFilter(), g = a.createGain(); o.buffer = rausch; b.type = 'bandpass'; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(f1, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(b).connect(g).connect(a.destination); o.start(t); o.stop(t + d); }
+  let ac, bus, geste = -1e9; const an = () => { if (window.S && !S.ton) return null; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state !== 'running') ac.resume(); return ac; } catch { return null; } };
+  for (const e of ['touchend', 'click']) addEventListener(e, () => { geste = performance.now(); an(); if (ruf && geste - ruf.t > 250) { leise(ruf.g, .15); ruf = null; } }, { capture: true, passive: true }); // Handys geben den Ton erst beim Antippen frei, auch nach einem Anruf oder App-Wechsel. Ein Tipp beendet auch das Klingeln.
+  // Letzte Stufe vor dem Lautsprecher für Spieltöne, Sprache und Hintergrundmusik zusammen: Kommen Lars-Satz und Fanfare gleichzeitig, wird nichts verzerrt abgeschnitten.
+  // Bis 0,8 (-2 dBFS) bleibt alles unverändert, darüber wird weich gerundet bis höchstens 0,97. Rechnet jeden Wert für sich, kann also nicht pumpen. Lieder und Mikrofon laufen nicht hier durch.
+  let letzte; function haupt() {
+    const a = an(); if (!a) return null; if (letzte?.context === a) return letzte; const d = a.createWaveShaper(), c = new Float32Array(4097); letzte = a.createGain(); letzte.gain.value = .5; // halb hinein, damit die Kurve bis zum Doppelten reicht
+    for (let i = 0; i < c.length; i++) { const x = i / 1024 - 2, b = Math.abs(x); c[i] = Math.sign(x) * (b < .8 ? b : .8 + .17 * Math.tanh((b - .8) / .17)); } d.curve = c; letzte.connect(d).connect(a.destination); return letzte;
+  }
+  // Gemeinsamer Ausgang aller Spieltöne: ein Regler (hier lässt sich alles auf einmal leiser drehen) und ein weicher Begrenzer mit Decke bei -3 dBFS.
+  // Bis -6 dBFS bleibt der Klang unverändert. Kein DynamicsCompressor: Der blendet in Safari nach dem Start erst langsam auf und verschluckt den ersten Ton.
+  function aus() {
+    const a = an(); if (!a) return null; if (bus?.context === a) return bus; const d = a.createWaveShaper(), c = new Float32Array(2049); bus = a.createGain();
+    for (let i = 0; i < c.length; i++) { const x = i / 1024 - 1, b = Math.abs(x); c[i] = Math.sign(x) * (b < .5 ? b : .5 + .205 * Math.tanh((b - .5) / .205)); } d.curve = c; bus.connect(d).connect(haupt()); return bus;
+  }
+  // Fertig gerechnete Klänge aus klang.js. Gerechnet wird nach dem Laden in kleinen Häppchen, damit das erste Antippen nie wartet
+  const daten = {}, puffer = {}, hol = (n, i) => daten[n + i] ||= Klang.rechne(n, i), leise = (g, d) => { try { const t = ac.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, d / 3); } catch {} };
+  if (typeof Klang !== 'undefined') { const l = ['klack', 'gut', 'kauf', 'wusch', 'blub', 'schlecht', 'fanfare', ...Object.keys(Klang.REZEPT)].flatMap(n => [...Array(Klang.anzahl(n))].map((_, i) => [n, i])), weiter = () => { let x; while ((x = l.shift()) && daten[x[0] + x[1]]); if (x) { hol(...x); setTimeout(weiter, 40); } }; setTimeout(weiter, 300); }
+  // Rang: Kommen mehrere Melodietöne zusammen, gewinnt der wichtigere, der andere verstummt weich. zu = so lange (ms) haben kleinere Töne Pause, hund = so lange wartet Tysons Bellen
+  const RANG = { klack: [0, 0, 0], schlecht: [1, 90, 200], gut: [1, 90, 180], glitzer: [2, 200, 400], pling: [2, 200, 300], kauf: [2, 200, 260], fanfare: [3, 950, 1050] }, letzt = {}; let vorn = null, ruf = null;
+  const streu = (a, b) => a + Math.random() * (b - a);
+  function spiel(n, { i = 0, v = 1, tempo = 1, w = 0 } = {}) {
+    const a = an(); if (!a || typeof Klang === 'undefined') return; const jetzt = performance.now(), r = RANG[n]; if (a.state !== 'running' && jetzt - geste > 1200) return; // noch kein Tipp: lieber still, sonst käme später alles auf einmal
+    if (jetzt - (letzt[n]?.t ?? -1e9) < 50 && !(n === 'gut' && i > letzt[n].i)) return; // Doppelte im selben Augenblick zählen einmal, bei Erfolg der höchste
+    if (r && vorn) { const her = jetzt - vorn.t; if (r[0] < vorn.r && her < vorn.zu) return; if (r[0] > vorn.r && her < 400 || r[0] && r[0] === vorn.r && her < 50) leise(vorn.g, .05); } if (n === 'wuff' && vorn) w = Math.max(w, (vorn.hund - (jetzt - vorn.t)) / 1000);
+    let b = puffer[n + i]; if (!b) { const d = hol(n, i); b = puffer[n + i] = a.createBuffer(2, d[0].length, Klang.SR); d.forEach((x, c) => b.getChannelData(c).set(x)); }
+    const o = a.createBufferSource(), g = a.createGain(); o.buffer = b; o.playbackRate.value = tempo; g.gain.value = v; o.connect(g).connect(aus()); o.start(a.currentTime + w); letzt[n] = { t: jetzt, i }; if (r?.[0]) vorn = { r: r[0], zu: r[1], hund: r[2], t: jetzt, g }; return g;
+  }
+  // Geräusche wechseln Variante, Tempo und Lautstärke ein wenig, Melodietöne bleiben sauber gestimmt
+  const geraeusch = (n, a = .94, b = 1.07) => spiel(n, { i: Math.floor(Math.random() * Klang.anzahl(n)), tempo: streu(a, b), v: streu(.8, 1.05) }), melodie = (n, i = 0, v = 1) => spiel(n, { i, tempo: streu(.9988, 1.0012), v: v * streu(.9, 1.03) });
   const saiten = {}; let raum;
   return {
-    ac: () => an(),
-    gut(n = 0) { const f = 440 * Math.pow(1.122, Math.min(n, 10)); ton(f, f, .28, .13, 'triangle'); ton(f * 1.5, f * 1.5, .32, .1, 'triangle', .06); },
-    schlecht() { ton(220, 130, .28, .14, 'triangle'); }, klack() { luft(1800, 500, .07, .35); ton(190, 80, .1, .25); }, wusch() { luft(500, 2400, .26, .25); }, wisch() { luft(900, 1500, .12, .09, 1.5); }, wasser() { luft(3200, 2200, .16, .12, .7); },
-    fanfare() { [523, 659, 784, 1047].forEach((f, i) => ton(f, f, .3, .14, 'triangle', i * .1)); }, kauf() { ton(988, 988, .1, .12, 'triangle'); ton(1319, 1319, .35, .12, 'triangle', .08); },
-    wuff() { ton(330, 150, .13, .2, 'sawtooth'); luft(700, 350, .12, .25, 1.2); ton(300, 140, .12, .18, 'sawtooth', .2); luft(700, 350, .11, .22, 1.2, .2); },
-    furz() { ton(150, 72, .34, .22, 'sawtooth'); ton(118, 62, .3, .16, 'square', .16); luft(320, 140, .42, .3, 2); }, matsch() { luft(520, 180, .16, .4, 1.6); ton(150, 80, .12, .16); }, spray() { luft(4200, 3400, .12, .1, .5); }, brumm() { ton(88, 84, .16, .07, 'triangle'); },
-    blub() { ton(520, 760, .07, .09); },
-    tusch() { luft(260, 150, .12, .5, 1.2); ton(170, 90, .16, .32); luft(330, 190, .12, .5, 1.2, .17); ton(230, 120, .16, .3, 'sine', .17); luft(7200, 5200, .55, .3, .6, .4); ton(120, 60, .2, .3, 'sine', .4); },
-    ring() { for (let k = 0; k < 2; k++) for (let i = 0; i < 6; i++) ton(i % 2 ? 1047 : 880, i % 2 ? 1047 : 880, .09, .07, 'triangle', k * 1.1 + i * .09); },
+    ac: () => an(), aus, haupt,
+    gut(n = 0) { n = Math.max(0, Math.round(n) || 0); melodie('gut', n < 9 ? n : n % 2 ? 8 : 7); }, // lange Serien wechseln oben ab, statt schrill zu werden oder wieder tief anzufangen
+    fanfare() { if (performance.now() - (letzt.fanfare?.t ?? -1e9) < 2800) return melodie('glitzer'); if (melodie('fanfare') && typeof Mucke !== 'undefined') Mucke.platzMachen(); }, // die Musik wird dafür kurz leiser. Zweiter Jubel gleich danach: nur noch Glitzern
+    kauf() { melodie('kauf'); }, schlecht() { melodie('schlecht'); }, pling() { melodie('pling'); }, glitzer() { melodie('glitzer'); }, klingel() { melodie('klingel'); }, hupe() { melodie('hupe'); }, ring() { const g = spiel('ring'); if (g) ruf = { g, t: performance.now() }; },
+    klack() { geraeusch('klack', .93, 1.08); }, klick() { geraeusch('klack', 1.05, 1.18); }, wusch() { geraeusch('wusch'); }, wisch() { geraeusch('wisch', .88, 1.14); }, wasser() { geraeusch('wasser', .9, 1.1); }, spray() { geraeusch('spray'); }, matsch() { geraeusch('matsch', .9, 1.1); }, blub() { geraeusch('blub', .97, 1.03); }, brumm() { geraeusch('brumm', .98, 1.02); },
+    tusch() { spiel('tusch'); }, wuff() { geraeusch('wuff', .95, 1.06); }, furz() { geraeusch('furz', .88, 1.12); }, ruelps() { geraeusch('ruelps', .94, 1.06); },
     // Gezupfte Saite (Karplus-Strong), klingt nach echter Harfe
     // zupfVor: Saiten-Klänge und Hall schon vorher ausrechnen (z. B. vor einem Lied), dann kostet der erste Ton einer Saite nichts extra
     zupfVor(fs, hall = 1) { const a = an(); if (!a) return; for (const f of fs) Snd.zupf(f, 0, hall, 1); },
-    zupf(f, v = .5, hall = 0, nur = 0) { const a = an(); if (!a) return; if (!saiten[f]) { const n = Math.round(a.sampleRate / f), L = Math.round(a.sampleRate * 1.8), b = a.createBuffer(1, L, a.sampleRate), x = b.getChannelData(0); let m = 0; for (let i = 0; i < n; i++) { m = m * .55 + (Math.random() * 2 - 1) * .45; x[i] = m; } for (let i = n; i < L; i++) x[i] = (x[i - n] + (i > n ? x[i - n - 1] : 0)) * .4985; for (let i = 0; i < L; i++) x[i] *= 1 - i / L; saiten[f] = b; } const o = a.createBufferSource(), g = a.createGain(); o.buffer = saiten[f]; g.gain.value = v * 1.6; o.connect(g).connect(a.destination); if (hall) { if (!raum) { raum = a.createConvolver(); const n = Math.round(a.sampleRate * 1.7), b = a.createBuffer(2, n, a.sampleRate); for (const c of [0, 1]) { const x = b.getChannelData(c); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); } raum.buffer = b; const l = a.createGain(); l.gain.value = .16; raum.connect(l).connect(a.destination); } if (!nur) g.connect(raum); } if (!nur) o.start(); },
+    zupf(f, v = .5, hall = 0, nur = 0) { const a = an(); if (!a) return; if (!saiten[f]) { const n = Math.round(a.sampleRate / f), L = Math.round(a.sampleRate * 1.8), b = a.createBuffer(1, L, a.sampleRate), x = b.getChannelData(0); let m = 0; for (let i = 0; i < n; i++) { m = m * .55 + (Math.random() * 2 - 1) * .45; x[i] = m; } for (let i = n; i < L; i++) x[i] = (x[i - n] + (i > n ? x[i - n - 1] : 0)) * .4985; for (let i = 0; i < L; i++) x[i] *= 1 - i / L; saiten[f] = b; } const o = a.createBufferSource(), g = a.createGain(); o.buffer = saiten[f]; g.gain.value = v * 1.6; o.connect(g).connect(aus()); if (hall) { if (!raum) { raum = a.createConvolver(); const n = Math.round(a.sampleRate * 1.7), b = a.createBuffer(2, n, a.sampleRate); for (const c of [0, 1]) { const x = b.getChannelData(c); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); } raum.buffer = b; const l = a.createGain(); l.gain.value = .16; raum.connect(l).connect(aus()); } if (!nur) g.connect(raum); } if (!nur) o.start(); },
     buzz(n) { try { if (window.S?.ton) navigator.vibrate?.(n); } catch {} },
   };
 })();

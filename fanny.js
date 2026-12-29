@@ -161,7 +161,7 @@
     },
     saug(g, p, R, zieh) {
       if (g.voll && p === g.hand.position) return; let n = 0; const cap = TANK[g.st];
-      for (const k of g.kl) if (k.a === 1 && Math.abs(k.y - p.y - .03) < .1) { const d = Math.hypot(k.x - p.x, k.z - p.z); if (d < R * .6 || zieh && d < R * 1.5) { k.a = .99; k.zu = p; n++; if (p === g.hand.position && ++g.tank >= cap) { g.voll = 1; Snd.schlecht(); Spiel.wort('Tank voll!', p.clone().add(v3(0, 1.2, 0)), 'lang'); Spiel.gui.querySelector('.putzwahl').hidden = false; break; } } }
+      for (const k of g.kl) if (k.a === 1 && Math.abs(k.y - p.y - .03) < .1) { const d = Math.hypot(k.x - p.x, k.z - p.z); if (d < R * .6 || zieh && d < R * 1.5) { k.a = .99; k.zu = p; n++; if (p === g.hand.position && ++g.tank >= cap) { g.voll = 1; Snd.blub(); Spiel.wort('Tank voll!', p.clone().add(v3(0, 1.2, 0)), 'lang'); Spiel.gui.querySelector('.putzwahl').hidden = false; break; } } }
       if (n && (!g.sk || g.t - g.sk > .12)) { g.sk = g.t; Snd.wisch(); Snd.buzz(4); } if (n) this.zeig(g);
     },
     up(g) { g.fing = 0; g.hand.position.y = -9; g.wisch.position.y = -9; g.spm.visible = false; },

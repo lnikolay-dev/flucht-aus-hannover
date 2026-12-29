@@ -63,8 +63,8 @@ const Wutlabor = (() => {
   let hall, hallCtx;
   function glocke(f, v = .22) {
     const a = Snd.ac(); if (!a) return; const t = a.currentTime;
-    if (hallCtx !== a) { hallCtx = a; const d = a.createDelay(1), fb = a.createGain(), lp = a.createBiquadFilter(), out = a.createGain(); d.delayTime.value = .31; fb.gain.value = .38; lp.type = 'lowpass'; lp.frequency.value = 1900; out.gain.value = .55; d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(out); out.connect(a.destination); hall = d; }
-    for (const [k, A, D] of [[1, 1, 3.4], [2.76, .3, 1.5], [5.4, .1, .6], [2, .12, 2.2]]) { const o = a.createOscillator(), gn = a.createGain(); o.type = 'sine'; o.frequency.value = f * k; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v * A, t + .008); gn.gain.exponentialRampToValueAtTime(.0004, t + D); o.connect(gn); gn.connect(a.destination); gn.connect(hall); o.start(t); o.stop(t + D + .05); }
+    if (hallCtx !== a) { hallCtx = a; const d = a.createDelay(1), fb = a.createGain(), lp = a.createBiquadFilter(), out = a.createGain(); d.delayTime.value = .31; fb.gain.value = .38; lp.type = 'lowpass'; lp.frequency.value = 1900; out.gain.value = .55; d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(out); out.connect(Snd.aus()); hall = d; }
+    for (const [k, A, D] of [[1, 1, 3.4], [1.0025, .3, 3], [2, .22, 2.2], [3.01, .08, 1.2], [4.17, .07, .5]]) { const o = a.createOscillator(), gn = a.createGain(); o.type = 'sine'; o.frequency.value = f * k; gn.gain.setValueAtTime(0, t); gn.gain.linearRampToValueAtTime(v * A, t + .008); gn.gain.exponentialRampToValueAtTime(.0004, t + D); o.connect(gn); gn.connect(Snd.aus()); gn.connect(hall); o.start(t); o.stop(t + D + .05); }
   }
 
   // ---------- gemeinsamer Rahmen: Fertig-Knopf, Frage, Speichern ----------

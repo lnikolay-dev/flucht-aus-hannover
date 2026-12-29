@@ -246,7 +246,7 @@ Was möchtest du heute Abend noch Schönes machen?|Lesen|Kuscheln|Mit der Famili
       nachher(g, text ? zieh('spiegel', 'warm', WARM) : zieh('spiegel', 'gedacht', GEDACHT), 1);
     }
     function gelandet(g) {
-      const { s, i } = g.flug; g.flug = null; g.sterne.push(s); Snd.gut(i % 9); Snd.buzz(20);
+      const { s, i } = g.flug; g.flug = null; g.sterne.push(s); Snd.gut(i); Snd.buzz(20);
       const P = PLAETZE[i]; if (!P) return; const idx = PLAETZE.map((p, k) => p.k === P.k ? k : -1).filter(k => k >= 0);
       if (idx[idx.length - 1] === i) { for (const [a, b] of BILDER[P.k][2]) linieZwischen(g.himmel, PLAETZE[idx[a]].p, PLAETZE[idx[b]].p, g.lmat); Snd.fanfare(); Spiel.wort(`Sternbild: ${BILDER[P.k][0]}!`, v3(ORTE[P.k][0] * .6, ORTE[P.k][1], 0), 'lang'); }
     }

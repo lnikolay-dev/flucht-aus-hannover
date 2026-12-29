@@ -278,7 +278,7 @@ const Babyzimmer = (() => {
       if (g.ph !== 'such') return; const h = naechstes(g, p, g.items.map(i => i.m).filter(m => !m.userData.weg)); if (!h) return; const it = h.userData.it, pos = h.position.clone().add(v3(0, .9, 0));
       if (g.w.art === 'wahl') { const n = g.w.n || 1; const i = g.wahl.indexOf(it); if (i >= 0) g.wahl.splice(i, 1); else { g.wahl.push(it); if (g.wahl.length > n) g.wahl.shift(); h.userData.hops = 0.001; Snd.gut(g.wahl.length * 2); Spiel.wort(it.n, pos); } Snd.klack(); this.zettel(g); return; }
       if (it.gut) { g.pack.push(it); h.userData.weg = 1; h.userData.flug = .001; h.userData.von = h.position.clone(); Snd.gut(g.pack.length * 2); Snd.buzz(15); Spiel.wort(eins(['Passt!', 'Genau!', 'Richtig!', 'Super!']), pos); this.zettel(g); Spiel.stand(g.pack.length / g.items.filter(i => i.gut).length, `${g.pack.length} von ${g.items.filter(i => i.gut).length}`); }
-      else { g.fehler++; h.userData.wackel = .5; Snd.klack(); Spiel.tipp(NEIN[it.k] || 'Das brauchen wir nicht.', 4200); Spiel.wort('Hmm …', pos, 'rot'); }
+      else { g.fehler++; h.userData.wackel = .5; Snd.schlecht(); Spiel.tipp(NEIN[it.k] || 'Das brauchen wir nicht.', 4200); Spiel.wort('Hmm …', pos, 'rot'); }
     },
     knopf(g, w) {
       if (w === 'ja' && g.ph === 'such') { g.ph = 'kasse'; for (const it of g.wahl) { it.m.userData.weg = 1; it.m.userData.flug = .001; it.m.userData.von = it.m.position.clone(); } this.kasse(g); return; }
@@ -352,7 +352,7 @@ const Babyzimmer = (() => {
     },
     wohin(g, z) {
       if (g.ph !== 'wahl') return; const [, n, soll] = g.liste[g.n], h = g.teil;
-      if (z !== soll) { h.userData.wackel = .5; Snd.klack(); g.mark[z].userData.rot = .6; const k = Spiel.gui.querySelector('.tafel small'); if (k) k.textContent = ZONEN[soll][1]; return; }
+      if (z !== soll) { h.userData.wackel = .5; Snd.schlecht(); g.mark[z].userData.rot = .6; const k = Spiel.gui.querySelector('.tafel small'); if (k) k.textContent = ZONEN[soll][1]; return; }
       const i = g.platz[z]++, s = g.s, ziel = z === 'stange' ? v3((-.62 + i * .2) * s, 1.42 * s, -1.6 + .05 * s) : z === 'fach' ? v3(.39 * s, (i % 2 ? 1.62 : 1.08) * s + .06, -1.6 + .05 * s) : v3((-.5 + i * .4) * s, .5 * s, -1.6 + .45 * s); h.userData.von = h.position.clone(); h.userData.ziel = ziel; h.userData.flug = .001; h.userData.zs = z === 'lade' ? .45 : .6; g.ph = 'flug'; g.mark[z].userData.gut = .6; g.n++; Snd.gut(g.n * 2); Snd.buzz(20); Spiel.wort(eins(['Passt!', 'Genau da!', 'Ordentlich!', 'Super!']), ziel.clone().add(v3(0, .8, .6)));
     },
     knopf(g, w) { if (ZONEN[w]) this.wohin(g, w); },
@@ -383,7 +383,7 @@ const Babyzimmer = (() => {
     },
     down(g, p) {
       if (g.ph !== 'wahl') return; const m = naechstes(g, p, g.marker, Math.max(60, Spiel.host.clientWidth * .14)); if (!m) return; const a = g.auf[g.i], s = m.userData.slot, ziel = g.welt(s.p);
-      if (s.nein) { Snd.klack(); Spiel.tipp(s.nein, 4600); Spiel.wort(s.n + '? Lieber nicht.', ziel.clone().add(v3(0, .8, .3)), 'rot'); m.visible = false; return; }
+      if (s.nein) { Snd.schlecht(); Spiel.tipp(s.nein, 4600); Spiel.wort(s.n + '? Lieber nicht.', ziel.clone().add(v3(0, .8, .3)), 'rot'); m.visible = false; return; }
       const t = norm(a.k === 'wimpel' ? gr(q => wimpel(q, [-.6, .4, 0], [.6, .3, 0], 7, .12)) : mod(a.k), a.k === 'pouf' || a.k === 'korb' ? .8 : .75); const h = new T.Group(); h.add(t); h.position.copy(ziel); if (Math.abs(s.p[2] - ZW) < .2 && s.p[1] > .3) h.position.y -= .3; h.userData.ein = 0; g.root.add(h); g.neu = h;
       g.belegt.add(s.i); g.wahl[a.k] = s.i ?? 0; g.i++; g.ph = 'pause'; g.bis = g.t + .9; Snd.gut(g.i * 2); Snd.buzz(20); Spiel.fx.funken(ziel.clone().add(v3(0, .5, .3)), 14, ['#ffd84a', '#ffffff', '#22a39f'], .8); Spiel.wort(s.ja ? 'Genau richtig!' : eins(['Schön!', 'Sieht toll aus!', 'Gute Wahl!']), ziel.clone().add(v3(0, 1, .3))); Spiel.stand(g.i / g.auf.length, `${g.i} von ${g.auf.length}`);
       for (const x of g.marker) x.visible = false;
